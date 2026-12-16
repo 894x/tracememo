@@ -16,30 +16,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--wxex-border);
-  border-radius: 8px;
-  background: var(--wxex-bg-elevated);
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-control);
   color: var(--wxex-text-primary);
   font-size: 13px;
   cursor: pointer;
   text-align: left;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .cms-trigger:hover:not(:disabled) {
-  border-color: var(--wxex-brand);
+  background: var(--tm-hover);
 }
 
 .cms-trigger.is-open {
-  border-color: var(--wxex-brand);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wxex-brand) 16%, transparent);
+  background: var(--wxex-brand-soft);
+  outline: none;
 }
 
 .cms-trigger:disabled {
@@ -48,10 +45,10 @@
 }
 
 .cms-trigger-label {
+  flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-block: 5px;
+  overflow-wrap: anywhere;
   font-weight: 600;
 }
 
@@ -84,39 +81,36 @@
 }
 
 .cms-panel {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 6px);
-  left: 0;
-  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  width: min(480px, var(--radix-popover-content-available-width));
+  max-height: var(--radix-popover-content-available-height);
   padding: 12px;
-  border: 1px solid var(--wxex-border);
-  border-radius: 10px;
+  border: 0;
+  border-radius: var(--tm-radius-md);
   background: var(--wxex-bg-elevated);
-  box-shadow: var(--wxex-shadow-popover, 0 12px 32px rgb(0 0 0 / 16%));
+  box-shadow: var(--tm-shadow-popover);
 }
 
 .cms-panel.is-inline {
-  position: static;
-  z-index: auto;
   width: 100%;
   margin-top: 8px;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 6%);
+  box-shadow: none;
 }
 
 .cms-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
 }
 
 .cms-search {
-  flex: 1;
+  flex: 1 1 220px;
   min-width: 0;
-  height: 34px;
+  height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--wxex-border);
-  border-radius: 6px;
+  border-radius: var(--tm-radius-md);
   background: var(--wxex-bg-app);
   color: var(--wxex-text-primary);
   font-size: 13px;
@@ -124,23 +118,7 @@
 }
 
 .cms-search:focus {
-  border-color: var(--wxex-brand);
   background: var(--wxex-bg-elevated);
-}
-
-.cms-select {
-  height: 34px;
-  padding: 0 8px;
-  border: 1px solid var(--wxex-border);
-  border-radius: 6px;
-  background: var(--wxex-bg-app);
-  color: var(--wxex-text-primary);
-  font-size: 12px;
-  outline: none;
-}
-
-.cms-select:focus {
-  border-color: var(--wxex-brand);
 }
 
 .cms-filters {
@@ -154,14 +132,12 @@
 .cms-filter {
   height: 26px;
   padding: 0 10px;
-  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--wxex-bg-sidebar);
   color: var(--wxex-text-secondary);
   font-size: 12px;
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
     background-color 0.15s ease,
     color 0.15s ease;
 }
@@ -171,7 +147,6 @@
 }
 
 .cms-filter.is-active {
-  border-color: color-mix(in srgb, var(--wxex-brand) 45%, transparent);
   background: var(--wxex-brand-soft);
   color: var(--wxex-brand);
   font-weight: 600;
@@ -189,7 +164,7 @@
   font-weight: 500;
   cursor: pointer;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--tm-radius-sm);
 }
 
 .cms-link:hover:not(:disabled) {
@@ -202,10 +177,8 @@
 }
 
 .cms-list {
-  overflow-y: auto;
-  border: 1px solid var(--wxex-border);
-  border-radius: 8px;
-  background: var(--wxex-bg-elevated);
+  background: var(--wxex-bg-sidebar);
+  border-radius: var(--tm-radius-md);
   padding: 4px 0;
 }
 
@@ -227,7 +200,7 @@
   gap: 10px;
   height: 50px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--tm-radius-md);
   cursor: pointer;
   transition: background-color 0.12s ease;
 }
@@ -296,14 +269,11 @@
   gap: 10px;
   align-items: flex-start;
   padding: 12px 14px;
-  border: 1px solid var(--wxex-border);
-  border-radius: 8px;
+  border-radius: var(--tm-radius-md);
   background: var(--wxex-bg-elevated);
   cursor: pointer;
   min-width: 0;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .scope-mode-option input[type='radio'] {
@@ -313,7 +283,6 @@
 }
 
 .scope-mode-option[data-active='true'] {
-  border-color: var(--wxex-brand);
   background: var(--wxex-brand-soft);
 }
 

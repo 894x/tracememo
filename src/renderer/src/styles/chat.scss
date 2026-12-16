@@ -16,17 +16,16 @@
 }
 
 .chat-archive-header {
+  container: chat-header / inline-size;
   box-sizing: border-box;
-  min-height: 70px;
+  min-height: 60px;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid var(--wxex-border);
   background: var(--wxex-bg-main);
-  padding: 12px 18px;
-  -webkit-app-region: drag;
+  padding: 10px 16px;
 }
 
 .chat-title-block {
@@ -125,9 +124,8 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   gap: 9px;
-  border: 1px solid rgba(36, 122, 99, 0.2);
   border-radius: var(--wxex-radius-md);
-  background: rgba(36, 122, 99, 0.065);
+  background: hsl(var(--tm-primary) / 0.065);
   padding: 10px 12px;
 
   >span {
@@ -191,17 +189,15 @@
   grid-template-columns: auto 1fr auto;
   align-items: start;
   gap: 10px;
-  border: 1px solid var(--wxex-border);
+  background: var(--tm-panel);
   border-radius: var(--wxex-radius-md);
   padding: 12px;
 
   &.ready {
-    border-color: rgba(36, 122, 99, 0.28);
-    background: rgba(36, 122, 99, 0.06);
+    background: hsl(var(--tm-primary) / 0.06);
   }
 
   &.blocked {
-    border-color: color-mix(in srgb, var(--wxex-danger) 28%, transparent);
     background: color-mix(in srgb, var(--wxex-danger) 7%, var(--wxex-bg-elevated));
   }
 
@@ -244,14 +240,14 @@
 .personal-wechat-send-diagnostics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
+  gap: 6px;
   overflow: hidden;
   margin: 0;
-  border: 1px solid var(--wxex-border);
   border-radius: var(--wxex-radius-md);
-  background: var(--wxex-border);
+  background: transparent;
 
   >div {
+    border-radius: var(--tm-radius-md);
     min-width: 0;
     background: var(--wxex-bg-main);
     padding: 9px 11px;
@@ -277,7 +273,6 @@
 .personal-wechat-send-mode {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
-  border: 1px solid var(--wxex-border);
   background: var(--wxex-bg-sidebar);
   padding: 3px;
 
@@ -312,7 +307,6 @@
 
   .ready & {
     background: var(--wxex-success);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--wxex-success) 14%, transparent);
   }
 
   .blocked & {
@@ -453,9 +447,8 @@
 .personal-wechat-generation-progress {
   display: grid;
   gap: 9px;
-  border: 1px solid rgba(36, 122, 99, 0.2);
   border-radius: var(--wxex-radius-md);
-  background: rgba(36, 122, 99, 0.045);
+  background: hsl(var(--tm-primary) / 0.045);
   padding: 11px 12px;
 
   >div:first-child {
@@ -482,7 +475,7 @@
   overflow: hidden;
   height: 5px;
   border-radius: 999px;
-  background: rgba(36, 122, 99, 0.12);
+  background: hsl(var(--tm-primary) / 0.12);
 
   >span {
     position: absolute;
@@ -513,9 +506,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
-  border: 1px solid rgba(36, 122, 99, 0.3);
   border-radius: var(--wxex-radius-md);
-  background: rgba(36, 122, 99, 0.055);
+  background: hsl(var(--tm-primary) / 0.055);
   padding: 11px 12px;
 
   audio {
@@ -579,7 +571,7 @@
   line-height: 1.5;
 
   &.success {
-    background: rgba(36, 122, 99, 0.1);
+    background: hsl(var(--tm-primary) / 0.1);
     color: var(--wxex-success);
   }
 
@@ -595,7 +587,6 @@
   gap: 11px;
   min-height: 68px;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--wxex-border);
   background: var(--wxex-bg-elevated);
 }
 
@@ -605,7 +596,7 @@
   height: 34px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 9px;
+  border-radius: var(--tm-radius-md);
   background: var(--wxex-brand-soft);
   color: var(--wxex-brand);
   font-size: 14px;
@@ -646,7 +637,6 @@
 
   &.is-online {
     background: var(--wxex-success);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--wxex-success) 14%, transparent);
   }
 }
 
@@ -681,8 +671,7 @@
   max-width: min(76%, 440px);
   gap: 3px;
   align-self: flex-start;
-  border: 1px solid var(--wxex-border);
-  border-radius: 10px 10px 10px 3px;
+  border-radius: var(--tm-radius-lg);
   background: var(--wxex-bg-elevated);
   padding: 8px 10px;
   color: var(--wxex-text-primary);
@@ -690,8 +679,6 @@
 
   &.is-outgoing {
     align-self: flex-end;
-    border-color: color-mix(in srgb, var(--wxex-brand) 25%, transparent);
-    border-radius: 10px 10px 3px 10px;
     background: color-mix(in srgb, var(--wxex-brand) 10%, var(--wxex-bg-elevated));
   }
 }
@@ -704,7 +691,6 @@
 .personal-wechat-setup {
   display: grid;
   gap: 16px;
-  border-top: 1px solid var(--wxex-border);
   background: var(--wxex-bg-elevated);
   padding: 18px 20px 20px;
 }
@@ -780,7 +766,6 @@
   width: 23px;
   height: 23px;
   place-items: center;
-  border: 1px solid var(--wxex-border);
   border-radius: 50%;
   background: var(--wxex-bg-elevated);
   color: var(--wxex-text-muted);
@@ -790,19 +775,16 @@
 
 .personal-wechat-steps>li.is-current .personal-wechat-step-number,
 .personal-wechat-steps>li.is-active .personal-wechat-step-number {
-  border-color: var(--wxex-brand);
   background: var(--wxex-brand-soft);
   color: var(--wxex-brand);
 }
 
 .personal-wechat-steps>li.is-complete .personal-wechat-step-number {
-  border-color: color-mix(in srgb, var(--wxex-success) 35%, transparent);
   background: color-mix(in srgb, var(--wxex-success) 12%, var(--wxex-bg-elevated));
   color: var(--wxex-success);
 }
 
 .personal-wechat-steps>li.is-error .personal-wechat-step-number {
-  border-color: color-mix(in srgb, var(--wxex-danger) 45%, transparent);
   background: color-mix(in srgb, var(--wxex-danger) 10%, var(--wxex-bg-elevated));
   color: var(--wxex-danger);
 }
@@ -853,7 +835,7 @@
     width: 18px;
     height: 18px;
     place-items: center;
-    border: 1px solid currentColor;
+    background: hsl(var(--tm-destructive) / 0.14);
     border-radius: 50%;
     color: var(--wxex-danger);
     font-size: 11px;
@@ -918,14 +900,13 @@
     grid-template-columns: auto 1fr;
     align-items: center;
     gap: 5px;
-    border: 1px solid var(--wxex-border);
     border-radius: var(--wxex-radius-md);
     padding: 8px;
     color: var(--wxex-text-muted);
     font-size: 11px;
 
     &.is-ready {
-      border-color: color-mix(in srgb, var(--wxex-success) 30%, transparent);
+      background: color-mix(in srgb, var(--wxex-success) 11%, transparent);
       color: var(--wxex-text-primary);
     }
 
@@ -952,7 +933,6 @@
 .personal-wechat-composer {
   display: grid;
   gap: 12px;
-  border-top: 1px solid var(--wxex-border);
   background: var(--wxex-bg-elevated);
   padding: 14px 20px 18px;
 }
@@ -968,7 +948,6 @@
   min-height: 248px;
   min-width: 0;
   overflow-y: auto;
-  scrollbar-gutter: stable;
 }
 
 .personal-wechat-composer-editor>.personal-wechat-text-editor,
@@ -1057,7 +1036,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  border: 1px solid color-mix(in srgb, var(--wxex-brand) 28%, transparent);
   border-radius: var(--wxex-radius-md);
   background: color-mix(in srgb, var(--wxex-brand) 7%, var(--wxex-bg-elevated));
   padding: 9px;
@@ -1096,13 +1074,11 @@
 }
 
 .personal-wechat-global-error {
-  border-top: 1px solid color-mix(in srgb, var(--wxex-danger) 18%, transparent);
   padding: 10px 20px 0;
   font-size: 11px;
 }
 
 .personal-wechat-global-success {
-  border-top: 1px solid color-mix(in srgb, var(--wxex-success) 24%, transparent);
   padding: 10px 20px 0;
   color: var(--wxex-success);
   font-size: 11px;
@@ -1111,7 +1087,6 @@
 .personal-wechat-chat-footer {
   display: flex;
   justify-content: flex-end;
-  border-top: 1px solid var(--wxex-border);
   padding: 12px 20px;
 }
 
@@ -1144,38 +1119,25 @@
   height: 17px;
 }
 
-.chat-header-actions path,
-.chat-content-search path,
-.data-trust-bar path,
-.chat-header-actions circle,
-.chat-content-search circle,
-.data-trust-bar circle {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .chat-content-search {
-  box-sizing: border-box;
-  width: clamp(200px, 24vw, 280px);
-  position: relative;
-  flex: 0 0 auto;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  padding: 2px 4px 2px 10px;
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-control);
   color: var(--wxex-text-muted);
 
-  svg {
-    width: 17px;
-    height: 17px;
+  &:focus-within {
+    outline: 2px solid hsl(var(--tm-focus-ring));
   }
+}
 
-  path,
-  circle {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+@container chat-header (max-width: 650px) {
+  .chat-header-text-action > span {
+    display: none;
   }
 }
 
@@ -1193,8 +1155,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid var(--wxex-border);
-  background: var(--wxex-bg-sidebar);
+  background: var(--wxex-bg-main);
   color: var(--wxex-text-secondary);
   padding: 0 18px;
   font-size: 12px;
@@ -1235,8 +1196,8 @@
 
 .wechat-message-list {
   min-height: 0;
-  padding: 18px 28px 24px;
-  background: #f0f2ef;
+  padding: 16px;
+  background: var(--wxex-bg-sidebar);
 }
 
 .virtual-message-list {
@@ -1262,7 +1223,7 @@
   margin: 0 0 12px;
   padding: 5px 12px;
   border-radius: var(--wxex-radius-md);
-  background: rgba(255, 255, 255, 0.78);
+  background: var(--wxex-bg-elevated);
   color: var(--wxex-text-secondary);
   font-size: 12px;
   line-height: 1.4;
@@ -1286,8 +1247,7 @@
     }
 
     .message-bubble {
-      border-color: rgba(36, 122, 99, 0.16);
-      background: #e7f2ee;
+      background: var(--wxex-brand-soft);
       color: var(--wxex-text-primary);
     }
 
@@ -1305,12 +1265,12 @@
     }
 
     .voice-icon {
-      background: rgba(36, 122, 99, 0.14);
+      background: hsl(var(--tm-primary) / 0.14);
     }
 
     .quoted-message {
-      background: rgba(255, 255, 255, 0.18);
-      color: rgba(255, 255, 255, 0.82);
+      background: hsl(var(--tm-foreground) / 0.06);
+      color: var(--wxex-text-secondary);
     }
   }
 
@@ -1334,7 +1294,7 @@
   max-width: min(78%, 760px);
   padding: 6px 12px;
   border-radius: var(--wxex-radius-md);
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--wxex-bg-elevated);
   color: var(--wxex-text-muted);
   font-size: 12px;
   line-height: 1.5;
@@ -1366,7 +1326,9 @@
 }
 
 .message-stack {
+  min-width: 0;
   max-width: min(70%, 760px);
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1379,6 +1341,7 @@
 }
 
 .message-bubble-wrap {
+  max-width: 100%;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1400,9 +1363,8 @@
 .message-bubble {
   position: relative;
   padding: 9px 13px;
-  border: 1px solid rgba(221, 227, 224, 0.74);
   border-radius: var(--wxex-radius-md);
-  background: #ffffff;
+  background: var(--wxex-bg-elevated);
   color: var(--wxex-text-primary);
   font-size: 14px;
   line-height: 1.55;
@@ -1492,7 +1454,6 @@
   padding: 0;
   overflow: hidden;
   background: #101412;
-  border-color: rgba(0, 0, 0, 0.12);
 }
 
 .wechat-message-row.mine .video-message-bubble {
@@ -1519,7 +1480,7 @@
   right: 8px;
   top: 8px;
   padding: 2px 6px;
-  border-radius: 8px;
+  border-radius: var(--tm-radius-md);
   color: #fff;
   background: rgba(0, 0, 0, 0.55);
   font-size: 11px;
@@ -1544,9 +1505,8 @@
   min-height: 72px;
   border-radius: var(--wxex-radius-md);
   overflow: hidden;
-  background: #fff;
+  background: var(--wxex-bg-elevated);
   cursor: zoom-in;
-  border: 1px solid var(--wxex-border);
 
   &:hover {
     .image-actions {
@@ -1582,7 +1542,7 @@
   width: 110px;
   height: 72px;
   border-radius: var(--wxex-radius-md);
-  background: linear-gradient(90deg, #edf1ef 0%, #f7f8f7 50%, #edf1ef 100%);
+  background: linear-gradient(90deg, var(--tm-control), var(--wxex-bg-elevated), var(--tm-control));
   background-size: 200% 100%;
   animation: image-skeleton-shimmer 1.2s linear infinite;
 }
@@ -1601,7 +1561,7 @@
   bottom: 6px;
   max-width: calc(100% - 12px);
   padding: 3px 6px;
-  border-radius: 5px;
+  border-radius: var(--tm-radius-sm);
   background: rgba(0, 0, 0, 0.5);
   color: #fff;
   font-size: 11px;
@@ -1621,48 +1581,42 @@
 
 .image-action-btn {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--tm-radius-sm);
   background: rgba(0, 0, 0, 0.48);
   color: #fff;
   cursor: pointer;
   padding: 4px 6px;
 }
 
-.image-bubble-context-menu {
-  position: fixed;
-  z-index: 120;
-  min-width: 140px;
-  padding: 5px;
-  border: 1px solid var(--wxex-border, rgba(15, 23, 42, 0.12));
-  border-radius: 10px;
-  background: var(--wxex-bg-elevated, #ffffff);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
-  display: flex;
-  flex-direction: column;
+.media-context-menu {
+  z-index: 80;
+  display: grid;
   gap: 2px;
-}
+  width: max-content;
+  min-width: 156px;
+  max-width: calc(100vw - 16px);
+  padding: 5px;
 
-.image-bubble-context-item {
-  width: 100%;
-  padding: 7px 11px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--wxex-text-primary, #1e293b);
-  font-size: 13px;
-  line-height: 1.4;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 32px;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: var(--tm-radius-md);
+    background: transparent;
+    color: var(--wxex-text-primary);
+    font: 13px/18px var(--wxex-font);
+    text-align: left;
 
-  &:hover:not(:disabled) {
-    background: var(--wxex-brand-soft, rgba(7, 193, 96, 0.12));
-    color: var(--wxex-brand, #07c160);
-  }
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: wait;
+    &:is(:hover, :focus-visible):enabled {
+      background: var(--wxex-brand-soft);
+      color: hsl(var(--tm-accent-foreground));
+      outline-offset: -2px;
+    }
+    &:disabled { color: var(--wxex-text-muted); }
   }
 }
 
@@ -1680,14 +1634,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(36, 122, 99, 0.12);
+  background: hsl(var(--tm-primary) / 0.12);
   color: var(--wxex-brand);
   font-size: 10px;
   line-height: 1;
 }
 
 .wechat-message-row.mine .voice-icon {
-  background: rgba(36, 122, 99, 0.14);
+  background: hsl(var(--tm-primary) / 0.14);
 }
 
 .voice-error {
@@ -1735,7 +1689,7 @@
   display: block;
   max-width: 140px;
   max-height: 140px;
-  border-radius: 6px;
+  border-radius: var(--tm-radius-md);
   object-fit: contain;
 }
 
@@ -1764,9 +1718,9 @@
   max-width: 100%;
   margin-bottom: 8px;
   padding: 6px 8px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.82);
+  border-radius: var(--tm-radius-sm);
+  background: hsl(var(--tm-foreground) / 0.06);
+  color: var(--wxex-text-secondary);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -1830,7 +1784,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-top: 1px solid var(--wxex-border);
   background: var(--wxex-bg-main);
   color: var(--wxex-text-secondary);
   padding: 0 18px;
@@ -1885,22 +1838,8 @@
   }
 }
 
-.chat-status-separator {
-  width: 1px;
-  height: 14px;
-  background: var(--wxex-border);
-}
-
 @media (max-width: 1120px) {
   .chat-avatar-note {
-    display: none;
-  }
-}
-
-@media (max-width: 900px) {
-
-  .chat-content-search-count,
-  .chat-header-text-action>span {
     display: none;
   }
 }
@@ -1930,22 +1869,28 @@
 }
 
 .database-login-page {
-  --login-primary: #247a63;
-  --login-primary-dark: #00604c;
-  --login-border: #d7dfda;
-  --login-surface: #f7faf6;
-  --login-surface-low: #f1f4f1;
-  --login-text: #181c1b;
-  --login-muted: #5f6965;
-  width: 100vw;
-  min-width: 760px;
-  height: 100vh;
-  min-height: 560px;
+  --login-primary: var(--wxex-brand);
+  --login-primary-dark: var(--wxex-brand-hover);
+  --login-surface: var(--wxex-bg-sidebar);
+  --login-surface-low: var(--wxex-bg-sidebar);
+  --login-text: var(--wxex-text-primary);
+  --login-muted: var(--wxex-text-secondary);
+  width: 100%;
+  padding: 0 var(--tm-pane-gap) var(--tm-pane-gap);
+  gap: var(--tm-pane-gap);
+  min-width: 0;
+  flex: 1;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(300px, 40%) 1fr;
   overflow: hidden;
   color: var(--login-text);
-  background: #fff;
+  background: var(--tm-header-surface);
+}
+
+.database-login-brand,
+.database-login-workspace {
+  border-radius: var(--tm-radius-xl);
 }
 
 .database-login-brand {
@@ -1954,7 +1899,6 @@
   flex-direction: column;
   padding: clamp(36px, 6vh, 72px) clamp(36px, 5vw, 72px) 28px;
   background: var(--login-surface-low);
-  border-right: 1px solid var(--login-border);
 }
 
 .database-login-brand-content {
@@ -1968,8 +1912,8 @@
   display: grid;
   place-items: center;
   margin-bottom: 24px;
-  border-radius: 10px;
-  color: #fff;
+  border-radius: var(--tm-radius-lg);
+  color: hsl(var(--tm-primary-foreground));
   background: var(--login-primary-dark);
   box-shadow: 0 4px 12px rgba(0, 96, 76, 0.12);
 }
@@ -2015,10 +1959,10 @@
   align-items: center;
   gap: 12px;
   padding: 0 14px;
-  border: 1px solid rgba(190, 201, 195, 0.62);
-  border-radius: 7px;
-  color: #35423d;
-  background: rgba(255, 255, 255, 0.42);
+  border: 0;
+  border-radius: var(--tm-radius-md);
+  color: var(--wxex-text-primary);
+  background: var(--wxex-bg-elevated);
   font-size: 13px;
   font-weight: 550;
 }
@@ -2027,16 +1971,6 @@
   width: 18px;
   height: 18px;
   color: var(--login-primary);
-}
-
-.database-login-brand-footer {
-  margin-top: auto;
-  padding-top: 24px;
-  color: #78827e;
-  font-family: 'Work Sans', Inter, sans-serif;
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.11em;
 }
 
 .database-login-workspace {
@@ -2048,7 +1982,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: 28px clamp(40px, 7vw, 96px);
-  background: #fff;
+  background: var(--wxex-bg-elevated);
 }
 
 .database-login-panel {
@@ -2086,7 +2020,7 @@
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    color: #35423d;
+    color: var(--wxex-text-primary);
 
     >span {
       width: 20px;
@@ -2096,7 +2030,7 @@
       place-items: center;
       border-radius: 50%;
       color: var(--login-primary-dark);
-      background: #e2f0eb;
+      background: var(--wxex-brand-soft);
       font-size: 11px;
       font-weight: 700;
     }
@@ -2148,15 +2082,12 @@
 
 .database-login-state-card {
   padding: 18px;
-  border: 1px solid var(--login-border);
-  border-radius: 9px;
+  border-radius: var(--tm-radius-md);
   background: var(--login-surface);
 }
 
 .database-login-state-card.error {
-  border-color: #efc4be;
-  border-left: 3px solid #ba1a1a;
-  background: #fff9f8;
+  background: hsl(var(--tm-destructive) / 0.1);
 }
 
 .database-login-state-heading {
@@ -2173,12 +2104,12 @@
   place-items: center;
   border-radius: 50%;
   color: var(--login-primary);
-  background: #e2f0eb;
+  background: var(--wxex-brand-soft);
 }
 
 .database-login-state-card.error .database-login-state-icon {
-  color: #ba1a1a;
-  background: #ffebe8;
+  color: var(--wxex-danger);
+  background: hsl(var(--tm-destructive) / 0.1);
 }
 
 .database-login-state-icon svg {
@@ -2205,10 +2136,9 @@
 .database-login-arch-mismatch {
   margin: 0 0 16px;
   padding: 14px 16px;
-  border: 1px solid #f0c9a8;
-  border-radius: 10px;
-  background: #fff7ef;
-  color: #6b4a2f;
+  border-radius: var(--tm-radius-lg);
+  background: hsl(var(--tm-warning) / 0.1);
+  color: var(--wxex-warning);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -2216,7 +2146,7 @@
 .database-login-arch-mismatch strong {
   display: block;
   margin-bottom: 6px;
-  color: #8a4b12;
+  color: var(--wxex-warning);
   font-size: 13px;
 }
 
@@ -2227,22 +2157,20 @@
 .database-login-arch-mismatch a {
   display: inline-block;
   margin-top: 8px;
-  color: #8a4b12;
+  color: var(--wxex-warning);
   font-weight: 600;
   text-decoration: underline;
 }
 
 .database-login-diagnostics {
   margin: 0;
-  border-top: 1px solid #e2e7e4;
 }
 
 .database-login-diagnostics>div {
   min-height: 43px;
   display: grid;
-  grid-template-columns: 112px 1fr;
+  grid-template-columns: 112px minmax(0, 1fr);
   align-items: center;
-  border-bottom: 1px solid #e2e7e4;
 }
 
 .database-login-diagnostics>div:last-child {
@@ -2253,9 +2181,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #6e7874;
-  font-family: 'Work Sans', Inter, sans-serif;
-  font-size: 10px;
+  color: var(--wxex-text-secondary);
+  font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.04em;
 }
@@ -2263,7 +2190,7 @@
 .database-login-diagnostics dd {
   min-width: 0;
   margin: 0;
-  color: #35423d;
+  color: var(--wxex-text-primary);
   font-size: 12px;
   text-align: right;
 }
@@ -2278,7 +2205,7 @@
 .database-login-guide-progress span {
   height: 4px;
   border-radius: 2px;
-  background: #dce4df;
+  background: var(--wxex-border);
 }
 
 .database-login-guide-progress span.active {
@@ -2315,10 +2242,9 @@
   z-index: 25;
   width: min(520px, calc(100vw - 48px));
   padding: 9px 11px;
-  border: 1px solid #d7dfda;
-  border-radius: 7px;
-  color: #35423d;
-  background: #fff;
+  border-radius: var(--tm-radius-md);
+  color: var(--wxex-text-primary);
+  background: var(--wxex-bg-elevated);
   box-shadow: 0 6px 18px rgba(24, 28, 27, 0.13);
   font-size: 11px;
   line-height: 17px;
@@ -2355,7 +2281,7 @@
 
 .database-login-platform-note {
   margin: 12px 0 0;
-  color: #77817d;
+  color: var(--wxex-text-muted);
   font-size: 11px;
   line-height: 17px;
   text-align: center;
@@ -2373,8 +2299,8 @@
 .database-login-manual-note {
   margin: 0 0 20px;
   padding: 10px 12px;
-  border-radius: 7px;
-  color: #65706b;
+  border-radius: var(--tm-radius-md);
+  color: var(--wxex-text-secondary);
   background: var(--login-surface-low);
   font-size: 11px;
   line-height: 17px;
@@ -2393,7 +2319,7 @@
   align-items: center;
   gap: 7px;
   margin-bottom: 8px;
-  color: #35423d;
+  color: var(--wxex-text-primary);
   font-size: 12px;
   font-weight: 600;
 }
@@ -2409,10 +2335,9 @@
   height: 15px;
   display: inline-grid;
   place-items: center;
-  border: 1px solid #9a6b18;
   border-radius: 50%;
-  color: #8a5d0b;
-  background: #fff8e6;
+  color: var(--wxex-warning);
+  background: hsl(var(--tm-warning) / 0.1);
   cursor: help;
   font-family: Inter, sans-serif;
   font-size: 10px;
@@ -2425,12 +2350,11 @@
   left: 50%;
   bottom: calc(100% + 9px);
   z-index: 20;
-  width: 260px;
+  width: min(260px, 30vw);
   padding: 9px 11px;
-  border: 1px solid #d7dfda;
-  border-radius: 7px;
-  color: #35423d;
-  background: #fff;
+  border-radius: var(--tm-radius-md);
+  color: var(--wxex-text-primary);
+  background: var(--wxex-bg-elevated);
   box-shadow: 0 6px 18px rgba(24, 28, 27, 0.12);
   font-family: Inter, sans-serif;
   font-size: 11px;
@@ -2476,14 +2400,14 @@
 .database-login-field small {
   display: block;
   margin-top: 7px;
-  color: #77817d;
+  color: var(--wxex-text-muted);
   font-size: 11px;
 }
 
 .database-login-message {
   padding: 10px 12px;
-  border-radius: 7px;
-  color: #57625d;
+  border-radius: var(--tm-radius-md);
+  color: var(--wxex-text-secondary);
   background: var(--login-surface-low);
   font-size: 12px;
   line-height: 18px;
@@ -2492,12 +2416,12 @@
 
 .database-login-message.success {
   color: var(--login-primary-dark);
-  background: #edf7f3;
+  background: hsl(var(--tm-success) / 0.1);
 }
 
 .database-login-message.error {
-  color: #93000a;
-  background: #fff0ee;
+  color: var(--wxex-danger);
+  background: hsl(var(--tm-destructive) / 0.1);
 }
 
 .database-login-secondary {
@@ -2510,8 +2434,7 @@
   justify-content: space-between;
   margin-top: 42px;
   padding-top: 16px;
-  border-top: 1px solid #e5e9e6;
-  color: #8a938f;
+  color: var(--wxex-text-muted);
   font-size: 11px;
 }
 
@@ -2548,16 +2471,14 @@
   gap: 12px;
   align-items: center;
   padding: 12px;
-  border: 1px solid var(--border-color, #d8e2dc);
-  border-radius: 8px;
-  background: transparent;
+  border-radius: var(--tm-radius-md);
+  background: var(--tm-panel);
   color: inherit;
   text-align: left;
   cursor: pointer;
 
   &.selected {
-    border-color: #176b57;
-    box-shadow: 0 0 0 2px #176b5720;
+    background: var(--wxex-brand-soft);
   }
 }
 
@@ -2567,8 +2488,8 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 6px;
-  background: #dcebe4;
+  border-radius: var(--tm-radius-md);
+  background: var(--wxex-brand-soft);
 
   img {
     width: 100%;
@@ -2585,7 +2506,7 @@
 
   small,
   code {
-    color: var(--text-secondary, #68766f);
+    color: var(--text-secondary, var(--wxex-text-secondary));
   }
 
   code {

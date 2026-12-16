@@ -22,8 +22,8 @@
 @media (prefers-reduced-motion: reduce) {
   .archive-jump-target-group {
     .archive-jump-message {
-      outline: 3px solid rgba(38, 128, 103, 0.58);
-      outline-offset: 5px;
+      border-radius: var(--tm-radius-lg);
+      background: var(--wxex-brand-soft);
       animation: none;
     }
   }

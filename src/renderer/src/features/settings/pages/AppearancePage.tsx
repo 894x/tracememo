@@ -6,9 +6,11 @@ export type AppearanceTheme = 'system' | 'light' | 'dark'
 export type CloseAction = 'ask' | 'tray' | 'quit'
 
 export function AppearancePage({
+  appearanceTheme,
   onNotice,
   onAppearanceChange
 }: {
+  appearanceTheme?: AppearanceTheme
   onNotice: (message: string) => void
   onAppearanceChange: (settings: { theme: AppearanceTheme; compactMode: boolean }) => void
 }): React.ReactElement {
@@ -67,7 +69,7 @@ export function AppearancePage({
           <section className="settings-card settings-option-card">
             <RadioGroup
               className="settings-choice-grid"
-              value={theme}
+              value={appearanceTheme ?? theme}
               onValueChange={(value) => {
                 if (value === 'system' || value === 'light' || value === 'dark')
                   void save({ appearanceTheme: value })
@@ -81,7 +83,7 @@ export function AppearancePage({
                 ] as const
               ).map(([value, label, hint]) => (
                 <label
-                  className={`settings-choice ${theme === value ? 'active' : ''}`}
+                  className={`settings-choice ${(appearanceTheme ?? theme) === value ? 'active' : ''}`}
                   key={value}
                   htmlFor={`appearance-theme-${value}`}
                 >
@@ -104,7 +106,7 @@ export function AppearancePage({
             <label className="settings-toggle-row">
               <span>
                 <b>紧凑布局</b>
-                <small>减少导航栏和列表的留白，适合较小窗口。</small>
+                <small>顶部导航只显示图标，悬停可查看名称。</small>
               </span>
               <Switch
                 checked={compactMode}

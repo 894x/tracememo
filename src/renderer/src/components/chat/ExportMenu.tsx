@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '../ui'
+import { CalendarDays, CalendarRange, Download } from '../ui/icons'
 import { ArrowDownIcon, ExportIcon } from './icons'
 
 export type ExportRange = number | 'all'
@@ -45,6 +46,13 @@ export function ExportMenu({ disabled, onExport }: ExportMenuProps): React.React
             key={`${option.label}-${index}`}
             onSelect={() => onExport(option.value)}
           >
+            {option.value === 'all' ? (
+              <Download size={16} />
+            ) : option.value < 2 ? (
+              <CalendarDays size={16} />
+            ) : (
+              <CalendarRange size={16} />
+            )}
             {option.label}
           </DropdownMenuItem>
         ))}

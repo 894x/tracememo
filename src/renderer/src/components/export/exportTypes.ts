@@ -32,7 +32,6 @@ export interface ExportWorkspaceProps {
   contacts: Contact[]
   initialContact: Contact | null
   selfInfo: SelfInfo | null
-  dbReady: boolean
   loadPreviewMessages: (contact: Contact) => Promise<Message[]>
   onOpenSettings: () => void
   onOpenSendSettings?: () => void

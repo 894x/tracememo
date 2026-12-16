@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { MediaContextMenu } from './MediaContextMenu'
+import { Copy, Download } from './ui/icons'
+import { useMediaNotice } from './useMediaNotice'
 import type { JSX, MouseEvent } from 'react'
 
 interface VideoBubbleProps {
@@ -36,7 +38,7 @@ export function VideoBubble({
   const [media, setMedia] = useState<{ url?: string; poster?: string; error?: string }>({})
   const [downloadingVideo, setDownloadingVideo] = useState(false)
   const [contextMenuPos, setContextMenuPos] = useState<{ x: number; y: number } | null>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const notify = useMediaNotice()
   const mountedRef = useRef(true)
 
   useEffect(() => {
@@ -45,30 +47,6 @@ export function VideoBubble({
       mountedRef.current = false
     }
   }, [])
-
-  useEffect(() => {
-    if (!contextMenuPos) return
-    const handlePointerDown = (event: globalThis.MouseEvent): void => {
-      if (menuRef.current && menuRef.current.contains(event.target as Node)) return
-      setContextMenuPos(null)
-    }
-    const handleKeyDown = (event: globalThis.KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setContextMenuPos(null)
-      }
-    }
-    const handleScroll = (): void => {
-      setContextMenuPos(null)
-    }
-    window.addEventListener('mousedown', handlePointerDown, true)
-    window.addEventListener('keydown', handleKeyDown, true)
-    window.addEventListener('scroll', handleScroll, true)
-    return () => {
-      window.removeEventListener('mousedown', handlePointerDown, true)
-      window.removeEventListener('keydown', handleKeyDown, true)
-      window.removeEventListener('scroll', handleScroll, true)
-    }
-  }, [contextMenuPos])
 
   useEffect(() => {
     let cancelled = false
@@ -93,8 +71,9 @@ export function VideoBubble({
     }
     const lowerHashes = new Set(hashes.map((value) => value.trim().toLowerCase()).filter(Boolean))
     return window.api.onVideoDownloaded((event) => {
-      const msgMatched =
-        Boolean(sessionId && localId && event.sessionId === sessionId && event.localId === localId)
+      const msgMatched = Boolean(
+        sessionId && localId && event.sessionId === sessionId && event.localId === localId
+      )
       const hashMatched =
         lowerHashes.size > 0 &&
         event.hashes.some((hash) => lowerHashes.has(hash.trim().toLowerCase()))
@@ -111,20 +90,7 @@ export function VideoBubble({
   const handleOpenContextMenu = (event: MouseEvent): void => {
     event.preventDefault()
     event.stopPropagation()
-    const menuWidth = 152
-    const menuHeight = 88
-    const maxX =
-      typeof window !== 'undefined'
-        ? Math.max(8, window.innerWidth - menuWidth - 8)
-        : event.clientX
-    const maxY =
-      typeof window !== 'undefined'
-        ? Math.max(8, window.innerHeight - menuHeight - 8)
-        : event.clientY
-    setContextMenuPos({
-      x: Math.min(Math.max(8, event.clientX), maxX),
-      y: Math.min(Math.max(8, event.clientY), maxY)
-    })
+    setContextMenuPos({ x: event.clientX, y: event.clientY })
   }
 
   const handleDownloadVideo = async (event?: MouseEvent): Promise<void> => {
@@ -146,16 +112,16 @@ export function VideoBubble({
       })
       if (!mountedRef.current) return
       if (!result.success || !result.url) {
-        alert(result.error ? `视频下载失败：${result.error}` : '视频下载失败')
+        notify(result.error ? `视频下载失败：${result.error}` : '视频下载失败', 'destructive')
         return
       }
       setMedia({
         url: result.url,
         poster: result.poster || media.poster
       })
-    } catch (error) {
+    } catch {
       if (!mountedRef.current) return
-      alert(error instanceof Error ? `视频下载失败：${error.message}` : '视频下载失败')
+      notify('视频下载失败，请重试', 'destructive')
     } finally {
       if (mountedRef.current) setDownloadingVideo(false)
     }
@@ -173,50 +139,38 @@ export function VideoBubble({
         createTime
       })
       if (!result.success || !result.xml) {
-        alert(result.error ? `XML 获取失败：${result.error}` : 'XML 获取失败')
+        notify(result.error ? `XML 获取失败：${result.error}` : 'XML 获取失败', 'destructive')
         return
       }
       await navigator.clipboard.writeText(result.xml)
-      alert('视频消息 XML 已复制')
-    } catch (error) {
-      alert(error instanceof Error ? `XML 复制失败：${error.message}` : 'XML 复制失败')
+      notify('视频消息 XML 已复制', 'success')
+    } catch {
+      notify('XML 复制失败，请重试', 'destructive')
     }
   }
 
   const renderContextMenu = (): JSX.Element | null => {
-    if (!contextMenuPos || typeof document === 'undefined') return null
-    return createPortal(
-      <div
-        ref={menuRef}
-        className="image-bubble-context-menu"
-        role="menu"
-        aria-label="视频右键菜单"
-        style={{ left: `${contextMenuPos.x}px`, top: `${contextMenuPos.y}px` }}
-        onClick={(event) => event.stopPropagation()}
-        onContextMenu={(event) => {
-          event.preventDefault()
-          event.stopPropagation()
-        }}
+    if (!contextMenuPos) return null
+    return (
+      <MediaContextMenu
+        label="视频右键菜单"
+        position={contextMenuPos}
+        onClose={() => setContextMenuPos(null)}
       >
         <button
           type="button"
           role="menuitem"
-          className="image-bubble-context-item"
           disabled={downloadingVideo}
           onClick={(event) => void handleDownloadVideo(event)}
         >
+          <Download size={16} />
           {downloadingVideo ? '正在下载视频...' : '下载视频'}
         </button>
-        <button
-          type="button"
-          role="menuitem"
-          className="image-bubble-context-item"
-          onClick={(event) => void handleCopyMessageXml(event)}
-        >
+        <button type="button" role="menuitem" onClick={(event) => void handleCopyMessageXml(event)}>
+          <Copy size={16} />
           复制 XML
         </button>
-      </div>,
-      document.body
+      </MediaContextMenu>
     )
   }
 

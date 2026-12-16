@@ -1,3 +1,4 @@
+import { Boxes } from './ui/icons'
 import { ParsedContent, type ForwardedMessageItem } from '../../../shared/types'
 import { useCallback, useEffect, useState } from 'react'
 import type { JSX, MouseEvent } from 'react'
@@ -33,11 +34,7 @@ export function RichMessageBubble({
       return <ShareBubble data={contentData} />
     case 'forwardBundle':
       return (
-        <ForwardBundleBubble
-          data={contentData}
-          sessionId={sessionId}
-          onImageClick={onImageClick}
-        />
+        <ForwardBundleBubble data={contentData} sessionId={sessionId} onImageClick={onImageClick} />
       )
     case 'miniProgram':
       return (
@@ -98,19 +95,16 @@ function ForwardBundleBubble({
     ])
   }, [data.items, data.title])
 
-  const openNestedModal = useCallback(
-    (title: string, items: ForwardedMessageItem[]): void => {
-      setModalLayers((current) => [
-        ...current,
-        {
-          id: `forward-nested-${current.length}-${Date.now()}`,
-          title: title || '聊天记录',
-          items
-        }
-      ])
-    },
-    []
-  )
+  const openNestedModal = useCallback((title: string, items: ForwardedMessageItem[]): void => {
+    setModalLayers((current) => [
+      ...current,
+      {
+        id: `forward-nested-${current.length}-${Date.now()}`,
+        title: title || '聊天记录',
+        items
+      }
+    ])
+  }, [])
 
   const closeFromIndex = useCallback((index: number): void => {
     setModalLayers((current) => current.slice(0, index))
@@ -243,7 +237,9 @@ function ShareBubble({ data }: { data: Extract<ParsedContent, { type: 'share' }>
                 <strong>{article.title || '公众号文章'}</strong>
                 {article.description ? <small>{article.description}</small> : null}
               </span>
-              {article.coverUrl ? <img src={article.coverUrl} alt="" referrerPolicy="no-referrer" /> : null}
+              {article.coverUrl ? (
+                <img src={article.coverUrl} alt="" referrerPolicy="no-referrer" />
+              ) : null}
             </button>
           ))}
         </div>
@@ -306,7 +302,9 @@ function MiniProgramBubble({
         <img className="mini-program-icon" src={data.iconUrl} alt="" referrerPolicy="no-referrer" />
       ) : null}
       <div className="mini-program-footer">
-        <span aria-hidden>⌁</span>
+        <span aria-hidden>
+          <Boxes size={16} />
+        </span>
         <span>{data.appName || '小程序'}</span>
       </div>
     </div>

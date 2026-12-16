@@ -185,6 +185,7 @@ describe('AISearchWorkspace regression coverage before decomposition', () => {
         }) as never)}
       />
     )
+    await user.click(screen.getByRole('button', { name: /^知识库 ·/ }))
     await user.click(screen.getByRole('button', { name: '配置模型' }))
     expect(onOpenAISettings).toHaveBeenCalledOnce()
   })
@@ -334,7 +335,7 @@ describe('AISearchWorkspace regression coverage before decomposition', () => {
     await submitQuery()
     await screen.findByText('E1 · 发送者 1')
 
-    await userEvent.click(screen.getByRole('button', { name: '跳转到原聊天 ↗' }))
+    await userEvent.click(screen.getByRole('button', { name: '跳转到原聊天' }))
 
     // 跳转必须拿到**稳定身份**（messageRef），而不是只靠"会话 + 秒级时间戳"猜位置：
     // 秒级时间无法定位同秒多条消息，也会因为 contact.md5 是合成 key 而跳错会话。
@@ -697,6 +698,7 @@ describe('AISearchWorkspace regression coverage before decomposition', () => {
     const onNotice = vi.fn()
     renderWorkspace({ onNotice })
     await screen.findByText('知识库 · 未建立')
+    await userEvent.click(screen.getByRole('button', { name: /^知识库 ·/ }))
     await userEvent.click(screen.getByRole('button', { name: '建立本地知识库' }))
 
     expect(api.startKnowledgeIndex).toHaveBeenCalledOnce()

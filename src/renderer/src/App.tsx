@@ -1,7 +1,10 @@
+import { InspectorSheet } from './components/layout/InspectorSheet'
+import { useMediaQuery } from './hooks/useMediaQuery'
 import React, { useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import ChatWindow from './components/ChatWindow'
 import { AppShell } from './components/layout/AppShell'
+import { DesktopHeader } from './components/layout/DesktopHeader'
 import { ApiWorkspace } from './features/api-center/ApiWorkspace'
 import { SettingsWorkspace } from './features/settings/SettingsWorkspace'
 import { AgentHubWorkspace } from './features/agent-hub/AgentHubWorkspace'
@@ -66,7 +69,7 @@ import {
   type ContactSearchIndex
 } from '../../shared/contact-search'
 
-const SIDEBAR_MIN_WIDTH = 260
+const SIDEBAR_MIN_WIDTH = 224
 const SIDEBAR_MAX_WIDTH = 380
 const DATABASE_CONNECT_TIMEOUT_MS = 30_000
 
@@ -356,6 +359,9 @@ function App(): React.ReactElement {
     compactMode: boolean
     showStartupProgress: boolean
   }>({ theme: 'system', compactMode: false, showStartupProgress: true })
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.theme = appearanceSettings.theme
+  }, [appearanceSettings.theme])
   const handleAppearanceChange = React.useCallback(
     (settings: { theme: 'system' | 'light' | 'dark'; compactMode: boolean }) => {
       setAppearanceSettings((current) => ({ ...current, ...settings }))
@@ -1619,7 +1625,9 @@ function App(): React.ReactElement {
   }
 
   const openPinnedExtensionNav = (item: PinnedExtensionNavItem): void => {
-    void window.api.markExtensionNotificationsRead?.({ extensionId: item.extensionId }).catch(() => undefined)
+    void window.api
+      .markExtensionNotificationsRead?.({ extensionId: item.extensionId })
+      .catch(() => undefined)
     void window.api
       .getExtensionPageUrl(item.extensionId, item.pageId)
       .then((descriptor) => {
@@ -1632,7 +1640,8 @@ function App(): React.ReactElement {
   }
 
   React.useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.api?.onExtensionChanged !== 'function') return
+    if (typeof window === 'undefined' || typeof window.api?.onExtensionChanged !== 'function')
+      return
     return window.api.onExtensionChanged((event) => {
       if (event.reason !== 'uninstalled') return
       setPinnedExtensionPage((current) =>
@@ -1656,10 +1665,7 @@ function App(): React.ReactElement {
     }
   }
 
-  const openSettings = (): void => {
-    setSettingsCategory('account-database')
-    setActivePage('settings')
-  }
+  const openSettings = (): void => handlePageChange('settings')
 
   const openUpdateSettings = (): void => {
     setSettingsCategory('about')
@@ -1728,11 +1734,13 @@ function App(): React.ReactElement {
   }
 
   const openFirstUseSearch = (): void => {
+    setPinnedExtensionPage(null)
     dismissFirstUseWelcome()
     setActivePage('search')
   }
 
   const openFirstUseReport = (): void => {
+    setPinnedExtensionPage(null)
     dismissFirstUseWelcome()
     setReportWorkspaceView('configure')
     setSelectedReportId(null)
@@ -1740,6 +1748,7 @@ function App(): React.ReactElement {
   }
 
   const openFirstUseAISettings = (): void => {
+    setPinnedExtensionPage(null)
     dismissFirstUseWelcome()
     openModelSettings()
   }
@@ -1951,10 +1960,6 @@ function App(): React.ReactElement {
         onSearch={handleSearchContacts}
         onContentFilter={setContentFilter}
         width={sidebarWidth}
-        selfInfo={selfInfo}
-        dbReady={isDatabaseConnected}
-        dbConnecting={isDatabaseConnecting}
-        onOpenSettings={openSettings}
         onRefresh={handleRefreshContacts}
       />
       <div className="resizer" onMouseDown={startResizing} />
@@ -1980,6 +1985,8 @@ function App(): React.ReactElement {
     </div>
   )
 
+  const compactInspector = useMediaQuery('(max-width: 1180px)')
+  const reportInfo = <ReportInfoPanel report={selectedReport} onReveal={handleRevealReport} />
   const renderReportWorkspace = (): React.ReactElement => (
     <div className="report-workspace-shell">
       <div className="report-workspace-tabs" role="tablist" aria-label="日报类型">
@@ -2005,6 +2012,9 @@ function App(): React.ReactElement {
       {/** 「定时日报已并入自动化」的指引条。 */}
       <div className="report-workspace-hint">
         <span>需要「定时日报」？它已经并入「自动化」，可以按时间自动生成并发送日报。</span>
+        {compactInspector && reportSection === 'today' && reportWorkspaceView === 'result' && (
+          <InspectorSheet label="报告信息">{reportInfo}</InspectorSheet>
+        )}
         <Button variant="link" size="sm" onClick={openScheduledReportAutomation}>
           去自动化配置 →
         </Button>
@@ -2021,13 +2031,9 @@ function App(): React.ReactElement {
               reports={generatedReports}
               contacts={contacts}
               selectedReportId={selectedReportId}
-              selfInfo={selfInfo}
-              dbReady={isDatabaseConnected}
-              dbConnecting={isDatabaseConnecting}
               onSelectReport={openReport}
               onCreateReport={openReportConfigure}
               onDeleteReport={handleDeleteReport}
-              onOpenSettings={openSettings}
             />
             <ReportViewer
               report={selectedReport}
@@ -2040,18 +2046,14 @@ function App(): React.ReactElement {
               sendTarget={selectedReportContact}
               onOpenPersonalWechatSettings={openWechatSendSettings}
             />
-            <ReportInfoPanel report={selectedReport} onReveal={handleRevealReport} />
+            {!compactInspector && reportInfo}
           </div>
         ) : (
           <div className="report-page">
             <ReportSourceSidebar
               contacts={contacts}
               selectedContact={reportSourceContact}
-              selfInfo={selfInfo}
-              dbReady={isDatabaseConnected}
-              dbConnecting={isDatabaseConnecting}
               onSelectContact={handleSelectReportSource}
-              onOpenSettings={openSettings}
             />
             <AiReportWorkspace
               sourceContact={reportSourceContact}
@@ -2224,8 +2226,8 @@ function App(): React.ReactElement {
                 .catch(() => undefined)
             }}
             onNotice={setReportNotice}
-            onOpenSettings={openSettings}
             onOpenTextToSpeechSettings={openTextToSpeechSettings}
+            appearanceTheme={appearanceSettings.theme}
             onAppearanceChange={handleAppearanceChange}
             onSwitchAccount={handleSwitchAccount}
           />
@@ -2249,7 +2251,6 @@ function App(): React.ReactElement {
             contacts={contacts}
             initialContact={selectedContact}
             selfInfo={selfInfo}
-            dbReady={isDatabaseConnected}
             loadPreviewMessages={loadExportPreviewMessages}
             onOpenSettings={openSettings}
             onOpenSendSettings={openWechatSendSettings}
@@ -2261,7 +2262,7 @@ function App(): React.ReactElement {
     }
   }
 
-  const [sidebarWidth, setSidebarWidth] = useState(300)
+  const [sidebarWidth, setSidebarWidth] = useState(256)
   const [isResizing, setIsResizing] = useState(false)
   const sidebarResizeStartRef = React.useRef({ x: 0, width: 300 })
 
@@ -2312,113 +2313,119 @@ function App(): React.ReactElement {
           : '使用上次安全保存的密钥'
         : 'TraceMemo')
     return (
-      <div className={`boot-splash ${appearanceSettings.showStartupProgress ? '' : 'is-quiet'}`}>
-        <div className="boot-splash-spinner" aria-hidden />
-        <div className="boot-splash-title">{title}</div>
-        <div className="boot-splash-subtitle">{subtitle}</div>
-        {startupProgress?.detail && (
-          <div className="boot-splash-detail">{startupProgress.detail}</div>
-        )}
-        {typeof startupProgress?.percent === 'number' && (
-          <div className="boot-splash-progress" aria-label="加载进度">
-            <div
-              className="boot-splash-progress-bar"
-              style={{ width: `${Math.max(0, Math.min(100, startupProgress.percent))}%` }}
-            />
-          </div>
-        )}
+      <div className="app-shell">
+        <DesktopHeader />
+        <div className={`boot-splash ${appearanceSettings.showStartupProgress ? '' : 'is-quiet'}`}>
+          <div className="boot-splash-spinner" aria-hidden />
+          <div className="boot-splash-title">{title}</div>
+          <div className="boot-splash-subtitle">{subtitle}</div>
+          {startupProgress?.detail && (
+            <div className="boot-splash-detail">{startupProgress.detail}</div>
+          )}
+          {typeof startupProgress?.percent === 'number' && (
+            <div className="boot-splash-progress" aria-label="加载进度">
+              <div
+                className="boot-splash-progress-bar"
+                style={{ width: `${Math.max(0, Math.min(100, startupProgress.percent))}%` }}
+              />
+            </div>
+          )}
+        </div>
       </div>
     )
   }
 
   if (!isAuthenticated) {
     return (
-      <DatabaseConnectionPage
-        platform={runtimePlatform}
-        mode={databaseConnectionMode}
-        dbKey={dbKey}
-        dbRoot={dbRootInput}
-        showDbKey={showDbKey}
-        isFetching={isFetchingDbKey}
-        isConnecting={isDatabaseConnecting}
-        guideStep={connectionGuideStep}
-        environment={databaseEnvironment}
-        accounts={discoveredAccounts}
-        selectedAccountId={selectedAccountId}
-        status={dbKeyStatus}
-        statusKind={dbKeyStatusKind}
-        showMacKeyFaq={showMacKeyFaq}
-        macKeyFaqUrl={MAC_KEY_FAQ_URL}
-        onModeChange={setDatabaseConnectionMode}
-        onDbKeyChange={setDbKey}
-        onDbRootChange={(value) => {
-          setDbRootInput(value)
-          setDiscoveredAccounts([])
-          setSelectedAccountId('')
-        }}
-        onSelectAccount={(account) => {
-          setSelectedAccountId(account.id)
-          setDbKey('')
-          void window.api.getSavedDbKey(account.accountRoot).then((result) => {
-            if (result.success && result.key) setDbKey(result.key)
-          })
-        }}
-        onSelectDbRoot={() => {
-          void window.api.selectDbRoot().then((result) => {
-            if (!result.canceled && result.path) {
-              setDbRootInput(result.path)
-              void window.api.discoverAccounts(result.path).then((discovery) => {
-                if (!discovery.success) {
-                  setDiscoveredAccounts([])
-                  setSelectedAccountId('')
-                  setDbKeyStatus(discovery.error || '账号目录识别失败')
-                  setDbKeyStatusKind('error')
-                  return
-                }
-                setDiscoveredAccounts(discovery.accounts)
-                setSelectedAccountId(discovery.preselectedAccountId || '')
-              })
-            }
-          })
-        }}
-        onToggleDbKey={() => setShowDbKey((visible) => !visible)}
-        onAutoGetKey={handleAutoGetDbKey}
-        onInstallIntelKeyRuntime={handleInstallIntelKeyRuntime}
-        onRefreshEnvironment={() => void refreshConnectionEnvironment()}
-        onGuideNext={() =>
-          setConnectionGuideStep((current) => (current === 1 ? 2 : current === 2 ? 3 : current))
-        }
-        onGuideBack={() =>
-          setConnectionGuideStep((current) =>
-            current === 5 ? 3 : current > 1 ? ((current - 1) as 1 | 2 | 3 | 4 | 5 | 6) : 1
-          )
-        }
-        onGuideCancel={() => {
-          connectionOperationRef.current += 1
-          setIsFetchingDbKey(false)
-          setIsDatabaseConnecting(false)
-          setBootState('login')
-          setStartupProgress(null)
-          setConnectionGuideStep(1)
-          setDbKeyStatus('已取消，可以重新检查环境')
-          setDbKeyStatusKind('normal')
-        }}
-        onValidateConnection={() => void handleLogin()}
-        onCopyDiagnostics={() => {
-          if (!databaseEnvironment?.diagnosticSummary) {
-            setDbKeyStatus('诊断信息尚未准备好，请先重新检查环境')
-            setDbKeyStatusKind('error')
-            return
+      <div className="app-shell">
+        <DesktopHeader />
+        <DatabaseConnectionPage
+          platform={runtimePlatform}
+          mode={databaseConnectionMode}
+          dbKey={dbKey}
+          dbRoot={dbRootInput}
+          showDbKey={showDbKey}
+          isFetching={isFetchingDbKey}
+          isConnecting={isDatabaseConnecting}
+          guideStep={connectionGuideStep}
+          environment={databaseEnvironment}
+          accounts={discoveredAccounts}
+          selectedAccountId={selectedAccountId}
+          status={dbKeyStatus}
+          statusKind={dbKeyStatusKind}
+          showMacKeyFaq={showMacKeyFaq}
+          macKeyFaqUrl={MAC_KEY_FAQ_URL}
+          onModeChange={setDatabaseConnectionMode}
+          onDbKeyChange={setDbKey}
+          onDbRootChange={(value) => {
+            setDbRootInput(value)
+            setDiscoveredAccounts([])
+            setSelectedAccountId('')
+          }}
+          onSelectAccount={(account) => {
+            setSelectedAccountId(account.id)
+            setDbKey('')
+            void window.api.getSavedDbKey(account.accountRoot).then((result) => {
+              if (result.success && result.key) setDbKey(result.key)
+            })
+          }}
+          onSelectDbRoot={() => {
+            void window.api.selectDbRoot().then((result) => {
+              if (!result.canceled && result.path) {
+                setDbRootInput(result.path)
+                void window.api.discoverAccounts(result.path).then((discovery) => {
+                  if (!discovery.success) {
+                    setDiscoveredAccounts([])
+                    setSelectedAccountId('')
+                    setDbKeyStatus(discovery.error || '账号目录识别失败')
+                    setDbKeyStatusKind('error')
+                    return
+                  }
+                  setDiscoveredAccounts(discovery.accounts)
+                  setSelectedAccountId(discovery.preselectedAccountId || '')
+                })
+              }
+            })
+          }}
+          onToggleDbKey={() => setShowDbKey((visible) => !visible)}
+          onAutoGetKey={handleAutoGetDbKey}
+          onInstallIntelKeyRuntime={handleInstallIntelKeyRuntime}
+          onRefreshEnvironment={() => void refreshConnectionEnvironment()}
+          onGuideNext={() =>
+            setConnectionGuideStep((current) => (current === 1 ? 2 : current === 2 ? 3 : current))
           }
-          void window.api.copyText(databaseEnvironment.diagnosticSummary).then(() => {
-            setDbKeyStatus('脱敏诊断摘要已复制')
-            setDbKeyStatusKind('success')
-          })
-        }}
-        onManualConnect={() => handleLogin()}
-        onPasteKey={handlePasteAndSaveDbKey}
-        onClearKey={handleClearSavedDbKey}
-      />
+          onGuideBack={() =>
+            setConnectionGuideStep((current) =>
+              current === 5 ? 3 : current > 1 ? ((current - 1) as 1 | 2 | 3 | 4 | 5 | 6) : 1
+            )
+          }
+          onGuideCancel={() => {
+            connectionOperationRef.current += 1
+            setIsFetchingDbKey(false)
+            setIsDatabaseConnecting(false)
+            setBootState('login')
+            setStartupProgress(null)
+            setConnectionGuideStep(1)
+            setDbKeyStatus('已取消，可以重新检查环境')
+            setDbKeyStatusKind('normal')
+          }}
+          onValidateConnection={() => void handleLogin()}
+          onCopyDiagnostics={() => {
+            if (!databaseEnvironment?.diagnosticSummary) {
+              setDbKeyStatus('诊断信息尚未准备好，请先重新检查环境')
+              setDbKeyStatusKind('error')
+              return
+            }
+            void window.api.copyText(databaseEnvironment.diagnosticSummary).then(() => {
+              setDbKeyStatus('脱敏诊断摘要已复制')
+              setDbKeyStatusKind('success')
+            })
+          }}
+          onManualConnect={() => handleLogin()}
+          onPasteKey={handlePasteAndSaveDbKey}
+          onClearKey={handleClearSavedDbKey}
+        />
+      </div>
     )
   }
 
@@ -2430,10 +2437,19 @@ function App(): React.ReactElement {
       dbConnecting={isDatabaseConnecting}
       onPageChange={handlePageChange}
       activePinnedExtensionId={pinnedExtensionPage?.extensionId ?? null}
+      activePinnedExtensionTitle={pinnedExtensionPage?.title}
       onOpenPinnedExtension={openPinnedExtensionNav}
       onOpenSettings={openSettings}
       onOpenGuide={openFirstUseGuide}
       appearanceTheme={appearanceSettings.theme}
+      onThemeChange={async (appearanceTheme) => {
+        try {
+          const { settings } = await window.api.setSettings({ appearanceTheme })
+          setAppearanceSettings((current) => ({ ...current, theme: settings.appearanceTheme }))
+        } catch {
+          setReportNotice('主题保存失败，请稍后重试')
+        }
+      }}
       compactMode={appearanceSettings.compactMode}
     >
       <AppUpdatePrompt onDownloadStart={openUpdateSettings} onNotice={setReportNotice} />

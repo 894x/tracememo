@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { ModelIcon } from '../ui/ModelIcon'
 import type { AIProviderSummary } from '../../../../shared/ai-provider'
 import {
   AiModelConfig,
@@ -258,6 +259,7 @@ export function ReportTaskStatusPanel({
             <div className="report-model-retry">
               <label htmlFor="report-retry-model">切换模型</label>
               <Select
+                icon={<ModelIcon />}
                 key={choices.length ? 'ready' : 'loading'}
                 value={selectedModelKey || undefined}
                 disabled={!choices.length}
@@ -268,7 +270,16 @@ export function ReportTaskStatusPanel({
                 </SelectTrigger>
                 <SelectContent>
                   {choices.map((choice) => (
-                    <SelectItem key={choice.key} value={choice.key}>
+                    <SelectItem
+                      key={choice.key}
+                      value={choice.key}
+                      icon={
+                        <ModelIcon
+                          model={choice.config.model}
+                          provider={choice.config.providerName}
+                        />
+                      }
+                    >
                       {choice.label}
                     </SelectItem>
                   ))}

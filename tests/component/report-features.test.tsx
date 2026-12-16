@@ -778,12 +778,9 @@ describe('daily report controls', () => {
       <ReportHistorySidebar
         reports={[report]}
         selectedReportId={report.id}
-        selfInfo={null}
-        dbReady
         onSelectReport={vi.fn()}
         onCreateReport={vi.fn()}
         onDeleteReport={vi.fn(async () => ({ success: true }))}
-        onOpenSettings={vi.fn()}
       />
     )
 
@@ -814,12 +811,9 @@ describe('daily report controls', () => {
         reports={[report]}
         contacts={[{ ...groupContact, avatar: 'data:image/png;base64,avatar' }]}
         selectedReportId={report.id}
-        selfInfo={null}
-        dbReady
         onSelectReport={vi.fn()}
         onCreateReport={vi.fn()}
         onDeleteReport={vi.fn(async () => ({ success: true }))}
-        onOpenSettings={vi.fn()}
       />
     )
 
@@ -858,12 +852,9 @@ describe('daily report controls', () => {
       <ReportHistorySidebar
         reports={[report]}
         selectedReportId={report.id}
-        selfInfo={null}
-        dbReady
         onSelectReport={vi.fn()}
         onCreateReport={vi.fn()}
         onDeleteReport={onDeleteReport}
-        onOpenSettings={vi.fn()}
       />
     )
 

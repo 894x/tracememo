@@ -1,5 +1,6 @@
+import { ScrollArea } from '../ui/scroll-area'
+import { Plus, Search } from '../ui/icons'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { AccountSummary } from '../account/AccountSummary'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -14,24 +15,13 @@ import {
 import type { GeneratedReportRecord } from './types'
 import type { Contact } from '../../../../shared/types'
 
-interface SelfInfo {
-  wxid: string
-  nickname: string
-  avatar?: string
-  accountRoot: string
-}
-
 interface ReportHistorySidebarProps {
   reports: GeneratedReportRecord[]
   contacts?: Contact[]
   selectedReportId: string | null
-  selfInfo: SelfInfo | null
-  dbReady: boolean
-  dbConnecting?: boolean
   onSelectReport: (reportId: string) => void
   onCreateReport: () => void
   onDeleteReport: (reportId: string) => Promise<{ success: boolean; error?: string }>
-  onOpenSettings: () => void
 }
 
 interface ReportGroup {
@@ -97,13 +87,9 @@ export function ReportHistorySidebar({
   reports,
   contacts = [],
   selectedReportId,
-  selfInfo,
-  dbReady,
-  dbConnecting = false,
   onSelectReport,
   onCreateReport,
-  onDeleteReport,
-  onOpenSettings
+  onDeleteReport
 }: ReportHistorySidebarProps): React.ReactElement {
   const [keyword, setKeyword] = useState('')
   const [pendingDelete, setPendingDelete] = useState<GeneratedReportRecord | null>(null)
@@ -169,10 +155,7 @@ export function ReportHistorySidebar({
         <span>{reports.length}</span>
       </div>
       <label className="report-history-search">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="10.5" cy="10.5" r="5.5" />
-          <path d="m15 15 4 4" />
-        </svg>
+        <Search />
         <Input
           className="pl-9"
           value={keyword}
@@ -181,9 +164,12 @@ export function ReportHistorySidebar({
         />
       </label>
       <Button className="report-history-create" onClick={onCreateReport}>
-        + 新建日报
+        <Plus size={16} /> 新建日报
       </Button>
-      <div className="report-history-list" aria-label="历史报告">
+      <ScrollArea
+        className="min-h-0 flex-1"
+        viewportProps={{ 'aria-label': '历史报告', className: 'report-history-list' }}
+      >
         <div className="report-history-list-title">历史报告</div>
         {reportGroups.length ? (
           reportGroups.map((group) => (
@@ -251,15 +237,7 @@ export function ReportHistorySidebar({
             <span>新建日报后会出现在这里。</span>
           </div>
         )}
-      </div>
-      <div className="report-history-account">
-        <AccountSummary
-          selfInfo={selfInfo}
-          dbReady={dbReady}
-          dbConnecting={dbConnecting}
-          onClick={onOpenSettings}
-        />
-      </div>
+      </ScrollArea>
       <AlertDialog
         open={Boolean(pendingDelete)}
         onOpenChange={(open) => {

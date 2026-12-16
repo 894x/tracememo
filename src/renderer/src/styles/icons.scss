@@ -1,0 +1,143 @@
+// Color follows the glyph across workspaces, including menus rendered in portals.
+// Each pair is resolved against the document's current color-scheme.
+:root {
+  --tm-icon-blue: light-dark(#2464cf, #81b4ff);
+  --tm-icon-cyan: light-dark(#007ea4, #52d2ef);
+  --tm-icon-teal: light-dark(#00866a, #52d7b0);
+  --tm-icon-green: light-dark(#16844c, #60dc91);
+  --tm-icon-violet: light-dark(#7446cc, #b399ff);
+  --tm-icon-pink: light-dark(#c13b85, #ff90c9);
+  --tm-icon-coral: light-dark(#d33b4e, #ff8191);
+  --tm-icon-orange: light-dark(#c06305, #ffb057);
+  --tm-icon-gold: light-dark(#f59e0b, #ffda63);
+}
+
+// Blue also covers generic navigation glyphs, arrows and unassigned actions.
+svg.cute-icon {
+  color: var(--tm-icon-blue);
+  --icon-detail: var(--tm-icon-cyan);
+
+  .icon-detail {
+    color: var(--icon-detail);
+  }
+}
+
+$icon-groups: (
+  'cyan': (
+    Monitor,
+    Headset,
+    Link2,
+    Terminal,
+    Send,
+    Compass,
+    UserRound,
+    ImageUp
+  ),
+  'teal': (
+    Messages,
+    ShieldCheck,
+    BookOpen,
+    RefreshCw,
+    Download,
+    CloudDownload,
+    CloudUpload,
+    CirclePlay
+  ),
+  'green': (
+    Check,
+    CheckCircle2,
+    CheckSquare,
+    ListChecks,
+    WindowMaximize,
+    WindowRestore
+  ),
+  'violet': (
+    Robot,
+    Moon,
+    Cpu,
+    Sparkles,
+    CloudOff,
+    Layers,
+    Fingerprint,
+    ChartNoAxesColumn,
+    Gauge,
+    QrCode
+  ),
+  'pink': (
+    Users,
+    Activity,
+    Tickets,
+    Ticket,
+    WalletCards,
+    CalendarDays,
+    CalendarRange,
+    Eye,
+    EyeOff
+  ),
+  'orange': (
+    Sun,
+    Bolt,
+    Bell,
+    KeyRound,
+    LockKeyhole,
+    ClipboardList,
+    Pencil,
+    AlertTriangle
+  ),
+  'coral': (
+    XCircle,
+    StopCircle,
+    Trash2,
+    LogOut
+  )
+);
+
+@each $tone, $glyphs in $icon-groups {
+  @each $glyph in $glyphs {
+    .cute-icon[data-cute-icon='#{$glyph}'] {
+      color: var(--tm-icon-#{$tone});
+    }
+  }
+}
+
+.cute-icon:is(
+  [data-cute-icon='Robot'],
+  [data-cute-icon='Moon'],
+  [data-cute-icon='Sparkles'],
+  [data-cute-icon='Sun'],
+  [data-cute-icon='ImageUp'],
+  [data-cute-icon='Bolt']
+) {
+  --icon-detail: var(--tm-icon-gold);
+}
+
+.app-brand-mark .cute-icon {
+  color: #9df8ed;
+  --icon-detail: #42e2c5;
+}
+
+.app-window-controls .cute-icon[data-cute-icon='Minus'] {
+  color: var(--tm-icon-orange);
+}
+.app-window-close .cute-icon {
+  color: var(--tm-icon-coral);
+}
+
+// Keep contrast and status meaning on solid surfaces and in disabled controls.
+:is(.bg-primary, .database-login-logo) .cute-icon {
+  color: light-dark(#a6f4ff, #17376b);
+  --icon-detail: light-dark(#ffe387, #5c28a9);
+}
+
+:is(
+    .settings-diagnostic-icon,
+    .bg-destructive,
+    [role='checkbox'][data-state='checked'],
+    button:disabled,
+    [aria-disabled='true'],
+    [data-disabled]
+  )
+  .cute-icon {
+  color: inherit;
+  --icon-detail: currentColor;
+}

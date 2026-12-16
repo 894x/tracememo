@@ -1,3 +1,4 @@
+import { X } from './icons'
 import * as React from 'react'
 import * as ToastPrimitive from '@radix-ui/react-toast'
 import { cn } from '../../lib/cn'
@@ -20,10 +21,10 @@ type ToastContextValue = {
 const ToastContext = React.createContext<ToastContextValue | null>(null)
 
 const variantClassNames: Record<ToastVariant, string> = {
-  default: 'border-border bg-surface text-foreground',
-  success: 'border-success/40 bg-surface text-foreground',
-  warning: 'border-warning/40 bg-surface text-foreground',
-  destructive: 'border-destructive/45 bg-surface text-foreground'
+  default: 'bg-surface-elevated',
+  success: 'bg-[color-mix(in_srgb,var(--wxex-success)_12%,var(--wxex-bg-elevated))]',
+  warning: 'bg-[color-mix(in_srgb,var(--wxex-warning)_12%,var(--wxex-bg-elevated))]',
+  destructive: 'bg-[color-mix(in_srgb,var(--wxex-danger)_12%,var(--wxex-bg-elevated))]'
 }
 
 const Toast = React.forwardRef<
@@ -33,7 +34,7 @@ const Toast = React.forwardRef<
   <ToastPrimitive.Root
     ref={ref}
     className={cn(
-      'group pointer-events-auto relative flex w-full items-start justify-between gap-3 overflow-hidden rounded-lg border p-4 shadow-floating duration-normal ease-tm-emphasized data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:slide-out-to-right-full data-[state=open]:animate-in data-[state=open]:slide-in-from-top-full',
+      'tm-toast group pointer-events-auto relative flex w-full items-start justify-between gap-3 overflow-hidden rounded-lg border-0 p-4 text-foreground shadow-floating',
       variantClassNames[variant],
       className
     )}
@@ -49,7 +50,7 @@ const ToastAction = React.forwardRef<
   <ToastPrimitive.Action
     ref={ref}
     className={cn(
-      'inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border px-3 text-xs font-medium hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring',
+      'inline-flex h-8 shrink-0 items-center justify-center rounded-md border-0 bg-secondary px-3 text-xs font-medium text-secondary-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
       className
     )}
     {...props}
@@ -69,7 +70,7 @@ const ToastClose = React.forwardRef<
     )}
     {...props}
   >
-    <span aria-hidden>×</span>
+    <X size={16} />
   </ToastPrimitive.Close>
 ))
 ToastClose.displayName = ToastPrimitive.Close.displayName

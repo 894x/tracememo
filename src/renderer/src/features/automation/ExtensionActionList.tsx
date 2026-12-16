@@ -2,7 +2,20 @@ import * as React from 'react'
 import type { AutomationAction } from '../../../../shared/automation'
 import type { ExtensionActionInfo } from '../../../../shared/extensions/types'
 import type { ExtensionActionInputSchema } from '../../../../shared/extensions/action-schema'
-import { Button, Input, Switch } from '../../components/ui'
+import {
+  Button,
+  Input,
+  Switch,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '../../components/ui'
+import { Boxes, Bolt, X } from '../../components/ui/icons'
+
+// Radix reserves '' for the placeholder. A leading colon cannot occur in a registered ID.
+const CLEAR_SELECTION = ':clear'
 
 interface ExtensionActionListProps {
   /** 完整动作数组（含固定动作），本组件只挑 `extensionAction`。 */
@@ -55,7 +68,7 @@ export function ExtensionActionList({
     const info = available.find(
       (item) => item.extensionId === pendingExtension && item.actionId === pendingAction
     )
-    if (!info) return
+    if (!info?.available) return
     const input: Record<string, unknown> = {}
     if (info.inputSchema) {
       for (const [key, field] of Object.entries(info.inputSchema.properties)) {
@@ -169,43 +182,64 @@ export function ExtensionActionList({
         })
       )}
 
-      <div className="automation-extension-add">
-        <select
-          className="automation-select"
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          icon={<Boxes size={16} />}
           value={pendingExtension}
-          aria-label="选择扩展"
-          onChange={(event) => {
-            setPendingExtension(event.target.value)
+          disabled={!groups.length}
+          onValueChange={(id) => {
+            setPendingExtension(id === CLEAR_SELECTION ? '' : id)
             setPendingAction('')
           }}
         >
-          <option value="">选择扩展…</option>
-          {groups.map(([extensionId, group]) => (
-            <option key={extensionId} value={extensionId}>
-              {group.name}
-              {group.actions.every((item) => !item.available) ? '（不可用）' : ''}
-            </option>
-          ))}
-        </select>
-        <select
-          className="automation-select"
+          <SelectTrigger aria-label="选择扩展" className="flex-1 min-w-36">
+            <SelectValue placeholder={groups.length ? '选择扩展…' : '暂无扩展'} />
+          </SelectTrigger>
+          <SelectContent>
+            {pendingExtension && (
+              <SelectItem value={CLEAR_SELECTION} icon={<X size={16} />}>
+                清除扩展
+              </SelectItem>
+            )}
+            {groups.map(([extensionId, group]) => (
+              <SelectItem key={extensionId} value={extensionId}>
+                {group.name}
+                {group.actions.every((item) => !item.available) ? '（不可用）' : ''}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          icon={<Bolt size={16} />}
           value={pendingAction}
-          aria-label="选择动作"
-          disabled={!pendingExtension}
-          onChange={(event) => setPendingAction(event.target.value)}
+          disabled={!actionsOfSelectedExtension.length}
+          onValueChange={(id) => setPendingAction(id === CLEAR_SELECTION ? '' : id)}
         >
-          <option value="">选择动作…</option>
-          {actionsOfSelectedExtension.map((item) => (
-            <option key={item.actionId} value={item.actionId} disabled={!item.available}>
-              {item.title}
-              {item.available ? '' : `（${item.unavailableReason || '不可用'}）`}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger aria-label="选择动作" className="flex-1 min-w-36">
+            <SelectValue placeholder="选择动作…" />
+          </SelectTrigger>
+          <SelectContent>
+            {pendingAction && (
+              <SelectItem value={CLEAR_SELECTION} icon={<X size={16} />}>
+                清除动作
+              </SelectItem>
+            )}
+            {actionsOfSelectedExtension.map((item) => (
+              <SelectItem key={item.actionId} value={item.actionId} disabled={!item.available}>
+                {item.title}
+                {item.available ? '' : `（${item.unavailableReason || '不可用'}）`}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Button
           size="sm"
           variant="outline"
-          disabled={!pendingExtension || !pendingAction}
+          disabled={
+            !actionsOfSelectedExtension.some(
+              (item) => item.actionId === pendingAction && item.available
+            )
+          }
           onClick={addAction}
         >
           添加扩展动作

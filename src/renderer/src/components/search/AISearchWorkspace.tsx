@@ -1,3 +1,13 @@
+import {
+  UserRound,
+  Messages,
+  Search,
+  Check,
+  SlidersHorizontal,
+  Sparkles,
+  ArrowUpRight
+} from '../ui/icons'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { aiSearchIntentLabel, aiSearchRangeStart } from '../../../../shared/ai-search'
 import type {
@@ -57,6 +67,9 @@ import {
   mapAskWechatEvidence
 } from './askWechatPresentation'
 import type { AskWechatScope, AskWechatStats } from '../../../../shared/query-agent'
+import { Popover, PopoverTrigger, PopoverContent } from '../ui/popover'
+import { Database as KnowledgeIcon } from '../ui/icons'
+import { ModelIcon } from '../ui/ModelIcon'
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui'
 
 export function AISearchWorkspace({
@@ -88,8 +101,26 @@ export function AISearchWorkspace({
   const [searchDetailsOpen, setSearchDetailsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [scopePanelOpen, setScopePanelOpen] = useState(false)
+  const compactEvidence = useMediaQuery('(max-width: 1180px)')
+  const evidenceTrigger = useRef<HTMLButtonElement>(null)
   const [evidencePanelOpen, setEvidencePanelOpen] = useState(false)
   const [evidencePanelCollapsed, setEvidencePanelCollapsed] = useState(false)
+  const evidenceVisible = compactEvidence ? evidencePanelOpen : !evidencePanelCollapsed
+  const showEvidence = (visible: boolean): void => {
+    if (compactEvidence) setEvidencePanelOpen(visible)
+    else setEvidencePanelCollapsed(!visible)
+  }
+
+  useEffect(() => {
+    if (!compactEvidence || !evidencePanelOpen || scopePanelOpen || historyOpen) return
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      setEvidencePanelOpen(false)
+      evidenceTrigger.current?.focus()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [compactEvidence, evidencePanelOpen, scopePanelOpen, historyOpen])
   const [debugEnabled, setDebugEnabled] = useState(false)
   const [debugPanelOpen, setDebugPanelOpen] = useState(false)
   const [debugEntries, setDebugEntries] = useState<string[]>([])
@@ -98,7 +129,7 @@ export function AISearchWorkspace({
   useEffect(() => {
     if (!scopePanelOpen) return undefined
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setScopePanelOpen(false)
+      if (event.key === 'Escape' && !event.defaultPrevented) setScopePanelOpen(false)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -133,10 +164,14 @@ export function AISearchWorkspace({
     setEvidenceResult,
     clearEvidenceCollection,
     loadMoreEvidence,
-    focusEvidence,
+    focusEvidence: selectEvidence,
     jumpToEvidence,
     setEvidenceCardRef
   } = useEvidenceCollection({ onOpenEvidence })
+  const focusEvidence = (index: number): void => {
+    showEvidence(true)
+    selectEvidence(index)
+  }
 
   const {
     history,
@@ -573,26 +608,30 @@ export function AISearchWorkspace({
 
   const renderIdle = (): React.ReactElement => (
     <div className="ai-search-empty">
-      <span className="ai-search-kicker">本地搜索</span>
-      <h2>把聊天记录变成可追问的答案</h2>
-      <p>聊天数据在本机检索并保留证据；使用外部 AI 服务前会说明并请求确认发送范围。</p>
+      <Sparkles className="text-primary" size={34} />
+      <h2>问问你的微信</h2>
+      <p>在本机搜索聊天记录，回答附有原消息。使用外部 AI 服务前，请先确认发送范围。</p>
       <span className="ai-search-prompt-label">可以这样问</span>
       <div className="ai-search-prompts">
         {[
-          '交友群"张三"最近聊了什么?',
-          '工作群"李四"今天发布了什么任务?',
-          '我和"老李"最近聊了什么话题?',
-          '全局搜一下 我和谁聊过 去健身?'
+          '项目群这周有哪些新进展？',
+          '工作群里今天分配了哪些任务？',
+          '我和老李最近聊了什么？',
+          '我和谁约过一起去健身？'
         ].map((prompt) => (
           <Button
             key={prompt}
             type="button"
             variant="ghost"
             size="sm"
-            className="h-auto w-full justify-start rounded-none px-0 py-2.5 text-left font-normal"
-            onClick={() => setQuery(prompt)}
+            className="h-auto w-full justify-between whitespace-normal px-2 py-2 text-left font-normal"
+            onClick={() => {
+              setQuery(prompt)
+              composerRef.current?.focus()
+            }}
           >
             {prompt}
+            <ArrowUpRight size={16} className="text-muted-foreground" />
           </Button>
         ))}
       </div>
@@ -689,7 +728,9 @@ export function AISearchWorkspace({
           </section>
           {agentTrace.length > 0 && (
             <section className="ai-search-pipeline-step done">
-              <span className="ai-search-pipeline-mark">✓</span>
+              <span className="ai-search-pipeline-mark">
+                <Check size={14} />
+              </span>
               <div>
                 <strong>本地检索策略</strong>
                 {agentTrace
@@ -1139,7 +1180,7 @@ export function AISearchWorkspace({
             aria-controls="ai-search-scope-panel"
             onClick={() => setScopePanelOpen((open) => !open)}
           >
-            <span aria-hidden>⌕</span>
+            <Search size={16} />
             {scopeDisplayLabel}
           </button>
           <span className="ai-search-filter-chip">
@@ -1150,7 +1191,7 @@ export function AISearchWorkspace({
             className="ai-search-advanced-filter"
             onClick={() => setScopePanelOpen((open) => !open)}
           >
-            高级筛选
+            <SlidersHorizontal size={16} /> 高级筛选
           </button>
         </div>
         <div className="ai-search-header-actions">
@@ -1158,23 +1199,29 @@ export function AISearchWorkspace({
             variant="ghost"
             size="sm"
             className="ai-search-inspector-button"
-            aria-expanded={!evidencePanelCollapsed}
+            ref={evidenceTrigger}
+            aria-expanded={evidenceVisible}
             aria-controls="ai-search-evidence-panel"
-            onClick={() => {
-              setEvidencePanelCollapsed(false)
-              setEvidencePanelOpen((open) => !open)
-            }}
+            onClick={() => showEvidence(!evidenceVisible)}
           >
             证据{visibleEvidence.length ? ` · ${visibleEvidence.length}` : ''}
           </Button>
-          <details className="ai-search-status-details">
-            <summary>
-              <span className="ai-search-knowledge-dot" aria-hidden />
-              知识库 · {knowledgeStateLabel(knowledgeStatus)}
-            </summary>
-            <div className="ai-search-status-popover">
-              <span className={aiModelConfig.configured ? 'ready' : 'warning'} />
-              <span>{modelLabel}</span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button size="sm" variant="ghost" className="ai-search-status-details">
+                <KnowledgeIcon size={16} />
+                知识库 · {knowledgeStateLabel(knowledgeStatus)}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              aria-label="知识库与模型"
+              className="ai-search-status-popover"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <ModelIcon model={aiModelConfig.model} provider={aiModelConfig.providerName} />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{modelLabel}</span>
+              </div>
               {!aiModelConfig.configured && (
                 <Button variant="link" size="sm" onClick={onOpenAISettings}>
                   配置模型
@@ -1190,8 +1237,8 @@ export function AISearchWorkspace({
                   {syncStarting ? '启动中…' : '建立本地知识库'}
                 </Button>
               )}
-            </div>
-          </details>
+            </PopoverContent>
+          </Popover>
           {debugEnabled && (
             <Button
               variant="outline"
@@ -1284,7 +1331,9 @@ export function AISearchWorkspace({
                   onSelectContact(activeContact)
                 }}
               >
-                <span aria-hidden>⌁</span>
+                <span aria-hidden>
+                  <Messages size={16} />
+                </span>
                 当前会话{activeContact ? ` · ${contactLabel(activeContact)}` : ''}
               </button>
             </div>
@@ -1304,6 +1353,7 @@ export function AISearchWorkspace({
             {/* 单聊专属需要一个明确的联系人（Legacy 下同样由档案选择决定，这里在 Query Agent 主路径提供显式选择） */}
             {queryAgentEnabled && scope === 'contacts' && (
               <Select
+                icon={<UserRound size={16} />}
                 value={scopeContactMd5 || selectedContact?.md5 || ''}
                 onValueChange={(value) => setScopeContactMd5(value)}
               >
@@ -1578,7 +1628,7 @@ export function AISearchWorkspace({
           />
         </main>
         <AISearchEvidencePanel
-          className={`${evidencePanelOpen ? 'is-responsive-open' : ''} ${evidencePanelCollapsed ? 'is-collapsed' : ''}`}
+          className={`${evidencePanelOpen ? 'is-responsive-open' : ''} ${!evidenceVisible ? 'is-collapsed' : ''}`}
           evidence={visibleEvidence}
           collectionCount={evidenceCollection.length}
           selectedEvidence={selectedEvidence}
@@ -1589,8 +1639,8 @@ export function AISearchWorkspace({
           onJumpToEvidence={jumpToEvidence}
           onLoadMoreEvidence={loadMoreEvidence}
           onClose={() => {
-            setEvidencePanelCollapsed(true)
-            setEvidencePanelOpen(false)
+            showEvidence(false)
+            evidenceTrigger.current?.focus()
           }}
           setEvidenceCardRef={setEvidenceCardRef}
         />

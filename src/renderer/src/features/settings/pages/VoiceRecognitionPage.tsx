@@ -1,4 +1,6 @@
+import { ShieldCheck, CalendarRange } from '../../../components/ui/icons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useConfirmation } from '../../../components/ui/useConfirmation'
 import type { Contact } from '../../../../../shared/types'
 import { displayContactName } from '../../../../../shared/contact-name'
 import type {
@@ -78,6 +80,7 @@ export function VoiceRecognitionPage({
   onNotice: (message: string) => void
 }): React.ReactElement {
   const [status, setStatus] = useState<VoiceModelStatus | null>(null)
+  const ask = useConfirmation()
   const [busy, setBusy] = useState(false)
   const [contacts, setContacts] = useState<Contact[]>([])
   const [selectedConversationIds, setSelectedConversationIds] = useState<string[]>([])
@@ -243,7 +246,13 @@ export function VoiceRecognitionPage({
   }
 
   const removeModel = async (): Promise<void> => {
-    if (!window.confirm('删除离线语音模型？以后使用语音转文字时需要重新下载。')) return
+    const confirmed = await ask({
+      title: '删除离线语音模型？',
+      description: '删除后，再次使用语音转文字时需要重新下载模型。',
+      action: '确认删除',
+      destructive: true
+    })
+    if (!confirmed) return
     setBusy(true)
     try {
       setStatus(await window.api.removeVoiceModel())
@@ -350,9 +359,7 @@ export function VoiceRecognitionPage({
       <div className="settings-page-scroll">
         <div className="settings-page-content voice-recognition-content">
           <section className="settings-privacy-notice">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M12 3 5.5 5.7v5.2c0 4.3 2.7 8.2 6.5 10.1 3.8-1.9 6.5-5.8 6.5-10.1V5.7L12 3Z" />
-            </svg>
+            <ShieldCheck />
             <div>
               <strong>语音内容仅在本机处理</strong>
               <p>识别过程不会上传语音、聊天内容或转写结果，也不需要配置在线 AI 服务。</p>
@@ -568,6 +575,7 @@ export function VoiceRecognitionPage({
                 <div className="voice-batch-field">
                   <span>时间范围</span>
                   <Select
+                    icon={<CalendarRange size={16} />}
                     value={batchRange}
                     disabled={Boolean(batchRunning)}
                     onValueChange={(value) => setBatchRange(value as VoiceBatchRange)}

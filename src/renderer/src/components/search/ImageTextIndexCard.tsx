@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactElement } from 'react'
+import { CalendarRange, Ellipsis, RefreshCw, ImageUp } from '../ui/icons'
+import { useEffect, useState, type ReactElement } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +27,7 @@ import {
   imageTextTierSearchableNotice,
   type ImageTextBackfillTier
 } from '../../../../shared/image-text-index'
-import { useImageTextIndexStatus } from './hooks/useImageTextIndexStatus'
+import { useImageIndexRange, useImageTextIndexStatus } from './hooks/useImageTextIndexStatus'
 
 type ImageTextIndexCardProps = {
   /** 微信数据是否就绪。 */
@@ -68,11 +69,7 @@ export function ImageTextIndexCard({ dbReady, onNotice }: ImageTextIndexCardProp
    * 存在的意义是**可验证性**：几万张图片的全量回填没法拿来排查问题，
    * 先跑"最近 1 天"这种小窗口才能证明链路真的通了。`0` = 全部历史。
    */
-  const [rangeDays, setRangeDays] = useState('0')
-  const sinceMs = useMemo(() => {
-    const days = Number(rangeDays)
-    return Number.isFinite(days) && days > 0 ? Date.now() - days * 24 * 60 * 60 * 1000 : undefined
-  }, [rangeDays])
+  const { rangeDays, setRangeDays, sinceMs } = useImageIndexRange()
 
   // 进页面 / 切换范围时统计一次（数字必须与当前窗口一致，否则确认弹窗会说谎）。
   useEffect(() => {
@@ -187,10 +184,7 @@ export function ImageTextIndexCard({ dbReady, onNotice }: ImageTextIndexCardProp
 
   return (
     <>
-      <section
-        className={`ai-search-knowledge-card ${visualState}`}
-        aria-label="图片文字索引状态"
-      >
+      <section className={`ai-search-knowledge-card ${visualState}`} aria-label="图片文字索引状态">
         <div className="ai-search-knowledge-heading">
           <div className="ai-search-knowledge-heading-text">
             <span className="ai-search-knowledge-kicker">IMAGE TEXT INDEX</span>
@@ -225,8 +219,16 @@ export function ImageTextIndexCard({ dbReady, onNotice }: ImageTextIndexCardProp
             </div>
             <div className="ai-search-knowledge-row">
               <span className="ai-search-knowledge-label">处理范围</span>
-              <Select value={rangeDays} onValueChange={setRangeDays}>
-                <SelectTrigger data-testid="image-text-index-range" className="h-6 w-[86px] text-[10px]">
+              <Select
+                icon={<CalendarRange size={16} />}
+                value={rangeDays}
+                onValueChange={setRangeDays}
+              >
+                <SelectTrigger
+                  aria-label="图片文字处理范围"
+                  data-testid="image-text-index-range"
+                  className="w-[120px] gap-1.5 px-2 text-xs"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -288,10 +290,7 @@ export function ImageTextIndexCard({ dbReady, onNotice }: ImageTextIndexCardProp
               样本还不足时如实说"计算中"，不要编一个数 —— 全量回填要跑几小时，
               一个假 ETA 比没有 ETA 更糟。
             */}
-            <p
-              className="ai-search-knowledge-pass-line"
-              data-testid="image-text-index-rate"
-            >
+            <p className="ai-search-knowledge-pass-line" data-testid="image-text-index-rate">
               {`当前速度：${
                 typeof progress.speedPerSec === 'number' && progress.speedPerSec > 0
                   ? `约 ${progress.speedPerSec.toFixed(1)} 张/秒`
@@ -312,7 +311,9 @@ export function ImageTextIndexCard({ dbReady, onNotice }: ImageTextIndexCardProp
             </div>
             <div className="ai-search-knowledge-row">
               <span className="ai-search-knowledge-label">没有文字</span>
-              <strong className="ai-search-knowledge-value">{coverage.empty.toLocaleString()}</strong>
+              <strong className="ai-search-knowledge-value">
+                {coverage.empty.toLocaleString()}
+              </strong>
             </div>
             <div className="ai-search-knowledge-row">
               <span className="ai-search-knowledge-label">图片已清理</span>
@@ -351,10 +352,7 @@ export function ImageTextIndexCard({ dbReady, onNotice }: ImageTextIndexCardProp
         )}
         {/* 「处理过但一条都没成功」= 索引异常，绝不能显示成"已建立"。 */}
         {systemicFailure && (
-          <p
-            className="ai-search-knowledge-error"
-            data-testid="image-text-index-systemic-failure"
-          >
+          <p className="ai-search-knowledge-error" data-testid="image-text-index-systemic-failure">
             {`${(coverage?.failed ?? 0).toLocaleString()} 条处理失败，成功识别 0 条 —— 当前无法搜索图片中的文字。`}
           </p>
         )}
@@ -397,6 +395,7 @@ export function ImageTextIndexCard({ dbReady, onNotice }: ImageTextIndexCardProp
                   data-testid="image-text-index-more"
                   disabled={pending !== null}
                 >
+                  <Ellipsis size={16} />
                   更多
                 </Button>
               </DropdownMenuTrigger>
@@ -409,6 +408,7 @@ export function ImageTextIndexCard({ dbReady, onNotice }: ImageTextIndexCardProp
                     disabled={pending !== null}
                     onSelect={() => void repair()}
                   >
+                    <RefreshCw size={16} />
                     图片内容搜不到？修复搜索索引
                   </DropdownMenuItem>
                 )}
@@ -419,6 +419,7 @@ export function ImageTextIndexCard({ dbReady, onNotice }: ImageTextIndexCardProp
                     disabled={pending !== null}
                     onSelect={() => void resetFailures()}
                   >
+                    <ImageUp size={16} />
                     {`重试识别失败的图片（${failureCount.toLocaleString()} 张）`}
                   </DropdownMenuItem>
                 )}

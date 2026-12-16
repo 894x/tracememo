@@ -1,4 +1,5 @@
-import { app, BrowserWindow, dialog, safeStorage } from 'electron'
+import { app, BrowserWindow, safeStorage } from 'electron'
+import { showMigrationPrompt } from './migration-prompt'
 import { spawn } from 'child_process'
 import { constants as fsConstants } from 'fs'
 import fs from 'fs-extra'
@@ -657,21 +658,16 @@ export async function runFirstLaunchMigration(roots: UserDataRoots): Promise<Mig
   const conflictNote = assessment.selection.legacyConflict
     ? '\n\n检测到两个旧数据目录，将确定性使用 WechatExplorer；另一个目录不会修改。'
     : ''
-  const response = await dialog.showMessageBox({
+  const confirmed = await showMigrationPrompt({
     type: 'question',
-    title: '迁移 WechatExplorer 数据',
     message: '检测到 WechatExplorer 数据',
     detail:
       `TraceMemo 可以从 ${sourceLabel} 迁移设置、Knowledge、本地索引、API Token、AI Provider、报告和 Agent 配置。` +
       '\n\n迁移只复制缺失的用户资产，不会覆盖 TraceMemo 已有数据，也不会删除旧目录。' +
-      conflictNote,
-    buttons: ['立即迁移', '以后迁移'],
-    defaultId: 0,
-    cancelId: 1,
-    noLink: true
+      conflictNote
   })
 
-  if (response.response !== 0) {
+  if (!confirmed) {
     const state: MigrationState = {
       version: 1,
       status: 'deferred',
@@ -702,22 +698,17 @@ export async function runFirstLaunchMigration(roots: UserDataRoots): Promise<Mig
       onProgress: (message) => updateMigrationProgress(progressWindow, message)
     })
     updateMigrationProgress(progressWindow, '迁移完成，正在启动 TraceMemo…')
-    const messageBoxOptions = {
-      type: execution.state.status === 'completed' ? ('info' as const) : ('warning' as const),
-      title: 'TraceMemo 数据迁移',
-      message:
-        execution.state.status === 'completed' ? 'WechatExplorer 数据迁移完成' : '部分数据未能迁移',
-      detail:
-        execution.state.status === 'completed'
+    const completed = execution.state.status === 'completed'
+    await showMigrationPrompt(
+      {
+        type: completed ? 'info' : 'warning',
+        message: completed ? 'WechatExplorer 数据迁移完成' : '部分数据未能迁移',
+        detail: completed
           ? '核心用户资产已复制到 TraceMemo。旧目录仍完整保留。'
-          : '旧目录没有被修改。请保留旧数据并在下次启动时重试；无法迁移的 API Token 不会被静默替换。',
-      buttons: ['好']
-    }
-    if (progressWindow && !progressWindow.isDestroyed()) {
-      await dialog.showMessageBox(progressWindow, messageBoxOptions)
-    } else {
-      await dialog.showMessageBox(messageBoxOptions)
-    }
+          : '旧目录没有被修改。请保留旧数据并在下次启动时重试；无法迁移的 API Token 不会被静默替换。'
+      },
+      progressWindow
+    )
   } finally {
     closeMigrationProgress(progressWindow)
   }

@@ -96,7 +96,7 @@ export function WechatShareCardDialog({
         }}
         onEscapeKeyDown={(event) => busy && event.preventDefault()}
       >
-        <DialogHeader className="border-b border-border px-6 py-5 pr-12">
+        <DialogHeader className="px-6 py-5 pr-12">
           <DialogTitle className="text-xl">生成微信分享卡片</DialogTitle>
           <DialogDescription>卡片和日报将在 7 天后自动失效。</DialogDescription>
         </DialogHeader>
@@ -104,7 +104,7 @@ export function WechatShareCardDialog({
         {result?.qrCodeDataUrl ? (
           <div className="grid justify-items-center gap-3 p-7 text-center">
             <img
-              className="w-[260px] max-w-[80%] rounded-lg border-[10px] border-surface shadow-floating"
+              className="w-[260px] max-w-[80%] rounded-lg bg-surface p-2.5 shadow-floating"
               src={result.qrCodeDataUrl}
               alt="微信分享二维码"
             />
@@ -144,7 +144,7 @@ export function WechatShareCardDialog({
               />
             </label>
             {configured === true && !editingConfig && (
-              <div className="flex min-w-0 items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
+              <div className="flex min-w-0 items-center justify-between gap-3 rounded-md bg-background p-3">
                 <div className="grid min-w-0 gap-1">
                   <span className="text-xs text-muted-foreground">卡片服务</span>
                   <b className="overflow-hidden text-ellipsis whitespace-nowrap text-sm">
@@ -157,7 +157,7 @@ export function WechatShareCardDialog({
               </div>
             )}
             {(configured === false || editingConfig) && (
-              <div className="grid min-w-0 gap-3 rounded-md border border-primary/20 bg-primary/5 p-4">
+              <div className="grid min-w-0 gap-3 rounded-md bg-primary/10 p-4">
                 <h3 className="text-sm font-semibold text-primary">首次配置卡片服务</h3>
                 <label className="grid gap-2">
                   <span className="text-sm font-medium">服务地址</span>

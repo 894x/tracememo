@@ -4,7 +4,7 @@ import { PrimaryNavigation } from '../../src/renderer/src/components/layout/Prim
 import type { PinnedExtensionNavItem } from '../../src/shared/extensions/types'
 
 describe('PrimaryNavigation 动态固定扩展入口', () => {
-  it('在「设置」上方按顺序渲染已固定扩展，点击后触发打开扩展回调', () => {
+  it('在「设置」左侧按顺序渲染已固定扩展，点击后触发打开扩展回调', () => {
     const onPageChange = vi.fn()
     const onOpenPinnedExtension = vi.fn()
     const pinned: PinnedExtensionNavItem[] = [
@@ -49,8 +49,8 @@ describe('PrimaryNavigation 动态固定扩展入口', () => {
     expect(settingsIndex).toBeGreaterThan(botIndex)
 
     // 当前打开的固定扩展高亮，且「档案」不再高亮。
-    expect(buttons[digestIndex].className).toContain('active')
-    expect(buttons[0].className).not.toContain('active')
+    expect(buttons[digestIndex]).toHaveAttribute('aria-current', 'page')
+    expect(buttons[0]).not.toHaveAttribute('aria-current')
 
     fireEvent.click(screen.getByText('机器人'))
     expect(onOpenPinnedExtension).toHaveBeenCalledWith(pinned[1])

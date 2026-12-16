@@ -1,5 +1,8 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
-import type { JSX, MouseEvent as ReactMouseEvent } from 'react'
+import type { JSX } from 'react'
+import { MediaContextMenu } from './MediaContextMenu'
+import { CirclePlay, StopCircle, Search } from './ui/icons'
+import type { MouseEvent as ReactMouseEvent } from 'react'
 import type { VoiceMessageReference, VoiceModelStatus } from '../../../shared/voice-recognition'
 
 interface VoicePlayerProps {
@@ -20,6 +23,8 @@ export function VoicePlayer({
   svrId,
   duration
 }: VoicePlayerProps): JSX.Element {
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
+  const [sourceError, setSourceError] = useState('')
   const [isPlaying, setIsPlaying] = useState(false)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -69,29 +74,32 @@ export function VoicePlayer({
     [stopCurrentAndPlay]
   )
 
-  const createAudio = useCallback((blobUrl: string): HTMLAudioElement => {
-    const audio = new Audio()
-    audio.preload = 'auto'
-    audio.src = blobUrl
-    // Silk 解码出来的时长比微信的 length 系统性偏短（实测少 20–279ms），
-    // 用它覆盖会把刚补回来的精度又弄丢：有原生时长时一律不覆盖，没有才回退。
-    const useDecodedDuration = () => {
-      if (duration !== undefined) return
-      if (Number.isFinite(audio.duration)) setAudioDuration(audio.duration)
-    }
-    audio.onloadedmetadata = useDecodedDuration
-    audio.ontimeupdate = useDecodedDuration
-    audio.onended = () => {
-      setIsPlaying(false)
-      if (globalCurrentAudio === audio) {
-        globalCurrentAudio = null
-        globalStopCallback = null
+  const createAudio = useCallback(
+    (blobUrl: string): HTMLAudioElement => {
+      const audio = new Audio()
+      audio.preload = 'auto'
+      audio.src = blobUrl
+      // Silk 解码出来的时长比微信的 length 系统性偏短（实测少 20–279ms），
+      // 用它覆盖会把刚补回来的精度又弄丢：有原生时长时一律不覆盖，没有才回退。
+      const useDecodedDuration = (): void => {
+        if (duration !== undefined) return
+        if (Number.isFinite(audio.duration)) setAudioDuration(audio.duration)
       }
-    }
-    audioRef.current = audio
-    objectUrlRef.current = blobUrl
-    return audio
-  }, [duration])
+      audio.onloadedmetadata = useDecodedDuration
+      audio.ontimeupdate = useDecodedDuration
+      audio.onended = () => {
+        setIsPlaying(false)
+        if (globalCurrentAudio === audio) {
+          globalCurrentAudio = null
+          globalStopCallback = null
+        }
+      }
+      audioRef.current = audio
+      objectUrlRef.current = blobUrl
+      return audio
+    },
+    [duration]
+  )
 
   const handlePlayPause = useCallback(async () => {
     if (loading) return
@@ -196,14 +204,16 @@ export function VoicePlayer({
     window.dispatchEvent(new Event('wxe:open-voice-recognition-settings'))
   }, [])
 
-  const handleContextMenu = useCallback(
-    (event: ReactMouseEvent<HTMLDivElement>) => {
-      event.preventDefault()
-      event.stopPropagation()
-      void window.api.showVoiceSourceContextMenu(voiceReference)
-    },
-    [voiceReference]
-  )
+  const revealSource = async (): Promise<void> => {
+    setMenuPosition(null)
+    setSourceError('')
+    try {
+      const result = await window.api.revealVoiceSource(voiceReference)
+      if (!result.success) setSourceError(result.error || '无法打开语音源文件')
+    } catch {
+      setSourceError('无法打开语音源文件，请稍后重试')
+    }
+  }
 
   const formatDuration = (seconds: number | undefined): string => {
     if (!seconds || !isFinite(seconds)) return '0:00'
@@ -220,9 +230,31 @@ export function VoicePlayer({
       <div
         className={`voice-message ${loading ? 'voice-loading' : ''} ${error && !audioUrl ? 'voice-error' : ''}`}
         onClick={handlePlayPause}
-        onContextMenu={handleContextMenu}
+        tabIndex={0}
+        aria-label="语音消息"
+        aria-haspopup="menu"
+        aria-expanded={Boolean(menuPosition)}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            void handlePlayPause()
+          } else if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+            event.preventDefault()
+            const rect = event.currentTarget.getBoundingClientRect()
+            setMenuPosition({ x: rect.left, y: rect.bottom })
+          }
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          event.currentTarget.focus({ preventScroll: true })
+          setMenuPosition({ x: event.clientX, y: event.clientY })
+        }}
       >
-        <span className={`voice-icon ${isPlaying ? 'playing' : ''}`}>{isPlaying ? '⏸' : '▶'}</span>
+        <span className={`voice-icon ${isPlaying ? 'playing' : ''}`}>
+          {isPlaying ? <StopCircle size={18} /> : <CirclePlay size={18} />}
+        </span>
         {loading ? (
           <span className="voice-loading-text">加载中...</span>
         ) : error && !audioUrl ? (
@@ -247,6 +279,23 @@ export function VoicePlayer({
           </button>
         )}
       </div>
+      {menuPosition && (
+        <MediaContextMenu
+          label="语音右键菜单"
+          position={menuPosition}
+          onClose={() => setMenuPosition(null)}
+        >
+          <button type="button" role="menuitem" onClick={() => void revealSource()}>
+            <Search size={16} />
+            查找语音源文件
+          </button>
+        </MediaContextMenu>
+      )}
+      {sourceError && (
+        <div role="alert" className="voice-transcript-error">
+          {sourceError}
+        </div>
+      )}
       {modelStatus && modelStatus.state !== 'ready' && (
         <div className="voice-model-panel" onClick={(event) => event.stopPropagation()}>
           <span>

@@ -35,7 +35,7 @@ export function PersonalWechatVoiceDiagnosticDialog({
           <DialogTitle>语音发送诊断</DialogTitle>
         </DialogHeader>
         {json ? (
-          <pre className="max-h-[min(50vh,420px)] overflow-auto rounded-md border border-border-subtle bg-muted/40 p-3 text-xs leading-5 text-foreground">
+          <pre className="max-h-[min(50vh,420px)] overflow-auto rounded-md bg-muted/40 p-3 text-xs leading-5 text-foreground">
             {json}
           </pre>
         ) : (

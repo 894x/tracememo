@@ -1,3 +1,4 @@
+import { ArrowRight } from '../../components/ui/icons'
 import * as React from 'react'
 import { AUTOMATION_EXECUTION_STATUS_LABELS } from '../../../../shared/automation'
 import type { AutomationExecution } from '../../../../shared/automation'
@@ -118,7 +119,7 @@ export function ExecutionDetailDrawer({
                           <>
                             <span>{formatClockTime(step.startedAt)}</span>
                             <span className="automation-step-sep" aria-hidden="true">
-                              →
+                              <ArrowRight size={16} />
                             </span>
                             <span>{formatClockTime(step.finishedAt)}</span>
                             <span className="automation-step-duration">
@@ -127,9 +128,7 @@ export function ExecutionDetailDrawer({
                           </>
                         )}
                       </div>
-                      {step.detail ? (
-                        <p className="automation-step-detail">{step.detail}</p>
-                      ) : null}
+                      {step.detail ? <p className="automation-step-detail">{step.detail}</p> : null}
                       {step.error ? <p className="automation-step-error">{step.error}</p> : null}
                     </div>
                   </li>

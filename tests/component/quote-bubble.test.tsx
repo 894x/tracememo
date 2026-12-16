@@ -1,8 +1,9 @@
-import { render } from '@testing-library/react'
+import { renderWithFeedback as render } from './support/renderWithFeedback'
 import { describe, expect, it, vi } from 'vitest'
 
 // 图片引用会挂载 ImageBubble，这里不需要真的去取图。
 vi.mock('../../src/renderer/src/components/image-loader', () => ({
+  subscribeOriginalImageDownloaded: vi.fn(() => () => undefined),
   getCachedLoadedImage: vi.fn(() => undefined),
   requestImage: vi.fn(() => Promise.resolve({ data: '', isThumbnail: true }))
 }))

@@ -1,32 +1,10 @@
+import { Eye, EyeOff } from '../../../components/ui/icons'
 import { useState } from 'react'
 import type { ImageDecryptionState } from './types'
 import { Button, Input } from '../../../components/ui'
 
-/**
- * 密钥显示切换图标。
- *
- * 项目里没有现成的眼睛图标（`LineIcon` 只有 database / shield 之类），
- * 这里就地画一个 16px 线框图标，避免为一处 UI 引入图标依赖。
- */
 function EyeIcon({ crossed }: { crossed: boolean }): React.ReactElement {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      focusable="false"
-    >
-      <path d="M2.5 12S6 5.75 12 5.75 21.5 12 21.5 12 18 18.25 12 18.25 2.5 12 2.5 12Z" />
-      <circle cx="12" cy="12" r="2.6" />
-      {crossed ? <path d="M4.5 4.5l15 15" /> : null}
-    </svg>
-  )
+  return crossed ? <EyeOff size={16} /> : <Eye size={16} />
 }
 
 export function ImageKeyConfiguration({

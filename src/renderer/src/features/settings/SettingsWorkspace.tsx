@@ -35,8 +35,8 @@ export function SettingsWorkspace({
   onReturnToLogin,
   onAIRuntimeChange,
   onNotice,
-  onOpenSettings,
   onOpenTextToSpeechSettings,
+  appearanceTheme,
   onAppearanceChange,
   onSwitchAccount
 }: {
@@ -54,8 +54,8 @@ export function SettingsWorkspace({
   onReturnToLogin: () => void
   onAIRuntimeChange: (config: AIRuntimeModelConfig) => void
   onNotice: (message: string) => void
-  onOpenSettings: () => void
   onOpenTextToSpeechSettings?: () => void
+  appearanceTheme?: 'system' | 'light' | 'dark'
   onAppearanceChange: (settings: {
     theme: 'system' | 'light' | 'dark'
     compactMode: boolean
@@ -140,7 +140,13 @@ export function SettingsWorkspace({
           />
         )
       case 'appearance':
-        return <AppearancePage onNotice={onNotice} onAppearanceChange={onAppearanceChange} />
+        return (
+          <AppearancePage
+            appearanceTheme={appearanceTheme}
+            onNotice={onNotice}
+            onAppearanceChange={onAppearanceChange}
+          />
+        )
       case 'about':
         return <AboutPage onNotice={onNotice} />
       default:
@@ -150,14 +156,7 @@ export function SettingsWorkspace({
 
   return (
     <div className="settings-workspace">
-      <SettingsSidebar
-        selectedId={selectedCategory}
-        onSelect={onCategoryChange}
-        selfInfo={selfInfo}
-        dbReady={dbReady}
-        dbConnecting={dbConnecting}
-        onOpenSettings={onOpenSettings}
-      />
+      <SettingsSidebar selectedId={selectedCategory} onSelect={onCategoryChange} />
       <div className="settings-page-panel active">{renderSelectedPage()}</div>
     </div>
   )

@@ -1,3 +1,4 @@
+import { Search, X, ArrowUpRight } from '../ui/icons'
 import * as React from 'react'
 import { Button, EmptyState } from '../ui'
 import { derivedSnippetPrefix, evidenceSourceBadges } from './evidenceSourceLabels'
@@ -36,7 +37,7 @@ export function AISearchEvidencePanel({
   return (
     <aside
       id="ai-search-evidence-panel"
-      className={`ai-search-evidence-panel min-h-0 min-w-0 overflow-y-auto border-l border-border bg-surface-muted px-3.5 py-4 [@media(max-height:820px)]:pt-3 ${className || ''}`}
+      className={`ai-search-evidence-panel min-h-0 min-w-0 overflow-y-auto bg-surface-muted px-3.5 py-4 [@media(max-height:820px)]:pt-3 ${className || ''}`}
     >
       <div className="ai-search-evidence-heading mb-3.5 flex items-start justify-between gap-2.5">
         <div className="flex flex-col gap-0.5">
@@ -58,7 +59,7 @@ export function AISearchEvidencePanel({
               title="收起证据面板"
               onClick={onClose}
             >
-              <span aria-hidden>×</span>
+              <X size={16} />
             </Button>
           )}
         </span>
@@ -74,12 +75,13 @@ export function AISearchEvidencePanel({
             <article
               key={`${messageIdentity(item.message)}-${index}-${flashing ? evidenceFlash.nonce : 0}`}
               ref={(node) => setEvidenceCardRef(index, node)}
-              className={`group relative mb-2 block w-full rounded-md border bg-surface-elevated p-3 text-left text-foreground shadow-surface transition-colors duration-fast ease-tm-standard has-[:hover]:border-primary ${selected ? 'border-primary bg-accent' : 'border-border'} ${flashing ? 'focus-flash ai-search-evidence-focus-flash' : ''}`}
+              className={`group relative mb-2 block w-full rounded-lg p-3 text-left text-foreground transition-colors duration-fast ease-tm-standard ${selected ? 'bg-accent' : 'bg-surface-elevated'} ${flashing ? 'focus-flash ai-search-evidence-focus-flash' : ''}`}
               style={{ animationDelay: `${Math.min(index, 7) * 45}ms` }}
             >
               <button
                 type="button"
                 className="absolute inset-0 z-0 cursor-pointer rounded-md border-0 bg-transparent p-0 hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                aria-pressed={selected}
                 aria-label={`选择证据 ${evidenceLabel}，${evidenceSender}`}
                 onClick={() => onFocusEvidence(index)}
               >
@@ -139,7 +141,7 @@ export function AISearchEvidencePanel({
                   className="pointer-events-auto relative z-[2] mt-1.5 h-auto p-0 text-[10px] font-bold"
                   onClick={() => onJumpToEvidence(index)}
                 >
-                  跳转到原聊天 ↗
+                  跳转到原聊天 <ArrowUpRight size={16} />
                 </Button>
               </div>
             </article>
@@ -148,7 +150,7 @@ export function AISearchEvidencePanel({
       ) : (
         <EmptyState
           className="min-h-[260px] border-0 bg-transparent px-6 py-8"
-          icon={<span className="text-[34px] leading-none opacity-60">⌕</span>}
+          icon={<Search size={32} className="opacity-60" />}
           title="等待检索结果"
           description="分析完成后，这里会显示支持结论的原始消息。"
         />

@@ -6,9 +6,9 @@
   display: grid;
   gap: 16px;
   margin-bottom: 28px;
-  border: 1px solid rgba(190, 96, 60, 0.24);
+  border: 0;
   border-radius: var(--wxex-radius-md);
-  background: linear-gradient(135deg, rgba(190, 96, 60, 0.055), rgba(36, 122, 99, 0.025));
+  background: var(--wxex-bg-sidebar);
   padding: 18px;
 }
 
@@ -64,7 +64,6 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
     gap: 9px;
-    border: 1px solid var(--wxex-border);
     border-radius: var(--wxex-radius-md);
     background: var(--wxex-bg-elevated);
     padding: 11px;
@@ -102,12 +101,12 @@
   margin-bottom: 28px;
 
   &.status-ready {
-    border-color: color-mix(in srgb, var(--wxex-success) 38%, var(--wxex-border));
+    background: hsl(var(--tm-success) / 0.1);
   }
 
   &.status-incomplete,
   &.status-error {
-    border-color: color-mix(in srgb, var(--wxex-warning) 42%, var(--wxex-border));
+    background: color-mix(in srgb, var(--wxex-warning) 11%, transparent);
   }
 }
 
@@ -172,7 +171,6 @@
   display: grid;
   gap: 4px;
   align-content: start;
-  border: 1px solid var(--wxex-border);
   border-radius: var(--wxex-radius-sm);
   background: var(--wxex-bg-elevated);
   padding: 10px 11px;
@@ -235,7 +233,6 @@
   img {
     width: min(100%, 640px);
     max-height: 280px;
-    border: 1px solid var(--wxex-border);
     border-radius: var(--wxex-radius-md);
     object-fit: contain;
     object-position: left top;
@@ -310,7 +307,7 @@
 
 .tts-runtime-error {
   margin: 8px 0 0;
-  color: var(--wxex-danger, #c85a5a);
+  color: var(--wxex-danger);
   font-size: 11px;
   line-height: 17px;
 }
@@ -458,33 +455,28 @@
 .tts-voice-filters {
   display: flex;
   align-items: center;
-  gap: 7px;
-  overflow-x: auto;
-  margin-top: 13px;
-  padding: 1px 1px 5px;
-  scrollbar-width: thin;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
 
   button {
     flex: 0 0 auto;
-    border: 1px solid var(--wxex-border);
-    border-radius: 999px;
-    background: transparent;
+    border-radius: var(--tm-radius-md);
+    background: var(--tm-control);
     color: var(--wxex-text-muted);
     cursor: pointer;
     padding: 5px 11px;
     font: 11px/17px var(--wxex-font);
     transition:
-      border-color 120ms ease,
       background 120ms ease,
       color 120ms ease;
 
     &:hover:not(:disabled) {
-      border-color: rgba(36, 122, 99, 0.38);
+      background: var(--tm-hover);
       color: var(--wxex-text-primary);
     }
 
     &.active {
-      border-color: rgba(36, 122, 99, 0.5);
       background: var(--wxex-brand-soft);
       color: var(--wxex-brand);
       font-weight: 600;
@@ -503,9 +495,8 @@
   align-items: center;
   gap: 14px;
   margin-top: 15px;
-  border: 1px solid rgba(36, 122, 99, 0.32);
   border-radius: var(--wxex-radius-md);
-  background: rgba(36, 122, 99, 0.055);
+  background: hsl(var(--tm-primary) / 0.055);
   padding: 13px 15px;
 
   strong {
@@ -571,7 +562,7 @@
 .tts-voice-avatar {
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #d9eee6, #edf7f3);
+  background: var(--wxex-brand-soft);
   color: var(--wxex-brand);
   font-size: 17px;
   font-weight: 700;
@@ -591,22 +582,17 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  border: 1px solid transparent;
-  border-bottom-color: var(--wxex-border);
   border-radius: var(--wxex-radius-md);
   padding: 12px 8px;
   transition:
-    background 120ms ease,
-    border-color 120ms ease;
+    background 120ms ease;
 
   &:hover {
-    border-color: rgba(36, 122, 99, 0.18);
-    background: rgba(36, 122, 99, 0.035);
+    background: hsl(var(--tm-primary) / 0.035);
   }
 
   &.selected {
-    border-color: rgba(36, 122, 99, 0.38);
-    background: rgba(36, 122, 99, 0.065);
+    background: hsl(var(--tm-primary) / 0.065);
   }
 }
 
@@ -669,7 +655,6 @@
   > span {
     max-width: 92px;
     overflow: hidden;
-    border: 1px solid var(--wxex-border);
     border-radius: 999px;
     color: var(--wxex-text-muted);
     padding: 1px 6px;
@@ -693,13 +678,12 @@
   height: 18px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--wxex-border);
+  background: hsl(var(--tm-muted-foreground) / 0.28);
   border-radius: 50%;
   color: #fff;
   font-size: 10px;
 
   .selected & {
-    border-color: var(--wxex-brand);
     background: var(--wxex-brand);
   }
 }

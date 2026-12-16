@@ -1,9 +1,10 @@
 import React, { useRef } from 'react'
+import { ScrollArea } from '../ui/scroll-area'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { ExportContactType } from '../../../../shared/export'
 import { Button, Checkbox, Input, Tabs, TabsList, TabsTrigger } from '../ui'
-import { SearchIcon } from '../chat/icons'
-import type { Contact, SelfInfo } from './exportTypes'
+import { Check, Search } from '../ui/icons'
+import type { Contact } from './exportTypes'
 import { displayName } from './exportUtils'
 
 interface ExportContactPanelProps {
@@ -16,8 +17,6 @@ interface ExportContactPanelProps {
   allContactTypes: ExportContactType[]
   exportRunning: boolean
   selectionLimit: number
-  selfInfo: SelfInfo | null
-  dbReady: boolean
   contactFilter: string
   contactType: 'all' | 'group' | 'user'
   onContactFilterChange: (value: string) => void
@@ -26,7 +25,6 @@ interface ExportContactPanelProps {
   onCompleteSelection: () => void
   onExportAll: () => void
   onToggleAllContactType: (type: ExportContactType) => void
-  onOpenSettings: () => void
 }
 
 interface ExportContactRowProps {
@@ -55,8 +53,12 @@ function ExportContactRow({
   return (
     <button
       type="button"
-      className={`${style ? 'absolute left-0 top-0 ' : ''}flex w-full items-center gap-2.5 border-0 border-l-[3px] px-4 py-[11px] text-left text-foreground transition-colors hover:bg-surface/60 disabled:cursor-not-allowed disabled:opacity-50 ${
-        active ? 'border-l-primary bg-primary/10' : 'border-l-transparent bg-transparent'
+      className={`${style ? 'absolute left-0 top-0 ' : ''}flex w-full items-center gap-2.5 rounded-lg border-0 px-2 py-[11px] text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+        active
+          ? 'bg-accent text-accent-foreground'
+          : pressed && showSelection
+            ? 'bg-primary/10 text-primary'
+            : 'bg-transparent text-foreground hover:bg-surface'
       }`}
       style={style}
       onClick={() => onSelect(contact)}
@@ -74,7 +76,7 @@ function ExportContactRow({
         <strong className="overflow-hidden text-ellipsis whitespace-nowrap text-[13px]">
           {name}
         </strong>
-        <small className="text-[11px] text-muted-foreground">
+        <small className="truncate text-[11px] text-muted-foreground">
           {contact.type === 'group'
             ? '群聊'
             : contact.wechatId
@@ -84,14 +86,12 @@ function ExportContactRow({
       </span>
       {showSelection && (
         <span
-          className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded border text-xs text-primary-foreground ${
-            selected ? 'border-primary bg-primary' : 'border-border-strong'
+          className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-md text-primary-foreground ${
+            selected ? 'bg-primary' : 'bg-foreground/10'
           }`}
           aria-hidden
         >
-          {selected && (
-            <span className="h-2 w-1 -translate-y-px rotate-45 border-b-2 border-r-2 border-current" />
-          )}
+          {selected && <Check size={14} strokeWidth={3} />}
         </span>
       )}
     </button>
@@ -108,8 +108,6 @@ export function ExportContactPanel({
   allContactTypes,
   exportRunning,
   selectionLimit,
-  selfInfo,
-  dbReady,
   contactFilter,
   contactType,
   onContactFilterChange,
@@ -117,8 +115,7 @@ export function ExportContactPanel({
   onSelectContact,
   onCompleteSelection,
   onExportAll,
-  onToggleAllContactType,
-  onOpenSettings
+  onToggleAllContactType
 }: ExportContactPanelProps): React.ReactElement {
   const virtualizeContacts = filteredContacts.length >= 100
   const contactListRef = useRef<HTMLDivElement>(null)
@@ -138,8 +135,8 @@ export function ExportContactPanel({
     (allContactTypes.includes('user') ? userCount : 0)
 
   return (
-    <aside className="flex min-h-0 min-w-0 flex-col border-r border-border bg-sidebar">
-      <div className="border-b border-border px-4 pb-3 pt-5">
+    <aside className="flex min-h-0 min-w-0 flex-col bg-surface-muted">
+      <div className="px-4 pb-3 pt-4">
         <div className="mb-3.5 flex items-center justify-between gap-2">
           <h2 className="text-[17px] font-bold tracking-normal text-foreground">选择聊天</h2>
           <span className="whitespace-nowrap rounded-md bg-surface px-2 py-1 text-[11px] text-muted-foreground">
@@ -148,13 +145,13 @@ export function ExportContactPanel({
         </div>
         <label className="relative block">
           <span
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
             aria-hidden
           >
-            <SearchIcon className="h-3.5 w-3.5 fill-none stroke-current stroke-2" />
+            <Search size={16} className="block" />
           </span>
           <Input
-            className="h-[38px] pl-9 text-[13px]"
+            className="h-control-standard pl-8 pr-2 text-[13px]"
             value={contactFilter}
             onChange={(event) => onContactFilterChange(event.target.value)}
             placeholder="搜索群聊、联系人或 wxid"
@@ -185,9 +182,11 @@ export function ExportContactPanel({
           </TabsList>
         </Tabs>
         <Button
-          variant="outline"
-          className={`mt-2.5 !h-auto w-full justify-between gap-3 px-2.5 py-2 text-left ${
-            exportAll ? 'border-primary bg-primary/10 text-primary hover:bg-primary/15' : ''
+          variant="secondary"
+          className={`mt-2.5 !h-auto w-full justify-between gap-3 rounded-lg px-2.5 py-2 text-left ${
+            exportAll
+              ? 'bg-accent text-accent-foreground hover:bg-accent'
+              : 'bg-surface hover:bg-muted'
           }`}
           aria-pressed={exportAll}
           onClick={onExportAll}
@@ -214,7 +213,7 @@ export function ExportContactPanel({
               const checked = allContactTypes.includes(type)
               return (
                 <label
-                  className="grid min-w-0 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-2 text-[11px] text-muted-foreground"
+                  className={`grid min-w-0 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 rounded-lg p-2 text-[11px] ${checked ? 'bg-accent text-accent-foreground' : 'bg-surface text-muted-foreground'}`}
                   key={type}
                 >
                   <Checkbox
@@ -235,14 +234,14 @@ export function ExportContactPanel({
       </div>
 
       {exportAll ? (
-        <div className="border-b border-border bg-primary/10 px-4 py-2 text-[11px] leading-[17px] text-primary">
+        <div className="mx-4 rounded-lg bg-accent px-3 py-2 text-[11px] leading-[17px] text-accent-foreground">
           已选择 {allContactTypes.includes('group') ? `全部群聊 ${groupCount} 个` : ''}
           {allContactTypes.length === 2 ? '和' : ''}
           {allContactTypes.includes('user') ? `全部联系人 ${userCount} 个` : ''}
           ；点击单个聊天可切换回指定导出
         </div>
       ) : selectionMode ? (
-        <div className="flex items-center justify-between border-b border-border bg-primary/10 px-4 py-2 text-xs text-primary">
+        <div className="mx-4 flex items-center justify-between rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
           <span>
             已选 {selectedContactIds.length} / {selectionLimit} 个
           </span>
@@ -252,7 +251,10 @@ export function ExportContactPanel({
         </div>
       ) : null}
 
-      <div ref={contactListRef} className="export-contact-list min-h-0 flex-1 overflow-auto py-2">
+      <ScrollArea
+        className="min-h-0 flex-1"
+        viewportProps={{ ref: contactListRef, className: 'export-contact-list p-2' }}
+      >
         {virtualizeContacts ? (
           <div
             className="relative w-full"
@@ -311,30 +313,7 @@ export function ExportContactPanel({
             )
           })
         )}
-      </div>
-
-      <Button
-        type="button"
-        variant="ghost"
-        className="!h-auto justify-start gap-2 border-t border-border px-4 py-3.5 text-left"
-        onClick={onOpenSettings}
-      >
-        <span className="grid h-[34px] w-[34px] shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 font-bold text-primary">
-          {selfInfo?.avatar ? (
-            <img className="h-full w-full object-cover" src={selfInfo.avatar} alt="" />
-          ) : (
-            (selfInfo?.nickname || '我').slice(0, 1)
-          )}
-        </span>
-        <span className="grid min-w-0 gap-0.5">
-          <strong className="overflow-hidden text-ellipsis whitespace-nowrap text-[13px] text-foreground">
-            {selfInfo?.nickname || '当前账号'}
-          </strong>
-          <small className={`text-[11px] ${dbReady ? 'text-success' : 'text-muted-foreground'}`}>
-            {dbReady ? '数据库已连接' : '数据库未连接'}
-          </small>
-        </span>
-      </Button>
+      </ScrollArea>
     </aside>
   )
 }

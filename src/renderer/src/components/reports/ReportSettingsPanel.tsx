@@ -40,20 +40,20 @@ export function ReportSettingsPanel({
       <section className="report-settings-section">
         <h3>生成信息</h3>
         {report ? (
-          <div className="report-export-list">
+          <dl className="report-export-list">
             <div>
-              <span>生成时间</span>
-              <b>{formatGeneratedAt(report.generatedAt)}</b>
+              <dt>生成时间</dt>
+              <dd>{formatGeneratedAt(report.generatedAt)}</dd>
             </div>
             <div>
-              <span>消息数量</span>
-              <b>{report.messageCount} 条</b>
+              <dt>消息数量</dt>
+              <dd>{report.messageCount} 条</dd>
             </div>
             <div>
-              <span>总结范围</span>
-              <b>{report.dateRange}</b>
+              <dt>总结范围</dt>
+              <dd>{report.dateRange}</dd>
             </div>
-          </div>
+          </dl>
         ) : (
           <p>尚未选择报告。</p>
         )}

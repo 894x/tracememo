@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronRight } from '../ui/icons'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Contact } from '../../../../shared/types'
@@ -14,11 +15,7 @@ interface ConversationSectionProps {
 }
 
 function ChevronIcon({ expanded }: { expanded: boolean }): React.ReactElement {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d={expanded ? 'M4 6l4 4 4-4' : 'M6 4l4 4-4 4'} />
-    </svg>
-  )
+  return expanded ? <ChevronDown /> : <ChevronRight />
 }
 
 export function ConversationSection({

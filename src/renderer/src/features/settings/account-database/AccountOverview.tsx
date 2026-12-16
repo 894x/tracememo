@@ -1,14 +1,10 @@
+import { Copy } from '../../../components/ui/icons'
 import type { SettingsSelfInfo } from '../model/types'
 import type { ConnectionOverviewStatus } from './types'
 import { Button, IconButton } from '../../../components/ui'
 
 function CopyIcon(): React.ReactElement {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="8" y="8" width="11" height="11" rx="2" />
-      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
-    </svg>
-  )
+  return <Copy size={16} />
 }
 
 const CONNECTION_LABELS: Record<ConnectionOverviewStatus, string> = {

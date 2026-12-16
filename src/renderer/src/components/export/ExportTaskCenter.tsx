@@ -70,11 +70,17 @@ export function ExportTaskCenter({
 
   return (
     <>
-      <Button className="mb-3 self-start" size="sm" variant="outline" onClick={onToggle}>
+      <Button
+        className="mb-3 self-start"
+        size="sm"
+        variant="secondary"
+        onClick={onToggle}
+        aria-expanded={open}
+      >
         任务中心{taskCount > 0 ? ` (${taskCount})` : ''}
       </Button>
       {open && (
-        <section className="mb-[18px] rounded-lg border border-border bg-surface p-3">
+        <section className="mb-4 rounded-lg bg-surface-muted p-3">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-xs font-bold tracking-normal text-foreground">导出任务</h3>
             <span className="text-xs text-primary">{tasks.length} 条记录</span>
@@ -86,7 +92,7 @@ export function ExportTaskCenter({
               const detail = taskDetail(task)
               return (
                 <div
-                  className="grid grid-cols-[minmax(0,1fr)_110px_auto] items-center gap-3 border-t border-border py-2 text-xs text-muted-foreground first:mt-2"
+                  className="mt-2 grid grid-cols-[minmax(0,1fr)_110px_auto] items-center gap-3 rounded-lg bg-surface p-2.5 text-xs text-muted-foreground"
                   key={task.jobId}
                 >
                   <span className="grid min-w-0 gap-0.5">
@@ -116,12 +122,12 @@ export function ExportTaskCenter({
                     <b className="font-medium">{task.progress.percent ?? 0}%</b>
                   </span>
                   {task.status === 'running' && (
-                    <Button size="sm" variant="outline" onClick={() => onCancel(task.jobId)}>
+                    <Button size="sm" variant="secondary" onClick={() => onCancel(task.jobId)}>
                       取消
                     </Button>
                   )}
                   {task.status === 'failed' && (
-                    <Button size="sm" variant="outline" onClick={() => void copyTaskLog(task)}>
+                    <Button size="sm" variant="secondary" onClick={() => void copyTaskLog(task)}>
                       {copiedJobId === task.jobId ? '已复制' : '复制日志'}
                     </Button>
                   )}

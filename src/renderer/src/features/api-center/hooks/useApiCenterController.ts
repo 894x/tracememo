@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer } from 'react'
+import { useConfirmation } from '../../../components/ui/useConfirmation'
 import type { Contact } from '../../../../../shared/types'
 import { findEndpoint } from '../model/apiEndpoints'
 import {
@@ -164,6 +165,7 @@ export function useApiCenterController(selectedContact: Contact | null): {
   closeMarkdown: () => void
 } {
   const [state, dispatch] = useReducer(reducer, initialState)
+  const ask = useConfirmation()
 
   const refresh = useCallback(async (): Promise<void> => {
     try {
@@ -309,11 +311,11 @@ export function useApiCenterController(selectedContact: Contact | null): {
     showToast(result.success ? 'Token 已复制' : result.error || 'Token 复制失败')
   }, [showToast])
   const rotateToken = useCallback(async (): Promise<void> => {
-    if (!confirmApiTokenRotation()) return
+    if (!(await confirmApiTokenRotation(ask))) return
     const result = await window.api.rotateApiToken()
     dispatch({ type: 'tokenStatus', status: result })
     showToast(result.success ? 'Token 已重新生成' : result.error || 'Token 重新生成失败')
-  }, [showToast])
+  }, [ask, showToast])
   const copyCurl = useCallback(async (): Promise<void> => {
     const endpoint = findEndpoint(state.endpointId)
     const result = await window.api.copyLocalApiCurl({

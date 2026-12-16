@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderWithFeedback as render } from './support/renderWithFeedback'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AIImageUnderstandingTest } from '../../src/renderer/src/features/settings/ai-model/AIImageUnderstandingTest'
@@ -126,6 +127,42 @@ describe('AI model settings', () => {
     expect(window.api.listAIProviders).toHaveBeenCalledOnce()
     expect(window.api.getAIRuntimeConfig).toHaveBeenCalledOnce()
     expect(secondRuntimeChange).not.toHaveBeenCalled()
+  })
+
+  it('names the provider and waits for a destructive confirmation before deleting', async () => {
+    const user = userEvent.setup()
+    vi.mocked(window.api.listAIProviders).mockResolvedValue({
+      success: true,
+      providers: [provider]
+    })
+    window.api.deleteAIProvider = vi.fn().mockResolvedValue({ success: true })
+    render(<AIModelPage onRuntimeChange={vi.fn()} onNotice={vi.fn()} />)
+    const remove = await screen.findByRole('button', { name: '删除' })
+    await user.click(remove)
+    const dialog = screen.getByRole('alertdialog', { name: '删除 AI 供应商？' })
+    expect(dialog).toHaveTextContent(provider.name)
+    expect(dialog).toHaveTextContent('API Key')
+    expect(within(dialog).getByRole('button', { name: '取消' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(remove).toHaveFocus())
+    expect(window.api.deleteAIProvider).not.toHaveBeenCalled()
+    await user.click(remove)
+    await user.click(screen.getByRole('button', { name: '删除供应商' }))
+    expect(window.api.deleteAIProvider).toHaveBeenCalledExactlyOnceWith(provider.id)
+  })
+
+  it('cancels a pending deletion when the originating workspace unmounts', async () => {
+    vi.mocked(window.api.listAIProviders).mockResolvedValue({
+      success: true,
+      providers: [provider]
+    })
+    window.api.deleteAIProvider = vi.fn()
+    const { rerender } = render(<AIModelPage onRuntimeChange={vi.fn()} onNotice={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: '删除' }))
+    expect(screen.getByRole('alertdialog')).toBeVisible()
+    rerender(<div>其他工作区</div>)
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(window.api.deleteAIProvider).not.toHaveBeenCalled()
   })
 
   it('keeps preset selection and derived vision capabilities intact', async () => {

@@ -5,7 +5,7 @@ import {
   sortConversationOptions,
   summarizeSelection,
   type ConversationSelectOption
-} from '../../src/renderer/src/components/search/ConversationMultiSelect'
+} from '../../src/renderer/src/components/search/conversationOptions'
 import { buildSearchCacheKey } from '../../src/renderer/src/components/search/searchUtils'
 
 const option = (

@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
+import { MediaContextMenu } from './MediaContextMenu'
+import { Copy, Download } from './ui/icons'
+import { useMediaNotice } from './useMediaNotice'
 import type { JSX, KeyboardEvent, MouseEvent } from 'react'
 import {
   getCachedLoadedImage,
@@ -64,7 +66,7 @@ export function ImageBubble({
   const [error, setError] = useState<string | null>(null)
   const [usingFallback, setUsingFallback] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const notify = useMediaNotice()
   const mountedRef = useRef(true)
 
   useEffect(() => {
@@ -81,8 +83,9 @@ export function ImageBubble({
         Boolean(normalizedMd5) &&
         (event.md5?.toLowerCase() === normalizedMd5 ||
           event.altMd5?.toLowerCase() === normalizedMd5)
-      const msgMatched =
-        Boolean(sessionId && localId && event.sessionId === sessionId && event.localId === localId)
+      const msgMatched = Boolean(
+        sessionId && localId && event.sessionId === sessionId && event.localId === localId
+      )
       if (!md5Matched && !msgMatched) return
       setCachedLoadedImage(imageMd5, imageDatName, {
         data: event.data,
@@ -96,30 +99,6 @@ export function ImageBubble({
       }
     })
   }, [imageDatName, imageMd5, localId, sessionId])
-
-  useEffect(() => {
-    if (!contextMenuPos) return
-    const handlePointerDown = (event: globalThis.MouseEvent): void => {
-      if (menuRef.current && menuRef.current.contains(event.target as Node)) return
-      setContextMenuPos(null)
-    }
-    const handleKeyDown = (event: globalThis.KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setContextMenuPos(null)
-      }
-    }
-    const handleScroll = (): void => {
-      setContextMenuPos(null)
-    }
-    window.addEventListener('mousedown', handlePointerDown, true)
-    window.addEventListener('keydown', handleKeyDown, true)
-    window.addEventListener('scroll', handleScroll, true)
-    return () => {
-      window.removeEventListener('mousedown', handlePointerDown, true)
-      window.removeEventListener('keydown', handleKeyDown, true)
-      window.removeEventListener('scroll', handleScroll, true)
-    }
-  }, [contextMenuPos])
 
   const loadImage = useCallback(
     async (priority = 0) => {
@@ -207,28 +186,20 @@ export function ImageBubble({
   const handleCopy = async (event: MouseEvent): Promise<void> => {
     event.stopPropagation()
     if (!imageUrl) return
-    await window.api.copyImage(imageUrl)
-    alert('图片已复制')
+    try {
+      const result = await window.api.copyImage(imageUrl)
+      if (result.success) notify('图片已复制', 'success')
+      else notify(result.error || '图片复制失败', 'destructive')
+    } catch {
+      notify('图片复制失败，请重试', 'destructive')
+    }
   }
 
   /** 右键打开图片操作菜单（下载原图 / 复制 XML）。 */
   const handleOpenContextMenu = (event: MouseEvent): void => {
     event.preventDefault()
     event.stopPropagation()
-    const menuWidth = 152
-    const menuHeight = 88
-    const maxX =
-      typeof window !== 'undefined'
-        ? Math.max(8, window.innerWidth - menuWidth - 8)
-        : event.clientX
-    const maxY =
-      typeof window !== 'undefined'
-        ? Math.max(8, window.innerHeight - menuHeight - 8)
-        : event.clientY
-    setContextMenuPos({
-      x: Math.min(Math.max(8, event.clientX), maxX),
-      y: Math.min(Math.max(8, event.clientY), maxY)
-    })
+    setContextMenuPos({ x: event.clientX, y: event.clientY })
   }
 
   /** 副作用：无论谁调用，都会写图片缓存并替换气泡里的图。 */
@@ -308,7 +279,7 @@ export function ImageBubble({
     const outcome = await downloadOriginalImageCore()
     if (!mountedRef.current) return
     if (!outcome.success) {
-      alert(outcome.error ? `原图下载失败：${outcome.error}` : '原图下载失败')
+      notify(outcome.error ? `原图下载失败：${outcome.error}` : '原图下载失败', 'destructive')
     }
   }
 
@@ -320,7 +291,7 @@ export function ImageBubble({
     try {
       if ((!sessionId || !localId) && rawXml) {
         await navigator.clipboard.writeText(rawXml)
-        alert('图片消息 XML 已复制')
+        notify('图片消息 XML 已复制', 'success')
         return
       }
       const result = await window.api.getImageMessageXml({
@@ -332,53 +303,41 @@ export function ImageBubble({
       if (!result.success || !result.xml) {
         if (rawXml) {
           await navigator.clipboard.writeText(rawXml)
-          alert('图片消息 XML 已复制')
+          notify('图片消息 XML 已复制', 'success')
           return
         }
-        alert(result.error ? `XML 获取失败：${result.error}` : 'XML 获取失败')
+        notify(result.error ? `XML 获取失败：${result.error}` : 'XML 获取失败', 'destructive')
         return
       }
       await navigator.clipboard.writeText(result.xml)
-      alert('图片消息 XML 已复制')
-    } catch (error) {
-      alert(error instanceof Error ? `XML 复制失败：${error.message}` : 'XML 复制失败')
+      notify('图片消息 XML 已复制', 'success')
+    } catch {
+      notify('XML 复制失败，请重试', 'destructive')
     }
   }
 
   const renderContextMenu = (): JSX.Element | null => {
-    if (!contextMenuPos || typeof document === 'undefined') return null
-    return createPortal(
-      <div
-        ref={menuRef}
-        className="image-bubble-context-menu"
-        role="menu"
-        aria-label="图片右键菜单"
-        style={{ left: `${contextMenuPos.x}px`, top: `${contextMenuPos.y}px` }}
-        onClick={(event) => event.stopPropagation()}
-        onContextMenu={(event) => {
-          event.preventDefault()
-          event.stopPropagation()
-        }}
+    if (!contextMenuPos) return null
+    return (
+      <MediaContextMenu
+        label="图片右键菜单"
+        position={contextMenuPos}
+        onClose={() => setContextMenuPos(null)}
       >
         <button
           type="button"
           role="menuitem"
-          className="image-bubble-context-item"
           disabled={downloadingOriginal}
           onClick={(event) => void handleDownloadOriginalImage(event)}
         >
+          <Download size={16} />
           {downloadingOriginal ? '正在下载原图...' : '下载原图'}
         </button>
-        <button
-          type="button"
-          role="menuitem"
-          className="image-bubble-context-item"
-          onClick={(event) => void handleCopyMessageXml(event)}
-        >
+        <button type="button" role="menuitem" onClick={(event) => void handleCopyMessageXml(event)}>
+          <Copy size={16} />
           复制 XML
         </button>
-      </div>,
-      document.body
+      </MediaContextMenu>
     )
   }
 

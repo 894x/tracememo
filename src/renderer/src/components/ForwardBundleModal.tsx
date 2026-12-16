@@ -1,3 +1,4 @@
+import { ArrowUpRight, X } from './ui/icons'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { JSX, MouseEvent } from 'react'
@@ -144,7 +145,7 @@ function ForwardModalItemRow({
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  打开链接 ↗
+                  打开链接 <ArrowUpRight size={16} />
                 </a>
               ) : null}
             </div>
@@ -216,7 +217,7 @@ export function ForwardBundleModalStack({
                   aria-label="关闭聊天记录窗口"
                   onClick={() => onCloseFromIndex(index)}
                 >
-                  ×
+                  <X size={16} />
                 </button>
               </header>
               <div className="forward-modal-body">

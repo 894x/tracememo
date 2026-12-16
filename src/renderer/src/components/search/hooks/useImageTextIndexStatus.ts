@@ -24,10 +24,7 @@ export type ImageTextIndexAction = 'start' | 'pause' | 'resume' | 'cancel' | 're
  * 3. **暂停 / 继续 / 取消都是待确认操作**：主进程返回 started/paused/cancelled
  *    才提示成功；例如 `started: false` 表示已经有任务在跑，此时说"已开始"是假话。
  */
-export function useImageTextIndexStatus({
-  dbReady,
-  onNotice
-}: UseImageTextIndexStatusOptions): {
+export function useImageTextIndexStatus({ dbReady, onNotice }: UseImageTextIndexStatusOptions): {
   status: ImageTextIndexStatus | null
   count: ImageTextIndexCountResult | null
   counting: boolean
@@ -79,18 +76,18 @@ export function useImageTextIndexStatus({
 
   const refreshCount = useCallback(
     async (sinceMs?: number): Promise<ImageTextIndexCountResult | null> => {
-    if (!dbReady) return null
-    setCounting(true)
-    try {
-      const result = await window.api.countImageMessages(sinceMs)
-      setCount(result)
-      return result
-    } catch (error) {
-      onNotice(error instanceof Error ? error.message : '统计图片消息数量失败')
-      return null
-    } finally {
-      setCounting(false)
-    }
+      if (!dbReady) return null
+      setCounting(true)
+      try {
+        const result = await window.api.countImageMessages(sinceMs)
+        setCount(result)
+        return result
+      } catch (error) {
+        onNotice(error instanceof Error ? error.message : '统计图片消息数量失败')
+        return null
+      } finally {
+        setCounting(false)
+      }
     },
     [dbReady, onNotice]
   )
@@ -232,4 +229,24 @@ export function useImageTextIndexStatus({
     resetFailures,
     repair
   }
+}
+
+// A count and its subsequent confirmation must refer to the same interval.
+export function useImageIndexRange(): {
+  rangeDays: string
+  sinceMs: number | undefined
+  setRangeDays: (value: string) => void
+} {
+  const [range, setRange] = useState<{ rangeDays: string; sinceMs: number | undefined }>({
+    rangeDays: '0',
+    sinceMs: undefined
+  })
+  const setRangeDays = (value: string): void => {
+    const days = Number(value)
+    setRange({
+      rangeDays: value,
+      sinceMs: Number.isFinite(days) && days > 0 ? Date.now() - days * 86400000 : undefined
+    })
+  }
+  return { ...range, setRangeDays }
 }

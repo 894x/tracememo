@@ -1,3 +1,4 @@
+import { ChevronLeft, Users, ListChecks, CheckSquare, Minus } from '../../components/ui/icons'
 import React from 'react'
 import {
   Button,
@@ -203,7 +204,7 @@ const ManageGroups = React.memo(function ManageGroups({
       <header className="exit-monitor-manage-header">
         <div>
           <button type="button" className="exit-monitor-back" onClick={onCancel}>
-            <span aria-hidden="true">‹</span>
+            <ChevronLeft size={16} />
             返回退群监控
           </button>
           <span className="exit-monitor-eyebrow">监控范围</span>
@@ -229,6 +230,7 @@ const ManageGroups = React.memo(function ManageGroups({
           </div>
           <div className="exit-monitor-manage-tools">
             <Select
+              icon={<ListChecks size={16} />}
               value={listFilter}
               onValueChange={(value) => onListFilterChange(value as GroupSelectionFilter)}
             >
@@ -237,8 +239,12 @@ const ManageGroups = React.memo(function ManageGroups({
               </SelectTrigger>
               <SelectContent className="z-modal">
                 <SelectItem value="all">全部</SelectItem>
-                <SelectItem value="selected">已选择</SelectItem>
-                <SelectItem value="unselected">未选择</SelectItem>
+                <SelectItem value="selected" icon={<CheckSquare size={16} />}>
+                  已选择
+                </SelectItem>
+                <SelectItem value="unselected" icon={<Minus size={16} />}>
+                  未选择
+                </SelectItem>
               </SelectContent>
             </Select>
             <label className="sr-only" htmlFor="exit-monitor-group-search">
@@ -705,11 +711,7 @@ export function GroupExitMonitorWorkspace({
       {setupEmpty ? (
         <section className="exit-monitor-setup-empty" aria-labelledby="exit-monitor-setup-title">
           <div className="exit-monitor-setup-icon" aria-hidden="true">
-            <svg viewBox="0 0 48 48" focusable="false">
-              <path d="M10 13.5h28v22H10z" />
-              <path d="M16 20h16M16 26h10" />
-              <path d="M34 9v9M29.5 13.5h9" />
-            </svg>
+            <Users />
           </div>
           <h2 id="exit-monitor-setup-title">还没有设置监控群聊</h2>
           <p>选择需要关注的群聊，TraceMemo 会在成员数量变化时及时提醒你。</p>
@@ -749,6 +751,7 @@ export function GroupExitMonitorWorkspace({
                   <span className="exit-monitor-unread">{state.unreadCount} 条未读</span>
                 ) : null}
                 <Select
+                  icon={<Users size={16} />}
                   value={selectedRoomId}
                   onValueChange={setSelectedRoomId}
                   disabled={!groupOptions.length}

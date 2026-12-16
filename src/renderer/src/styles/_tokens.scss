@@ -18,10 +18,70 @@
   --wxex-danger: hsl(var(--tm-destructive));
   --wxex-font:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --wxex-nav-width: 76px;
-  --wxex-shell-content-top: 12px;
-  --wxex-radius-sm: 4px;
-  --wxex-radius-md: 8px;
-  --wxex-radius-lg: 12px;
+  --tm-header-height: 48px;
+  --tm-header-surface: color-mix(in srgb, var(--wxex-bg-app) 65%, var(--wxex-bg-main));
+  --tm-header-accent: hsl(212 19% 42%);
+  --tm-header-selection: color-mix(in srgb, var(--tm-header-accent) 14%, var(--tm-header-surface));
+  --tm-pane-gap: clamp(6px, 0.65vw, 10px);
+  --tm-panel: light-dark(hsl(216 27% 96%), hsl(220 7% 18%));
+  --tm-sidebar-width: 256px;
+  --tm-inspector-width: 320px;
+  --tm-control: hsl(var(--tm-secondary));
+  --tm-hover: hsl(var(--tm-foreground) / 0.055);
+  --tm-scroll-thumb: hsl(var(--tm-muted-foreground) / 0.36);
+  --wxex-accent: var(--wxex-brand);
+  --wxex-radius-sm: var(--tm-radius-md);
+  --wxex-radius-md: var(--tm-radius-lg);
+  --wxex-radius-lg: var(--tm-radius-xl);
   --wxex-shadow-popover: var(--tm-shadow-floating);
+}
+
+// A graphite canvas with quieter text and lighter floating surfaces.
+// Both explicit dark mode and OS-driven dark mode use the same palette.
+@mixin graphite {
+  color-scheme: dark;
+  --tm-background: 224 9% 12%;
+  --tm-canvas: 222 7% 15%;
+  --tm-foreground: 220 12% 90%;
+  --tm-surface: 222 7% 17%;
+  --tm-surface-muted: 220 8% 13%;
+  --tm-surface-elevated: 220 7% 20%;
+  --tm-border: 220 7% 27%;
+  --tm-border-subtle: 220 7% 22%;
+  --tm-primary: 213 62% 73%;
+  --tm-primary-hover: 212 69% 80%;
+  --tm-primary-foreground: 222 22% 14%;
+  --tm-secondary: 220 7% 22%;
+  --tm-secondary-foreground: 220 13% 90%;
+  --tm-muted: 220 7% 24%;
+  --tm-muted-foreground: 220 10% 73%;
+  --tm-subtle-foreground: 220 9% 65%;
+  --tm-accent: 215 24% 28%;
+  --tm-accent-foreground: 212 74% 86%;
+  --tm-ai: 235 73% 81%;
+  --tm-ai-soft: 233 20% 27%;
+  --tm-success: 159 51% 63%;
+  --tm-warning: 37 83% 68%;
+  --tm-destructive: 356 73% 73%;
+  --tm-destructive-foreground: 224 9% 12%;
+  --tm-focus-ring: 212 69% 73%;
+  --tm-disabled-surface: 220 6% 19%;
+  --tm-disabled-foreground: 220 7% 57%;
+  --tm-disabled-border: 220 6% 24%;
+  --tm-header-accent: hsl(214 30% 67%);
+  --tm-header-selection: hsl(218 14% 25%);
+  --tm-shadow-surface: 0 1px 2px rgb(0 0 0 / 0.18);
+  --tm-shadow-floating: 0 8px 24px rgb(0 0 0 / 0.28);
+  --tm-shadow-popover: 0 10px 30px rgb(0 0 0 / 0.32);
+  --tm-shadow-dialog: 0 20px 70px rgb(0 0 0 / 0.42);
+}
+
+:root[data-theme='dark'] {
+  @include graphite;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] {
+    @include graphite;
+  }
 }

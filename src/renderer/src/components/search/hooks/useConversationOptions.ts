@@ -1,6 +1,6 @@
 import * as React from 'react'
 import type { ConversationMessageCountEntry } from '../../../../../shared/conversation-message-count'
-import type { ConversationSelectOption } from '../ConversationMultiSelect'
+import type { ConversationSelectOption } from '../conversationOptions'
 
 interface ContactLike {
   md5: string

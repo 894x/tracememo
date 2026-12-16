@@ -1,3 +1,14 @@
+import { ModelIcon } from '../../../components/ui/ModelIcon'
+import {
+  KeyRound,
+  LockKeyhole,
+  Messages,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Terminal,
+  CloudOff
+} from '../../../components/ui/icons'
 import type {
   AIModelDefinition,
   AIProviderConfig,
@@ -69,13 +80,17 @@ export function AIProviderEditor({
       {!editing ? (
         <label>
           快速模板
-          <Select value={presetId} onValueChange={onPreset}>
+          <Select icon={<ModelIcon />} value={presetId} onValueChange={onPreset}>
             <SelectTrigger aria-label="快速模板">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {PROVIDER_PRESETS.map((preset) => (
-                <SelectItem key={preset.id} value={preset.id}>
+                <SelectItem
+                  key={preset.id}
+                  value={preset.id}
+                  icon={<ModelIcon provider={preset.id} />}
+                >
                   {preset.label}
                 </SelectItem>
               ))}
@@ -103,6 +118,7 @@ export function AIProviderEditor({
         <label>
           供应商类型
           <Select
+            icon={<ModelIcon />}
             value={provider.type}
             onValueChange={(value) => patch({ type: value as AIProviderType })}
           >
@@ -111,7 +127,7 @@ export function AIProviderEditor({
             </SelectTrigger>
             <SelectContent>
               {Object.entries(PROVIDER_TYPE_LABELS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
+                <SelectItem key={value} value={value} icon={<ModelIcon provider={value} />}>
                   {label}
                 </SelectItem>
               ))}
@@ -121,6 +137,7 @@ export function AIProviderEditor({
         <label>
           认证方式
           <Select
+            icon={<KeyRound size={16} />}
             value={provider.auth.type}
             onValueChange={(value) =>
               patch({
@@ -135,10 +152,16 @@ export function AIProviderEditor({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="bearer">Authorization Bearer</SelectItem>
+              <SelectItem value="bearer" icon={<ShieldCheck size={16} />}>
+                Authorization Bearer
+              </SelectItem>
               <SelectItem value="x-api-key">X-API-Key</SelectItem>
-              <SelectItem value="custom-header">自定义 Header</SelectItem>
-              <SelectItem value="none">无需认证</SelectItem>
+              <SelectItem value="custom-header" icon={<SlidersHorizontal size={16} />}>
+                自定义 Header
+              </SelectItem>
+              <SelectItem value="none" icon={<CloudOff size={16} />}>
+                无需认证
+              </SelectItem>
             </SelectContent>
           </Select>
         </label>
@@ -190,10 +213,11 @@ export function AIProviderEditor({
         onValueChange={(value) => patch({ defaultModel: value })}
       >
         {provider.models.map((model, index) => (
-          <div className="ai-model-row" key={`${index}-${model.id}`}>
+          <div className="ai-model-row" key={index}>
             <label className="ai-model-identity-field">
               <span>模型名称</span>
               <Input
+                showOverflow
                 value={model.name}
                 onChange={(event) => patchModel(index, { name: event.target.value })}
                 placeholder="例如：DeepSeek Chat"
@@ -202,96 +226,106 @@ export function AIProviderEditor({
             <label className="ai-model-identity-field">
               <span>模型 ID</span>
               <Input
+                showOverflow
                 value={model.id}
                 onChange={(event) => patchModel(index, { id: event.target.value })}
                 placeholder="例如：deepseek-chat"
               />
             </label>
-            <label htmlFor={`ai-model-chat-${index}`}>
-              <Checkbox
-                id={`ai-model-chat-${index}`}
-                aria-label={`聊天 ${model.name || index + 1}`}
-                checked={model.capabilities.chat}
-                onCheckedChange={(checked) =>
-                  patchModel(index, {
-                    capabilities: { ...model.capabilities, chat: checked === true }
-                  })
-                }
-              />
-              聊天
-            </label>
-            <label htmlFor={`ai-model-vision-${index}`}>
-              <Checkbox
-                id={`ai-model-vision-${index}`}
-                aria-label={`图片理解 ${model.name || index + 1}`}
-                checked={model.capabilities.vision}
-                onCheckedChange={(checked) => {
-                  const vision = checked === true
-                  // OCR 是 vision 的派生能力:勾 vision 时自动带 OCR
-                  patchModel(index, {
-                    capabilities: {
-                      ...model.capabilities,
-                      vision,
-                      ocr: vision ? true : model.capabilities.ocr
+            <div className="ai-model-options">
+              <div className="ai-model-capabilities">
+                <label htmlFor={`ai-model-chat-${index}`}>
+                  <Checkbox
+                    id={`ai-model-chat-${index}`}
+                    aria-label={`聊天 ${model.name || index + 1}`}
+                    checked={model.capabilities.chat}
+                    onCheckedChange={(checked) =>
+                      patchModel(index, {
+                        capabilities: { ...model.capabilities, chat: checked === true }
+                      })
                     }
-                  })
-                }}
-              />
-              图片理解
-            </label>
-            <label htmlFor={`ai-model-ocr-${index}`} title="图片文字识别,跟随图片理解能力">
-              <Checkbox
-                id={`ai-model-ocr-${index}`}
-                aria-label={`图片文字识别 ${model.name || index + 1}`}
-                checked={model.capabilities.ocr}
-                onCheckedChange={(checked) =>
-                  patchModel(index, {
-                    capabilities: { ...model.capabilities, ocr: checked === true }
-                  })
-                }
-              />
-              图片文字识别
-            </label>
-            <label htmlFor={`ai-model-long-context-${index}`}>
-              <Checkbox
-                id={`ai-model-long-context-${index}`}
-                aria-label={`长上下文 ${model.name || index + 1}`}
-                checked={model.capabilities.longContext}
-                onCheckedChange={(checked) =>
-                  patchModel(index, {
-                    capabilities: { ...model.capabilities, longContext: checked === true }
-                  })
-                }
-              />
-              长上下文
-            </label>
-            <Input
-              aria-label={`最大 Token ${index + 1}`}
-              type="number"
-              value={model.maxTokens || ''}
-              onChange={(event) =>
-                patchModel(index, { maxTokens: Number(event.target.value) || undefined })
-              }
-              placeholder="最大 Token"
-            />
-            <label className="ai-model-default" htmlFor={`ai-default-model-${index}`}>
-              <RadioGroupItem
-                id={`ai-default-model-${index}`}
-                value={model.id}
-                aria-label={`默认 ${model.name || index + 1}`}
-              />
-              默认
-            </label>
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={provider.models.length === 1}
-              onClick={() =>
-                patch({ models: provider.models.filter((_, itemIndex) => itemIndex !== index) })
-              }
-            >
-              移除
-            </Button>
+                  />
+                  聊天
+                </label>
+                <label htmlFor={`ai-model-vision-${index}`}>
+                  <Checkbox
+                    id={`ai-model-vision-${index}`}
+                    aria-label={`图片理解 ${model.name || index + 1}`}
+                    checked={model.capabilities.vision}
+                    onCheckedChange={(checked) => {
+                      const vision = checked === true
+                      // OCR 是 vision 的派生能力:勾 vision 时自动带 OCR
+                      patchModel(index, {
+                        capabilities: {
+                          ...model.capabilities,
+                          vision,
+                          ocr: vision ? true : model.capabilities.ocr
+                        }
+                      })
+                    }}
+                  />
+                  图片理解
+                </label>
+                <label htmlFor={`ai-model-ocr-${index}`} title="图片文字识别,跟随图片理解能力">
+                  <Checkbox
+                    id={`ai-model-ocr-${index}`}
+                    aria-label={`图片文字识别 ${model.name || index + 1}`}
+                    checked={model.capabilities.ocr}
+                    onCheckedChange={(checked) =>
+                      patchModel(index, {
+                        capabilities: { ...model.capabilities, ocr: checked === true }
+                      })
+                    }
+                  />
+                  图片文字识别
+                </label>
+                <label htmlFor={`ai-model-long-context-${index}`}>
+                  <Checkbox
+                    id={`ai-model-long-context-${index}`}
+                    aria-label={`长上下文 ${model.name || index + 1}`}
+                    checked={model.capabilities.longContext}
+                    onCheckedChange={(checked) =>
+                      patchModel(index, {
+                        capabilities: { ...model.capabilities, longContext: checked === true }
+                      })
+                    }
+                  />
+                  长上下文
+                </label>
+              </div>
+              <div className="ai-model-actions">
+                <label className="ai-model-token-limit">
+                  <span>最大 Token</span>
+                  <Input
+                    aria-label={`最大 Token ${index + 1}`}
+                    type="number"
+                    value={model.maxTokens || ''}
+                    onChange={(event) =>
+                      patchModel(index, { maxTokens: Number(event.target.value) || undefined })
+                    }
+                    placeholder="未设置"
+                  />
+                </label>
+                <label className="ai-model-default-choice" htmlFor={`ai-default-model-${index}`}>
+                  <RadioGroupItem
+                    id={`ai-default-model-${index}`}
+                    value={model.id}
+                    aria-label={`默认 ${model.name || index + 1}`}
+                  />
+                  默认
+                </label>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={provider.models.length === 1}
+                  onClick={() =>
+                    patch({ models: provider.models.filter((_, itemIndex) => itemIndex !== index) })
+                  }
+                >
+                  移除
+                </Button>
+              </div>
+            </div>
           </div>
         ))}
       </RadioGroup>
@@ -351,8 +385,12 @@ export function AIProviderEditor({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="chat-completions">Chat Completions（兼容模式）</SelectItem>
-                    <SelectItem value="responses">Responses API</SelectItem>
+                    <SelectItem value="chat-completions" icon={<Messages size={16} />}>
+                      Chat Completions（兼容模式）
+                    </SelectItem>
+                    <SelectItem value="responses" icon={<Terminal size={16} />}>
+                      Responses API
+                    </SelectItem>
                   </SelectContent>
                 </Select>
                 <small>Codex 或仅支持 /responses 的中转服务请选择 Responses API。</small>
@@ -374,8 +412,12 @@ export function AIProviderEditor({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="default">跟随模型默认</SelectItem>
-                    <SelectItem value="disabled">禁用思考（thinking: disabled）</SelectItem>
+                    <SelectItem value="default" icon={<Sparkles size={16} />}>
+                      跟随模型默认
+                    </SelectItem>
+                    <SelectItem value="disabled" icon={<LockKeyhole size={16} />}>
+                      禁用思考（thinking: disabled）
+                    </SelectItem>
                   </SelectContent>
                 </Select>
                 <small>仅 Chat Completions 兼容接口会发送禁用参数。</small>

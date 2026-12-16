@@ -1,3 +1,4 @@
+import { CalendarRange, FileText, UserRound } from '../../components/ui/icons'
 import * as React from 'react'
 
 import {
@@ -199,7 +200,11 @@ export function ScheduledReportEditor({
       ) : null}
 
       {legacyTarget ? (
-        <p className="automation-notice warning" role="status" data-testid="scheduled-legacy-target">
+        <p
+          className="automation-notice warning"
+          role="status"
+          data-testid="scheduled-legacy-target"
+        >
           这条规则是升级前创建的，当时的发送目标（{legacyTarget}）无法自动对应到新的选项。
           请重新选择发送目标后再保存。
         </p>
@@ -308,6 +313,7 @@ export function ScheduledReportEditor({
             <div className="automation-field">
               <span className="automation-field-label">日报范围</span>
               <Select
+                icon={<CalendarRange size={16} />}
                 value={draft.reportRange}
                 onValueChange={(value) =>
                   patch({ reportRange: value as ScheduledReportDraft['reportRange'] })
@@ -356,6 +362,7 @@ export function ScheduledReportEditor({
             <div className="automation-field">
               <span className="automation-field-label">日报模板</span>
               <Select
+                icon={<FileText size={16} />}
                 value={draft.templateId}
                 onValueChange={(value) =>
                   patch({ templateId: value as ScheduledReportDraft['templateId'] })
@@ -377,6 +384,7 @@ export function ScheduledReportEditor({
             <div className="automation-field">
               <span className="automation-field-label">成员名称</span>
               <Select
+                icon={<UserRound size={16} />}
                 value={draft.memberNameMode}
                 onValueChange={(value) =>
                   patch({ memberNameMode: value as ScheduledReportDraft['memberNameMode'] })
@@ -473,9 +481,7 @@ export function ScheduledReportEditor({
           </section>
         </div>
 
-        <aside className="automation-editor-side">
-          {notificationSlot}
-        </aside>
+        <aside className="automation-editor-side">{notificationSlot}</aside>
       </div>
     </div>
   )

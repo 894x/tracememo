@@ -18,7 +18,6 @@
   min-height: 0;
   gap: 8px;
   padding: 18px 14px 14px;
-  border-right: 1px solid var(--wxex-border);
   background: var(--wxex-bg-sidebar);
 }
 
@@ -79,7 +78,6 @@
   width: 100%;
   min-height: 48px;
   padding: 8px 9px;
-  border: 1px solid transparent;
   border-radius: var(--wxex-radius-md);
   background: transparent;
   color: inherit;
@@ -91,9 +89,7 @@
   }
 
   &.is-active {
-    border-color: color-mix(in srgb, var(--wxex-brand) 20%, var(--wxex-border));
     background: var(--wxex-brand-soft);
-    box-shadow: inset 3px 0 0 var(--wxex-brand);
   }
 }
 
@@ -148,7 +144,6 @@
   padding: 1px 6px;
   border-radius: 999px;
   background: rgba(220, 38, 38, 0.12);
-  border: 1px solid rgba(220, 38, 38, 0.28);
   color: #dc2626;
   font-size: 10px;
   font-weight: 600;
@@ -225,8 +220,7 @@
   max-width: 440px;
   width: 100%;
   padding: 26px 28px;
-  border-radius: 14px;
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: var(--tm-radius-xl);
   background: var(--wxex-bg-elevated, #ffffff);
   box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
   text-align: center;
@@ -255,8 +249,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--tm-radius-md);
   background: transparent;
   color: var(--wxex-text-muted, #64748b);
   font-size: 18px;
@@ -430,7 +423,6 @@
   gap: 10px;
   min-width: 0;
   padding: 15px 16px;
-  border: 1px solid var(--wxex-border);
   border-radius: var(--wxex-radius-md);
   background: var(--wxex-bg-elevated);
 
@@ -498,7 +490,6 @@
     align-items: center;
     gap: 4px 10px;
     padding-bottom: 10px;
-    border-bottom: 1px solid var(--wxex-border);
 
     &:last-child {
       border-bottom: none;
@@ -533,7 +524,7 @@
 .extension-permission-risk {
   margin-left: 6px;
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: var(--tm-radius-sm);
   font-size: 10px;
   font-weight: 600;
   line-height: 16px;
@@ -703,7 +694,6 @@
   justify-content: space-between;
   gap: 16px;
   padding: 10px 16px;
-  border-bottom: 1px solid var(--wxex-border);
 }
 
 .extension-page-host-title {
@@ -761,12 +751,10 @@
   width: 100%;
   justify-content: flex-start;
   margin-bottom: 1px;
-  border-color: transparent;
   background: transparent;
   color: var(--wxex-text-secondary);
 
   &:hover {
-    border-color: transparent;
     background: color-mix(in srgb, var(--wxex-text-primary) 5%, transparent);
   }
 }
@@ -792,8 +780,8 @@
 }
 
 .app-shell .extension-workspace {
-  grid-template-columns: 220px minmax(0, 1fr);
-  grid-template-rows: 64px minmax(0, 1fr);
+  grid-template-columns: var(--tm-sidebar-width) minmax(0, 1fr);
+  grid-template-rows: 56px minmax(0, 1fr);
   background: var(--wxex-bg-main);
 }
 
@@ -804,8 +792,7 @@
   justify-content: space-between;
   grid-column: 1 / -1;
   gap: 18px;
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--wxex-border);
+  padding: 10px 16px;
   background: var(--wxex-bg-elevated);
 }
 
@@ -835,7 +822,7 @@
   min-width: 0;
   height: auto;
   padding: 0;
-  border-radius: 0;
+  border-radius: var(--tm-radius-md);
   background: transparent;
   color: var(--wxex-text-muted);
   font-size: 11px;
@@ -883,7 +870,6 @@
 .extension-installed-label {
   margin-top: 7px;
   padding-top: 12px;
-  border-top: 1px solid var(--wxex-border);
 }
 
 .app-shell .extension-template-entry {
@@ -891,7 +877,7 @@
   margin: 0;
   padding: 0 9px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--tm-radius-md);
   font-size: 11px;
 
   &[data-state='active'],
@@ -911,13 +897,10 @@
   min-height: 50px;
   padding: 7px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--tm-radius-md);
 
   &.is-active {
-    background: var(--wxex-bg-elevated);
-    box-shadow:
-      inset 2px 0 0 var(--wxex-brand),
-      0 1px 2px rgb(20 30 24 / 0.05);
+    background: var(--wxex-brand-soft);
   }
 }
 
@@ -931,13 +914,11 @@
 
 .app-shell .extension-detail-header {
   padding-bottom: 22px;
-  border-bottom: 1px solid var(--wxex-border);
 }
 
 .app-shell .extension-detail-title h3 {
-  font-size: 23px;
-  line-height: 30px;
-  letter-spacing: -0.025em;
+  font-size: 18px;
+  line-height: 26px;
 }
 
 .app-shell .extension-detail-description {
@@ -952,8 +933,7 @@
 
 .app-shell .extension-section {
   border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--wxex-border);
+  border-radius: var(--tm-radius-md);
   background: transparent;
   box-shadow: none;
 }
@@ -963,11 +943,9 @@
 }
 
 .app-shell .extension-card {
-  padding: 12px 0;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--wxex-border);
-  background: transparent;
+  padding: 12px;
+  border-radius: var(--tm-radius-lg);
+  background: var(--tm-panel);
 }
 
 .app-shell .extension-card:last-child {
@@ -982,7 +960,6 @@
 
 .app-shell .extension-template-header {
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--wxex-border);
 
   h3 {
     font-size: 20px;
@@ -999,8 +976,7 @@
 .app-shell .extension-template-card {
   margin: 0;
   padding: 15px;
-  border: 1px solid var(--wxex-border);
-  border-radius: 6px;
+  border-radius: var(--tm-radius-md);
   background: var(--wxex-bg-elevated);
   box-shadow: none;
 }
@@ -1015,7 +991,6 @@
   width: 100%;
   justify-content: flex-end;
   padding-top: 10px;
-  border-top: 1px solid var(--wxex-border);
 }
 
 @media (max-width: 1080px) {
@@ -1024,8 +999,7 @@
   }
 
   .app-shell .extension-workspace-kicker,
-  .app-shell .extension-count,
-  .app-shell .extension-workspace-actions button:first-child {
+  .app-shell .extension-count {
     display: none;
   }
 
@@ -1045,7 +1019,6 @@
 
 .extension-template-card {
   padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
   border-radius: var(--wxex-radius-md, 10px);
   background: color-mix(in srgb, currentColor 3%, transparent);
 }
@@ -1195,7 +1168,6 @@
   width: min(460px, calc(100vw - 48px));
   padding: 18px 20px;
   border-radius: var(--wxex-radius-md, 10px);
-  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
   background: var(--wxex-surface, #fff);
   box-shadow: 0 18px 48px color-mix(in srgb, currentColor 18%, transparent);
   display: flex;
@@ -1226,7 +1198,6 @@
   height: 30px;
   padding: 0 10px;
   border-radius: var(--wxex-radius-sm);
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   background: transparent;
   color: inherit;
   font-size: 12px;
@@ -1414,10 +1385,8 @@
 
 /* 侧栏里被选中的次级入口：不抢主操作，只做位置指示 */
 .extension-template-entry.is-active {
-  border-color: transparent;
   background: var(--wxex-brand-soft);
   color: var(--wxex-brand);
-  box-shadow: inset 3px 0 0 currentColor;
 }
 
 .extension-notifications-panel {
@@ -1438,7 +1407,6 @@
 .extension-notification-item {
   padding: 12px 14px;
   border-radius: var(--wxex-radius-md, 10px);
-  border: 1px solid var(--wxex-border);
   background: var(--wxex-bg-elevated, var(--wxex-bg-card));
   display: flex;
   flex-direction: column;
@@ -1446,7 +1414,7 @@
 }
 
 .extension-notification-item.is-unread {
-  border-color: color-mix(in srgb, var(--wxex-accent, #2563eb) 45%, var(--wxex-border));
+  background: var(--wxex-brand-soft);
 }
 
 .extension-notification-meta {
@@ -1494,7 +1462,6 @@
   gap: 16px;
   padding: 12px 14px;
   border-radius: var(--wxex-radius-md, 10px);
-  border: 1px solid var(--wxex-border);
   background: var(--wxex-bg-elevated, var(--wxex-bg-card));
 }
 
@@ -1546,13 +1513,12 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: var(--wxex-radius-md, 10px);
-  border: 1px solid var(--wxex-border);
   background: var(--wxex-bg-elevated, var(--wxex-bg-card));
 }
 
 /* 不可用只用左侧描边提示，避免整块变灰后读不出扩展名 */
 .extension-routing-item.is-unavailable {
-  border-left: 3px solid var(--wxex-warning, #b45309);
+  background: color-mix(in srgb, var(--wxex-warning) 11%, transparent);
 }
 
 .extension-routing-order {
@@ -1606,20 +1572,19 @@
   min-width: 200px;
 }
 
-.extension-routing-field select,
 .extension-routing-field input {
-  height: 26px;
+  min-width: 0;
+  height: var(--tm-control-height-form);
   padding: 0 8px;
   font-size: 12px;
   color: var(--wxex-text-primary);
   background: var(--wxex-bg-main);
-  border: 1px solid var(--wxex-border);
   border-radius: var(--wxex-radius-sm, 6px);
   font-family: inherit;
 }
 
 .extension-routing-field input[type='number'] {
-  width: 68px;
+  width: 88px;
 }
 
 .extension-routing-field.is-wide input {
@@ -1629,7 +1594,7 @@
 .extension-routing-empty {
   padding: 14px 12px;
   border-radius: var(--wxex-radius-md, 10px);
-  border: 1px dashed var(--wxex-border);
+  background: var(--tm-panel);
   font-size: 12px;
   color: var(--wxex-text-muted);
 }
@@ -1641,7 +1606,6 @@
   flex-wrap: wrap;
   padding: 12px 14px;
   border-radius: var(--wxex-radius-md, 10px);
-  border: 1px solid var(--wxex-border);
   background: var(--wxex-bg-elevated, var(--wxex-bg-card));
 }
 
@@ -1657,7 +1621,6 @@
 .extension-routing-result {
   padding: 12px 14px;
   border-radius: var(--wxex-radius-md, 10px);
-  border: 1px solid color-mix(in srgb, var(--wxex-accent) 30%, var(--wxex-border));
   background: var(--wxex-bg-elevated, var(--wxex-bg-card));
   display: flex;
   flex-direction: column;
@@ -1683,7 +1646,6 @@
 .extension-routing-records > li {
   padding: 10px 12px;
   border-radius: var(--wxex-radius-md, 10px);
-  border: 1px solid var(--wxex-border);
   background: var(--wxex-bg-elevated, var(--wxex-bg-card));
   display: flex;
   flex-direction: column;
@@ -1723,8 +1685,8 @@
 
 /* 排序按钮：原生 button 而不是通用 Button，避免 ghost 变体在浅色底上几乎不可见 */
 .extension-routing-move {
-  width: 22px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1733,7 +1695,6 @@
   line-height: 1;
   color: var(--wxex-text-secondary);
   background: var(--wxex-bg-main);
-  border: 1px solid var(--wxex-border);
   border-radius: var(--wxex-radius-sm, 6px);
   cursor: pointer;
   font-family: inherit;
@@ -1741,7 +1702,7 @@
 
 .extension-routing-move:hover:not(:disabled) {
   color: var(--wxex-text-primary);
-  border-color: color-mix(in srgb, var(--wxex-accent) 45%, var(--wxex-border));
+  background: var(--tm-hover);
 }
 
 .extension-routing-move:disabled {

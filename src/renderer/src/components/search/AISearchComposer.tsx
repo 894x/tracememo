@@ -1,3 +1,4 @@
+import { X, Send } from '../ui/icons'
 import * as React from 'react'
 import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger, Textarea } from '../ui'
 
@@ -36,7 +37,7 @@ export function AISearchComposer({
 }: AISearchComposerProps): React.ReactElement {
   return (
     <form
-      className="ai-search-composer relative border-t border-border bg-surface px-[14px] pb-2 pt-2 [@media(max-height:820px)]:pb-1.5 [@media(max-height:820px)]:pt-1.5"
+      className="ai-search-composer relative bg-surface px-[14px] pb-2 pt-2 [@media(max-height:820px)]:pb-1.5 [@media(max-height:820px)]:pt-1.5"
       onSubmit={(event) => {
         event.preventDefault()
         onSubmit()
@@ -73,7 +74,7 @@ export function AISearchComposer({
                   className="h-6 w-6 text-base text-muted-foreground"
                   aria-label="关闭历史提问"
                 >
-                  <span aria-hidden>×</span>
+                  <X size={16} />
                 </Button>
               </PopoverClose>
             </div>
@@ -96,7 +97,7 @@ export function AISearchComposer({
                     aria-label={`删除历史问题：${item}`}
                     title="删除这条历史问题"
                   >
-                    <span aria-hidden>×</span>
+                    <X size={16} />
                   </Button>
                 </div>
               ))
@@ -126,7 +127,7 @@ export function AISearchComposer({
           <Button
             type="button"
             variant="outline"
-            className="border-destructive/50 bg-destructive/10 px-3 text-[11px] text-destructive hover:bg-destructive/15 hover:text-destructive"
+            className="bg-destructive/10 px-3 text-[11px] text-destructive hover:bg-destructive/15 hover:text-destructive"
             onClick={(event) => {
               event.preventDefault()
               event.stopPropagation()
@@ -134,18 +135,14 @@ export function AISearchComposer({
             }}
           >
             取消分析
-            <span aria-hidden className="text-base leading-3">
-              ×
-            </span>
+            <X size={16} />
           </Button>
         ) : (
           // 同步中**不允许**禁用提问。后台同步是可取消 / 可断点续传的；索引没追平时按
           // partial + freshness warning 如实作答（覆盖范围由主进程的 coverage/freshness 契约给出）。
           <Button type="submit" className="px-3 text-[11px]">
             开始分析
-            <span aria-hidden className="text-base leading-3">
-              →
-            </span>
+            <Send size={16} />
           </Button>
         )}
       </div>

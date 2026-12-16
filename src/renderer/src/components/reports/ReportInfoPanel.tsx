@@ -1,3 +1,4 @@
+import { Check } from '../ui/icons'
 import React, { useState } from 'react'
 import type { GeneratedReportRecord } from './types'
 import { Button } from '../ui'
@@ -81,90 +82,90 @@ export function ReportInfoPanel({ report, onReveal }: ReportInfoPanelProps): Rea
         <>
           <section className="report-settings-section">
             <h3>基础信息</h3>
-            <div className="report-export-list">
+            <dl className="report-export-list">
               <div>
-                <span>生成时间</span>
-                <b>{formatGeneratedAt(report.generatedAt)}</b>
+                <dt>生成时间</dt>
+                <dd>{formatGeneratedAt(report.generatedAt)}</dd>
               </div>
               <div>
-                <span>消息数量</span>
-                <b>{report.messageCount} 条</b>
+                <dt>消息数量</dt>
+                <dd>{report.messageCount} 条</dd>
               </div>
               <div>
-                <span>总结范围</span>
-                <b>{report.dateRange}</b>
+                <dt>总结范围</dt>
+                <dd>{report.dateRange}</dd>
               </div>
               <div>
-                <span>群聊名称</span>
-                <b>{report.contactName}</b>
+                <dt>群聊名称</dt>
+                <dd>{report.contactName}</dd>
               </div>
-            </div>
+            </dl>
           </section>
 
           <section className="report-settings-section">
             <h3>AI 生成信息</h3>
-            <div className="report-export-list">
+            <dl className="report-export-list">
               <div>
-                <span>生成耗时</span>
-                <b>{formatDuration(report.duration)}</b>
+                <dt>生成耗时</dt>
+                <dd>{formatDuration(report.duration)}</dd>
               </div>
               <div>
-                <span>文字模型</span>
-                <b>{modelLabel(report.textModelName || report.modelName)}</b>
+                <dt>文字模型</dt>
+                <dd>{modelLabel(report.textModelName || report.modelName)}</dd>
               </div>
               <div>
-                <span>图片模型</span>
-                <b>{modelLabel(report.imageModelName)}</b>
+                <dt>图片模型</dt>
+                <dd>{modelLabel(report.imageModelName)}</dd>
               </div>
               <div>
-                <span>Token 来源</span>
-                <b>
+                <dt>Token 来源</dt>
+                <dd>
                   {report.tokenUsage?.estimated
                     ? '估算'
                     : report.tokenUsage
                       ? 'API 返回'
                       : '暂不可用'}
-                </b>
+                </dd>
               </div>
               <div>
-                <span>Token 输入</span>
-                <b>{formatToken(report.tokenUsage?.input)}</b>
+                <dt>Token 输入</dt>
+                <dd>{formatToken(report.tokenUsage?.input)}</dd>
               </div>
               <div>
-                <span>Token 输出</span>
-                <b>{formatToken(report.tokenUsage?.output)}</b>
+                <dt>Token 输出</dt>
+                <dd>{formatToken(report.tokenUsage?.output)}</dd>
               </div>
               <div>
-                <span>Token 总计</span>
-                <b>{formatToken(report.tokenUsage?.total)}</b>
+                <dt>Token 总计</dt>
+                <dd>{formatToken(report.tokenUsage?.total)}</dd>
               </div>
-            </div>
+            </dl>
           </section>
 
           <section className="report-settings-section">
             <h3>文件信息</h3>
-            <div className="report-export-list">
+            <dl className="report-export-list">
               <div>
-                <span>PNG 尺寸</span>
-                <b>{formatImageSize(report)}</b>
+                <dt>PNG 尺寸</dt>
+                <dd>{formatImageSize(report)}</dd>
               </div>
               <div>
-                <span>PNG 文件大小</span>
-                <b>{formatFileSize(report.fileSize?.png)}</b>
+                <dt>PNG 文件大小</dt>
+                <dd>{formatFileSize(report.fileSize?.png)}</dd>
               </div>
               <div>
-                <span>HTML 文件大小</span>
-                <b>{formatFileSize(report.fileSize?.html)}</b>
+                <dt>HTML 文件大小</dt>
+                <dd>{formatFileSize(report.fileSize?.html)}</dd>
               </div>
               <div>
-                <span>HTML 状态</span>
-                <b>{report.htmlStatus === 'ready' ? '已保存' : '缺失'}</b>
+                <dt>HTML 状态</dt>
+                <dd>{report.htmlStatus === 'ready' ? '已保存' : '缺失'}</dd>
               </div>
               <div>
-                <span>PNG 状态</span>
-                <b>{report.pngStatus === 'ready' ? '已保存' : '缺失'}</b>
+                <dt>PNG 状态</dt>
+                <dd>{report.pngStatus === 'ready' ? '已保存' : '缺失'}</dd>
               </div>
-            </div>
+            </dl>
             {(report.pngPath || report.htmlPath) && (
               <Button variant="outline" size="sm" onClick={() => void revealReport()}>
                 打开文件夹
@@ -179,7 +180,9 @@ export function ReportInfoPanel({ report, onReveal }: ReportInfoPanelProps): Rea
               <ol className="report-generation-log">
                 {report.generationLogs.map((item) => (
                   <li key={`${item.startedAt}-${item.label}`}>
-                    <span>✓</span>
+                    <span>
+                      <Check size={14} />
+                    </span>
                     <div>
                       <b>{item.label}</b>
                       <time>

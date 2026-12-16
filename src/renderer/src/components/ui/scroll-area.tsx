@@ -2,42 +2,46 @@ import * as React from 'react'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '../../lib/cn'
 
-const ScrollArea = React.forwardRef<
+export const ScrollAreaRoot = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root>
->(({ className, children, ...props }, ref) => (
-  <ScrollAreaPrimitive.Root
-    ref={ref}
-    className={cn('relative overflow-hidden', className)}
-    {...props}
-  >
-    <ScrollAreaPrimitive.Viewport className="h-full w-full rounded-[inherit]">
-      {children}
-    </ScrollAreaPrimitive.Viewport>
-    <ScrollBar />
-  </ScrollAreaPrimitive.Root>
+>((props, ref) => (
+  <ScrollAreaPrimitive.Root ref={ref} type="scroll" scrollHideDelay={650} {...props} />
 ))
-ScrollArea.displayName = ScrollAreaPrimitive.Root.displayName
+ScrollAreaRoot.displayName = 'ScrollAreaRoot'
 
-const ScrollBar = React.forwardRef<
+export const ScrollAreaViewport = ScrollAreaPrimitive.Viewport
+
+type ViewportProps = React.ComponentPropsWithRef<typeof ScrollAreaViewport>
+
+export const ScrollArea = React.forwardRef<
+  React.ElementRef<typeof ScrollAreaRoot>,
+  React.ComponentPropsWithoutRef<typeof ScrollAreaRoot> & { viewportProps?: ViewportProps }
+>(({ className, children, viewportProps, ...props }, ref) => (
+  <ScrollAreaRoot ref={ref} className={cn('relative overflow-hidden', className)} {...props}>
+    <ScrollAreaViewport
+      {...viewportProps}
+      className={cn('tm-scroll-viewport h-full rounded-[inherit]', viewportProps?.className)}
+    >
+      {children}
+    </ScrollAreaViewport>
+    <ScrollBar />
+  </ScrollAreaRoot>
+))
+ScrollArea.displayName = 'ScrollArea'
+
+export const ScrollBar = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
   React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>
 >(({ className, orientation = 'vertical', ...props }, ref) => (
   <ScrollAreaPrimitive.ScrollAreaScrollbar
     ref={ref}
     orientation={orientation}
-    className={cn(
-      'flex touch-none select-none transition-colors',
-      orientation === 'vertical'
-        ? 'h-full w-2.5 border-l border-l-transparent p-px'
-        : 'h-2.5 flex-col border-t border-t-transparent p-px',
-      className
-    )}
+    forceMount
+    className={cn('tm-scroll-rail flex touch-none select-none', className)}
     {...props}
   >
-    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full bg-border" />
+    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full" />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ))
-ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
-
-export { ScrollArea, ScrollBar }
+ScrollBar.displayName = 'ScrollBar'

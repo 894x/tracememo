@@ -47,7 +47,6 @@ describe('export voice transcripts', () => {
           type: 'user'
         }}
         selfInfo={null}
-        dbReady
         loadPreviewMessages={vi.fn().mockResolvedValue([])}
         onOpenSettings={vi.fn()}
         exportTasks={[]}

@@ -11,10 +11,7 @@ export function Spinner({
     <span
       role="status"
       aria-label={label}
-      className={cn(
-        'inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent',
-        className
-      )}
+      className={cn('tm-spinner inline-block h-4 w-4 animate-spin rounded-full', className)}
     />
   )
 }

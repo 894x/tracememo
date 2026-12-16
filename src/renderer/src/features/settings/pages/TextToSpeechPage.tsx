@@ -1,3 +1,4 @@
+import { Search, Activity, Headset } from '../../../components/ui/icons'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   TextToSpeechModel,
@@ -492,6 +493,7 @@ export function TextToSpeechPage({
             <div className="tts-model-select">
               <span>合成模型</span>
               <Select
+                icon={<Headset size={16} />}
                 value={settings?.model || 's2.1-pro-free'}
                 disabled={!settings}
                 onValueChange={(value) => void changeModel(value as TextToSpeechModel)}
@@ -501,7 +503,9 @@ export function TextToSpeechPage({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="s2.1-pro-free">s2.1-pro-free</SelectItem>
-                  <SelectItem value="s2.1-pro">s2.1-pro</SelectItem>
+                  <SelectItem value="s2.1-pro" icon={<Activity size={16} />}>
+                    s2.1-pro
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -521,7 +525,7 @@ export function TextToSpeechPage({
                 void searchVoices()
               }}
             >
-              <span aria-hidden>⌕</span>
+              <Search size={16} />
               <Input
                 type="search"
                 value={query}

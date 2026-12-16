@@ -26,6 +26,13 @@ import icon from '../../resources/icon.png?asset'
 import trayTemplateIcon from '../../resources/trayTemplate.png?asset'
 import trayTemplateRetinaIcon from '../../resources/trayTemplate@2x.png?asset'
 import { createTrayImage } from './tray-icon'
+import {
+  attachWindowClosePrompt,
+  attachWindowControls,
+  enableOverlayScrollbars,
+  nativeFrame,
+  windowArguments
+} from './window-controls.mjs'
 import { bootstrapWcdbNativeAsync, Wcdb4Client } from './wcdb4-client'
 import { VoiceService } from './voice-service'
 import { StickerService } from './sticker-service'
@@ -683,6 +690,7 @@ import { AskWechatService } from './services/ask-wechat-service'
 import { createLocalQueryToolExecutor } from './services/local-query-tool-executor'
 import { runLegacySafeStorageHelper } from './legacy-safe-storage-helper'
 import { runFirstLaunchMigration } from './app-data-migration'
+import { showMigrationPrompt } from './migration-prompt'
 import { WechatShareConfigStore } from './wechat-share-config-store'
 import { WechatShareCardService } from './wechat-share-card-service'
 import type {
@@ -698,6 +706,7 @@ async function currentPersonalWechatSenderStatus(): Promise<PersonalWechatSender
 // Plain console.error then throws EPIPE on a closed pipe and crashes the IPC
 // handler. Wrap console.* before any other module logs anything.
 installSafeConsole()
+enableOverlayScrollbars(app.commandLine)
 
 /**
  * 进程内微信 iLink 连接器：inbound 回调与 outbound 发送都在主进程内完成，
@@ -1326,18 +1335,20 @@ function createWindow(): void {
     minHeight: 640,
     center: true,
     show: false,
+    frame: nativeFrame,
     autoHideMenuBar: true,
     icon: appIconPath,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
+      additionalArguments: windowArguments,
       sandbox: false
     }
   })
   primaryWindow = mainWindow
+  attachWindowControls(mainWindow)
   mainWindow.once('closed', () => {
     if (primaryWindow === mainWindow) primaryWindow = null
   })
-  let closePromptInFlight = false
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -1350,55 +1361,16 @@ function createWindow(): void {
     if (TRAY_MODE && process.platform === 'darwin') app.dock?.hide()
   }
 
-  mainWindow.on('close', (event) => {
-    if (isQuitting || appShutdownRequested) return
-    // 用户在关闭弹窗里勾过"记住我的选择"就照做，不再每次都弹。
-    const remembered = loadSettings().closeAction
-    if (remembered === 'quit') {
+  attachWindowClosePrompt(mainWindow, {
+    isQuitting: () => isQuitting || appShutdownRequested,
+    getAction: () => loadSettings().closeAction,
+    remember: (closeAction: 'tray' | 'quit') =>
+      saveSettingsStrict({ ...loadSettings(), closeAction }).ok,
+    minimizeToTray,
+    quit: () => {
       isQuitting = true
       app.quit()
-      return
     }
-    if (remembered === 'tray') {
-      event.preventDefault()
-      minimizeToTray()
-      return
-    }
-    event.preventDefault()
-    if (closePromptInFlight) return
-    closePromptInFlight = true
-    void dialog
-      .showMessageBox(mainWindow, {
-        type: 'question',
-        title: '关闭 TraceMemo',
-        message: '请选择关闭方式',
-        detail: '你可以将窗口隐藏到系统托盘，或退出整个应用进程。',
-        buttons: ['最小化到系统托盘', '关闭进程', '取消'],
-        defaultId: 0,
-        cancelId: 2,
-        // 勾了就记住这次的选择，之后不再弹窗；设置页里随时可以改回来。
-        checkboxLabel: '记住我的选择，下次不再询问',
-        checkboxChecked: false,
-        noLink: true
-      })
-      .then(({ response, checkboxChecked }) => {
-        if (response === 0) {
-          if (checkboxChecked) updateSettings({ closeAction: 'tray' })
-          minimizeToTray()
-          return
-        }
-        if (response === 1) {
-          if (checkboxChecked) updateSettings({ closeAction: 'quit' })
-          isQuitting = true
-          app.quit()
-        }
-      })
-      .catch((error) => {
-        console.warn('[Window] close prompt failed:', error)
-      })
-      .finally(() => {
-        closePromptInFlight = false
-      })
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
@@ -1435,6 +1407,8 @@ let indexLeaseTimer: NodeJS.Timeout | null = null
 let indexLeaseBlockedReason: string | null = null
 /** 迁移窗口存在期间，关掉所有窗口不能触发 app.quit（否则取消迁移=退出应用）。 */
 let indexStorageMigrationRunning = false
+// 启动时的迁移提示可能是唯一窗口。关闭它只表示推迟迁移，主窗口还要继续创建。
+let awaitingPrimaryWindow = true
 
 /**
  * 仅 Windows 开放：macOS 不读配置、不跑迁移、IPC 全部拒绝。
@@ -1693,13 +1667,11 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
       message: 'TraceMemo 数据迁移初始化失败',
       details: { error: error instanceof Error ? error.message : String(error) }
     })
-    await dialog.showMessageBox({
+    await showMigrationPrompt({
       type: 'warning',
-      title: 'TraceMemo 数据迁移',
       message: '旧数据迁移未能启动',
       detail:
-        '旧目录没有被修改或删除。请保留 WechatExplorer 数据并重新启动 TraceMemo；旧 API Token 不会被静默替换。',
-      buttons: ['好']
+        '旧目录没有被修改或删除。请保留 WechatExplorer 数据并重新启动 TraceMemo；旧 API Token 不会被静默替换。'
     })
   }
 
@@ -2031,6 +2003,7 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
       BrowserWindow.getAllWindows().some((window) => window.webContents.id === senderId)
   })
   createWindow()
+  awaitingPrimaryWindow = false
   app.on('activate', () => showMainWindow(false))
   void initExtensionSystem({
     appVersion: app.getVersion(),
@@ -4135,47 +4108,37 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
   )
 
   ipcMain.handle(
-    'voice:showSourceContextMenu',
-    (
+    'voice:revealSource',
+    async (
       event,
       reference: { sessionId: string; localId: number; createTime: number; svrId?: string | number }
     ) => {
-      const window = BrowserWindow.fromWebContents(event.sender)
-      if (!window || !voiceService) return { success: false, error: '语音服务未初始化' }
-
-      const revealSource = async (): Promise<void> => {
-        try {
-          const result = await voiceService!.resolveSource(
-            reference.sessionId,
-            reference.localId,
-            reference.createTime,
-            reference.svrId
-          )
-          if (!result.success) throw new Error(result.error)
-
-          const directory = join(app.getPath('userData'), 'voice-sources')
-          await fsPromises.mkdir(directory, { recursive: true })
-          const fileName = `voice_${reference.localId}_${reference.createTime}_${result.source.sourceHash.slice(0, 12)}.silk`
-          const filePath = join(directory, fileName)
-          await fsPromises.writeFile(filePath, result.source.data)
-          shell.showItemInFolder(filePath)
-        } catch (error) {
-          await dialog.showMessageBox(window, {
-            type: 'error',
-            title: '查找语音源文件失败',
-            message: '无法提取这条语音的源文件',
-            detail: error instanceof Error ? error.message : String(error)
-          })
-        }
+      if (event.sender !== primaryWindow?.webContents || event.senderFrame !== event.sender.mainFrame) {
+        return { success: false, error: '请从主窗口打开语音源文件' }
       }
+      if (!voiceService) return { success: false, error: '语音服务未初始化' }
+      if (!Number.isSafeInteger(reference?.localId) || !Number.isSafeInteger(reference.createTime)) {
+        return { success: false, error: '语音消息信息不完整' }
+      }
+      try {
+        const result = await voiceService.resolveSource(
+          reference.sessionId,
+          reference.localId,
+          reference.createTime,
+          reference.svrId
+        )
+        if (!result.success) return { success: false, error: '无法提取这条语音的源文件' }
 
-      Menu.buildFromTemplate([
-        {
-          label: '查找语音源文件',
-          click: () => void revealSource()
-        }
-      ]).popup({ window })
-      return { success: true }
+        const directory = join(app.getPath('userData'), 'voice-sources')
+        await fsPromises.mkdir(directory, { recursive: true })
+        const fileName = `voice_${reference.localId}_${reference.createTime}_${result.source.sourceHash.slice(0, 12)}.silk`
+        const filePath = join(directory, fileName)
+        await fsPromises.writeFile(filePath, result.source.data)
+        shell.showItemInFolder(filePath)
+        return { success: true }
+      } catch {
+        return { success: false, error: '无法打开语音源文件，请检查本地存储后重试' }
+      }
     }
   )
 
@@ -4954,7 +4917,7 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
 app.on('window-all-closed', () => {
   if (TRAY_MODE) return
   // 迁移进度窗是启动阶段唯一存在的窗口：关掉它 = 取消迁移，不能顺带退出应用。
-  if (indexStorageMigrationRunning) return
+  if (awaitingPrimaryWindow || indexStorageMigrationRunning) return
   if (process.platform !== 'darwin') {
     app.quit()
   }

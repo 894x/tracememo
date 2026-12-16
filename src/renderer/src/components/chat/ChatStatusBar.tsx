@@ -49,7 +49,6 @@ export function ChatStatusBar({
           <RefreshIcon className={isReloadingAvatars ? 'is-spinning' : ''} />
           <span>{isReloadingAvatars ? '加载中' : '重新加载头像'}</span>
         </Button>
-        <span className="chat-status-separator" aria-hidden />
         <Button variant="ghost" size="sm" onClick={onJumpToLatest} disabled={jumpDisabled}>
           {jumpDisabled ? '已是最新消息' : '跳转到最新消息'}
         </Button>

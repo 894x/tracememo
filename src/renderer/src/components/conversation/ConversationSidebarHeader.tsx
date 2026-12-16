@@ -1,3 +1,4 @@
+import { RefreshCw } from '../ui/icons'
 import React from 'react'
 import { IconButton } from '../ui'
 import { ConversationSearch } from './ConversationSearch'
@@ -31,9 +32,7 @@ export function ConversationSidebarHeader({
             disabled={refreshing}
             onClick={onRefresh}
           >
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M16.1 6.2A7 7 0 1 0 17 12h-2a5 5 0 1 1-.7-3.4L12 11h6V5l-1.9 1.2Z" />
-            </svg>
+            <RefreshCw size={16} />
           </IconButton>
         </div>
       </div>

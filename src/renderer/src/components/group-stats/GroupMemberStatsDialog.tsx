@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { DateField } from '../ui/date-field'
 import type { Contact } from '../../../../shared/types'
 import {
   GROUP_STATS_RANGE_OPTIONS,
@@ -174,19 +175,9 @@ export function GroupMemberStatsDialog({
             ))}
             {rangeKey === 'custom' ? (
               <div className="group-stats-custom-range">
-                <input
-                  type="date"
-                  aria-label="开始日期"
-                  value={customStart}
-                  onChange={(event) => setCustomStart(event.target.value)}
-                />
+                <DateField label="开始日期" value={customStart} onChange={setCustomStart} />
                 <span>至</span>
-                <input
-                  type="date"
-                  aria-label="结束日期"
-                  value={customEnd}
-                  onChange={(event) => setCustomEnd(event.target.value)}
-                />
+                <DateField label="结束日期" value={customEnd} onChange={setCustomEnd} />
               </div>
             ) : null}
           </div>

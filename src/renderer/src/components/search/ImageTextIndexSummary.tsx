@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { CalendarRange, Ellipsis, RefreshCw, ImageUp } from '../ui/icons'
+import React, { useEffect, useState } from 'react'
 import {
   Button,
   DropdownMenu,
@@ -20,7 +21,7 @@ import {
   imageTextStateLabel,
   imageTextStateTone
 } from '../../../../shared/image-text-index'
-import { useImageTextIndexStatus } from './hooks/useImageTextIndexStatus'
+import { useImageIndexRange, useImageTextIndexStatus } from './hooks/useImageTextIndexStatus'
 import {
   IndexStatusBadge,
   type IndexStatusTone
@@ -70,11 +71,7 @@ export function ImageTextIndexSummary({
    * 保留这个选择器是因为它来自真实业务能力，不是装饰：全量回填几万张图没法用来排查问题，
    * 先跑「最近 1 天」才能证明链路真的通了。
    */
-  const [rangeDays, setRangeDays] = useState('0')
-  const sinceMs = useMemo(() => {
-    const days = Number(rangeDays)
-    return Number.isFinite(days) && days > 0 ? Date.now() - days * 24 * 60 * 60 * 1000 : undefined
-  }, [rangeDays])
+  const { rangeDays, setRangeDays, sinceMs } = useImageIndexRange()
 
   useEffect(() => {
     if (!dbReady) return
@@ -115,9 +112,7 @@ export function ImageTextIndexSummary({
   return (
     <section className="local-index-card" aria-label="图片文字索引状态">
       {/* 覆盖范围必须写清楚：它目前不跟随「索引范围」，不能让人以为两套索引都已过滤。 */}
-      <p className="local-index-note">
-        图片文字索引当前覆盖全部会话，不受上方「索引范围」影响。
-      </p>
+      <p className="local-index-note">图片文字索引当前覆盖全部会话，不受上方「索引范围」影响。</p>
       <header className="local-index-card-head">
         <div className="local-index-card-title">
           <h3>图片文字索引</h3>
@@ -145,8 +140,12 @@ export function ImageTextIndexSummary({
           </div>
           <div className="local-index-inline">
             <span className="local-index-stat-label">处理范围</span>
-            <Select value={rangeDays} onValueChange={setRangeDays}>
-              <SelectTrigger className="h-7 w-[110px] text-xs">
+            <Select
+              icon={<CalendarRange size={16} />}
+              value={rangeDays}
+              onValueChange={setRangeDays}
+            >
+              <SelectTrigger aria-label="图片文字处理范围" className="w-[132px] text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -278,12 +277,13 @@ export function ImageTextIndexSummary({
                       aria-label="更多操作"
                       disabled={pending !== null}
                     >
-                      ···
+                      <Ellipsis size={16} />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     {established ? (
                       <DropdownMenuItem disabled={pending !== null} onSelect={() => void repair()}>
+                        <RefreshCw size={16} />
                         图片内容搜不到？修复搜索索引
                       </DropdownMenuItem>
                     ) : null}
@@ -292,6 +292,7 @@ export function ImageTextIndexSummary({
                         disabled={pending !== null}
                         onSelect={() => void resetFailures()}
                       >
+                        <ImageUp size={16} />
                         {`重试识别失败的图片（${failureCount.toLocaleString()} 张）`}
                       </DropdownMenuItem>
                     ) : null}

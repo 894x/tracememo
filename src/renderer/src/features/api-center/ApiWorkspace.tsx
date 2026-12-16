@@ -1,3 +1,5 @@
+import { InspectorSheet } from '../../components/layout/InspectorSheet'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { Contact } from '../../../../shared/types'
 import { type ReactElement } from 'react'
 import { ApiRequestTester } from './components/ApiRequestTester'
@@ -14,17 +16,42 @@ interface Props {
 }
 
 export function ApiWorkspace({ selectedContact, dbReady, onOpenSettings }: Props): ReactElement {
+  const compactInspector = useMediaQuery('(max-width: 1180px)')
   const controller = useApiCenterController(selectedContact)
   const { state } = controller
   const clear = (): void => {
     controller.updateParams({})
     controller.updateBody('')
   }
+  const runtime = (
+    <ApiRuntimePanel
+      service={state.service}
+      tokenStatus={state.tokenStatus}
+      revealedToken={state.revealedToken}
+      dbReady={dbReady}
+      response={state.response}
+      history={state.history}
+      onControl={controller.controlService}
+      onOpenSettings={onOpenSettings}
+      onCopy={controller.copyText}
+      onRevealToken={controller.revealToken}
+      onHideToken={controller.hideToken}
+      onCopyToken={controller.copyToken}
+      onRotateToken={controller.rotateToken}
+    />
+  )
   return (
     <div className="api-center-layout">
       <main className="api-main">
         <div className="api-main-scroll">
           <ReaderSkillOverview
+            runtimeTrigger={
+              compactInspector && (
+                <InspectorSheet label="运行状态" onDismiss={controller.hideToken}>
+                  {runtime}
+                </InspectorSheet>
+              )
+            }
             skill={state.skill}
             service={state.service}
             dbReady={dbReady}
@@ -65,21 +92,7 @@ export function ApiWorkspace({ selectedContact, dbReady, onOpenSettings }: Props
           />
         )}
       </main>
-      <ApiRuntimePanel
-        service={state.service}
-        tokenStatus={state.tokenStatus}
-        revealedToken={state.revealedToken}
-        dbReady={dbReady}
-        response={state.response}
-        history={state.history}
-        onControl={controller.controlService}
-        onOpenSettings={onOpenSettings}
-        onCopy={controller.copyText}
-        onRevealToken={controller.revealToken}
-        onHideToken={controller.hideToken}
-        onCopyToken={controller.copyToken}
-        onRotateToken={controller.rotateToken}
-      />
+      {!compactInspector && runtime}
       {state.toast && <div className="app-toast">{state.toast}</div>}
     </div>
   )

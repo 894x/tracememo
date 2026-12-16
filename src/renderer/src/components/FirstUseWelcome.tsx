@@ -1,3 +1,4 @@
+import { Sparkles } from './ui/icons'
 import React, { useRef } from 'react'
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from './ui'
 
@@ -38,7 +39,7 @@ export function FirstUseWelcome({
           className="mb-4 grid h-10 w-10 place-items-center rounded-md bg-primary text-xl text-primary-foreground shadow-surface"
           aria-hidden="true"
         >
-          ✦
+          <Sparkles size={18} />
         </div>
         <p className="text-xs font-semibold uppercase text-primary">微信已连接</p>
         <DialogTitle className="mt-1 text-2xl">开始探索你的微信</DialogTitle>
@@ -54,7 +55,7 @@ export function FirstUseWelcome({
             className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-surface text-lg text-primary"
             aria-hidden="true"
           >
-            ✦
+            <Sparkles size={18} />
           </span>
           <span className="min-w-0 flex-1">
             <strong className="block text-sm">试试 AI 群聊日报</strong>
@@ -76,7 +77,7 @@ export function FirstUseWelcome({
           </Button>
         </div>
 
-        <div className="mt-5 flex flex-col items-start gap-2 border-t border-border pt-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col items-start gap-2 pt-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>还没有配置 AI？</span>
           <Button className="h-auto p-0 text-xs" variant="link" onClick={onOpenAISettings}>
             配置 AI 模型

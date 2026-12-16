@@ -143,66 +143,74 @@ test('phase 3 captures light extension templates and keyboard navigation', async
   expect(pageErrors).toEqual([])
 })
 
-test('compact navigation keeps icons centered with 1, 9 and 99+ unread counts', async () => {
+test('desktop header preserves unread counts, overflow items and compact navigation', async () => {
   const fixture = await launchDemo()
+  const { page } = fixture
   try {
-    await fixture.page.getByRole('button', { name: '问问微信' }).click()
-    await expect(fixture.page.getByRole('heading', { name: '问问微信' })).toBeVisible()
-    await expect(fixture.page.locator('[data-pinned-extension-id]')).toHaveCount(4)
-    await capture(fixture.page, 'navigation-unread-expanded-light-1400x800')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const header = page.locator('.app-desktop-header')
+    const nav = header.getByRole('navigation', { name: '一级导航' })
+    const pages = nav.locator('.primary-nav-pages')
+    const current = nav.getByRole('button', { name: '问问微信' })
+    await current.click()
+    await expect(page.getByRole('heading', { name: '问问微信' })).toBeVisible()
+    await expect(header).toHaveCSS('height', '48px')
+    await expect(header).toHaveCSS('-webkit-app-region', 'drag')
+    await expect(pages).toHaveCSS('-webkit-app-region', 'no-drag')
+    await expect(current.locator('.primary-nav-label')).toBeVisible()
+    await expect(current.locator('svg')).toBeHidden()
+    await expect(nav.locator('[data-pinned-extension-id]')).toHaveCount(4)
+    await expect(nav.locator('[data-badge-kind="pinned-unread"]')).toHaveText([
+      '1',
+      '9',
+      '99',
+      '99+'
+    ])
+    await capture(page, 'navigation-unread-expanded-light-1440x900')
 
-    await fixture.page.getByRole('button', { name: '收起一级导航' }).click()
-    await expect(fixture.page.locator('.app-shell')).toHaveClass(/is-navigation-compact/)
-    await expect(
-      fixture.page.locator('[data-badge-kind="pinned-unread"]').filter({ hasText: /^1$/ })
-    ).toBeVisible()
-    await expect(
-      fixture.page.locator('[data-badge-kind="pinned-unread"]').filter({ hasText: /^9$/ })
-    ).toBeVisible()
-    await expect(fixture.page.locator('.primary-nav-badge[data-overflow="true"]')).toHaveCount(1)
-    await expect(fixture.page.locator('.primary-nav-badge[data-wide="true"]')).toHaveCount(2)
-    await expect
-      .poll(() =>
-        fixture.page.locator('.app-primary-rail').evaluate((rail) => getComputedStyle(rail).width)
-      )
-      .toBe('64px')
+    for (const [width, height] of [
+      [1440, 900],
+      [1024, 768],
+      [960, 640]
+    ]) {
+      await page.setViewportSize({ width, height })
+      await expect(header).toHaveCSS('width', width + 'px')
+      await expect(nav.locator('[data-pinned-extension-id]')).toHaveCount(width === 1440 ? 4 : 1)
+      expect(await header.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+      expect(await pages.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+      const dragWidth = await nav
+        .locator('.app-header-spacer')
+        .evaluate((n) => n.getBoundingClientRect().width)
+      expect(dragWidth).toBeGreaterThanOrEqual(32)
+      const content = await page.locator('.app-shell-main').boundingBox()
+      expect(content).toMatchObject({ x: 0, y: 48, width, height: height - 48 })
+    }
+    const more = nav.getByRole('button', { name: /^更多固定扩展/ })
+    await more.click()
+    const menu = page.getByRole('menu')
+    await expect(menu.getByRole('menuitem')).toHaveCount(3)
+    await expect(menu.locator('[data-badge-kind="pinned-unread"]')).toHaveText(['9', '99', '99+'])
+    await capture(page, 'navigation-pinned-menu-light-960x640')
+    await page.keyboard.press('Escape')
+    await expect(more).toBeFocused()
 
-    const iconCenters = await fixture.page.locator('.primary-nav-item').evaluateAll((items) =>
+    await nav.getByRole('button', { name: '设置', exact: true }).click()
+    await page.getByRole('button', { name: '外观与行为' }).click()
+    await page.getByRole('switch', { name: '紧凑布局' }).click()
+    await expect(current.locator('.primary-nav-label')).toBeHidden()
+    await expect(current.locator('svg')).toBeVisible()
+    await current.click()
+    await expect(current).toHaveAttribute('aria-current', 'page')
+    const iconCenters = await pages.locator('button').evaluateAll((items) =>
       items.map((item) => {
         const button = item.getBoundingClientRect()
-        const icon = item.querySelector('.primary-nav-mark')?.getBoundingClientRect()
-        return icon ? Math.abs(icon.left + icon.width / 2 - (button.left + button.width / 2)) : -1
+        const icon = item.querySelector('svg')!.getBoundingClientRect()
+        return Math.abs(icon.left + icon.width / 2 - (button.left + button.width / 2))
       })
     )
-    expect(iconCenters.every((offset) => offset >= 0 && offset < 0.6)).toBe(true)
-    await capture(fixture.page, 'navigation-unread-compact-light-1400x800')
-
-    await fixture.page.setViewportSize({ width: 1000, height: 720 })
-    await expect(fixture.page.locator('.app-shell')).toHaveClass(/is-navigation-compact/)
-    await capture(fixture.page, 'navigation-unread-compact-light-1000x720')
-    const navMetrics = await fixture.page.locator('.primary-navigation').evaluate((nav) => ({
-      scrollHeight: nav.scrollHeight,
-      clientHeight: nav.clientHeight,
-      scrollbarWidth: getComputedStyle(nav).scrollbarWidth
-    }))
-    expect(navMetrics.scrollHeight).toBeGreaterThan(navMetrics.clientHeight)
-    expect(navMetrics.scrollbarWidth).toBe('none')
-    await fixture.page.locator('.primary-navigation').evaluate((nav) => {
-      nav.scrollTop = nav.scrollHeight
-    })
-    await expect(
-      fixture.page.locator('[data-pinned-extension-id="com.example.demo-100"]')
-    ).toBeVisible()
+    expect(iconCenters.every((offset) => offset < 0.6)).toBe(true)
+    await capture(page, 'navigation-unread-compact-light-960x640')
   } finally {
     await fixture.close()
-  }
-
-  const dark = await launchDemo('dark')
-  try {
-    await dark.page.getByRole('button', { name: '问问微信' }).click()
-    await dark.page.getByRole('button', { name: '收起一级导航' }).click()
-    await capture(dark.page, 'navigation-unread-compact-dark-1400x800')
-  } finally {
-    await dark.close()
   }
 })

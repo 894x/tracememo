@@ -1,3 +1,4 @@
+import { X } from '../../components/ui/icons'
 import * as React from 'react'
 import {
   EXTENSION_PERMISSION_INFO,
@@ -704,7 +705,7 @@ export function ExtensionWorkspace({
                 title="关闭提示（仅预览界面，无法启用）"
                 onClick={() => setSendMaskDismissed(true)}
               >
-                ×
+                <X size={16} />
               </button>
               <div className="extension-send-unavailable-icon" aria-hidden>
                 !
@@ -895,7 +896,7 @@ export function ExtensionWorkspace({
                 title="关闭提示（可打开界面预览，无法启用）"
                 onClick={() => setSendMaskDismissed(true)}
               >
-                ×
+                <X size={16} />
               </button>
               <div className="extension-send-unavailable-icon" aria-hidden>
                 !

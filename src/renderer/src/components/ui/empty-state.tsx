@@ -16,11 +16,11 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex min-h-40 flex-col items-center justify-center gap-3 rounded-md border border-border-subtle bg-surface-muted/35 px-6 py-8 text-center',
+        'flex min-h-40 flex-col items-center justify-center gap-3 px-6 py-8 text-center',
         className
       )}
     >
-      <div className="text-muted-foreground">{icon}</div>
+      {icon && <div className="text-muted-foreground">{icon}</div>}
       <div className="grid gap-1">
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
         {description ? (

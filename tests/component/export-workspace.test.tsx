@@ -49,7 +49,6 @@ describe('ExportWorkspace multi-chat selection', () => {
         contacts={contacts}
         initialContact={contacts[0]}
         selfInfo={{ wxid: 'self', nickname: '本人', accountRoot: '/fixture' }}
-        dbReady
         loadPreviewMessages={loadPreviewMessages}
         onOpenSettings={vi.fn()}
         exportTasks={exportTasks}

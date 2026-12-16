@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { renderWithFeedback as render } from './support/renderWithFeedback'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const requestImage = vi.fn()
 const setCachedLoadedImage = vi.fn()
 vi.mock('../../src/renderer/src/components/image-loader', () => ({
+  subscribeOriginalImageDownloaded: vi.fn(() => () => undefined),
   getCachedLoadedImage: vi.fn(() => undefined),
   requestImage: (...args: unknown[]) => requestImage(...args),
   setCachedLoadedImage: (...args: unknown[]) => setCachedLoadedImage(...args)
@@ -41,7 +43,7 @@ describe('ImageBubble', () => {
     const image = await screen.findByAltText('图片')
     expect(image).toHaveAttribute('src', thumbnail)
     await userEvent.click(image)
-    await waitFor(() => expect(onImageClick).toHaveBeenCalledWith(original))
+    await waitFor(() => expect(onImageClick).toHaveBeenCalledWith(original, { isOriginal: true }))
     expect(requestImage.mock.calls[1][3]).toMatchObject({ force: true })
 
     onImageClick.mockClear()
@@ -49,7 +51,7 @@ describe('ImageBubble', () => {
     const trigger = screen.getByRole('button', { name: '查看图片' })
     trigger.focus()
     await userEvent.keyboard('{Enter}')
-    await waitFor(() => expect(onImageClick).toHaveBeenCalledWith(original))
+    await waitFor(() => expect(onImageClick).toHaveBeenCalledWith(original, { isOriginal: true }))
   })
 
   it('shows an explicit error and allows retry', async () => {
@@ -62,13 +64,30 @@ describe('ImageBubble', () => {
     expect(await screen.findByAltText('图片')).toBeVisible()
   })
 
+  it('restores keyboard focus on Escape and reports a failed clipboard write in a toast', async () => {
+    requestImage.mockResolvedValueOnce({ data: thumbnail, isThumbnail: true })
+    vi.mocked(window.api.copyImage).mockResolvedValue({ success: false })
+    render(<ImageBubble imageMd5="fixture-image" />)
+    const trigger = await screen.findByRole('button', { name: '查看图片' })
+    trigger.focus()
+    fireEvent.contextMenu(trigger)
+    expect(screen.getByRole('menuitem', { name: '下载原图' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(screen.getByRole('menuitem', { name: '复制 XML' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(trigger).toHaveFocus())
+    expect(window.api.copyImage).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByTitle('复制图片'))
+    expect(await screen.findByText('图片复制失败')).toBeVisible()
+    expect(screen.queryByText('图片已复制')).not.toBeInTheDocument()
+  })
+
   it('opens a context menu on right click and copies the raw message xml when selected', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
       configurable: true
     })
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined)
     const getImageMessageXml = vi
       .fn()
       .mockResolvedValue({ success: true, xml: '<msg><img aeskey="fixture" /></msg>' })
@@ -104,8 +123,8 @@ describe('ImageBubble', () => {
       serverId: undefined,
       createTime: 1700000000
     })
-    expect(alertSpy).toHaveBeenCalledWith('图片消息 XML 已复制')
-    alertSpy.mockRestore()
+    expect(await screen.findByText('图片消息 XML 已复制')).toBeVisible()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   it('downloads the original image from the right-click context menu and updates the bubble', async () => {
@@ -163,7 +182,6 @@ describe('ImageBubble', () => {
       value: { writeText },
       configurable: true
     })
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined)
     window.api = {
       copyImage: vi.fn(),
       getImageMessageXml: vi.fn().mockResolvedValue({ success: false, error: '数据库尚未连接' })
@@ -175,9 +193,8 @@ describe('ImageBubble', () => {
     fireEvent.contextMenu(await screen.findByAltText('图片'))
     await userEvent.click(screen.getByRole('menuitem', { name: '复制 XML' }))
 
-    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('XML 获取失败：数据库尚未连接'))
+    expect(await screen.findByText('XML 获取失败：数据库尚未连接')).toBeVisible()
     expect(writeText).not.toHaveBeenCalled()
-    alertSpy.mockRestore()
   })
 
   it('places a quoted image on the line below the quoted sender', async () => {

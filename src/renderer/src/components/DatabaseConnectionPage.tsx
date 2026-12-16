@@ -1,3 +1,4 @@
+import { CloudOff, Database, Eye, EyeOff, Info, LockKeyhole, ShieldCheck } from './ui/icons'
 import React from 'react'
 import type { DatabaseKeyEnvironment, WechatAccountCandidate } from '../../../shared/database-key'
 import { WINDOWS_VC_RUNTIME_DOWNLOAD_URL } from '../../../shared/windows-runtime'
@@ -48,40 +49,18 @@ function LineIcon({
 }: {
   name: 'shield' | 'lock' | 'cloud' | 'info' | 'database'
 }): React.ReactElement {
-  const paths = {
-    shield: <path d="M12 3 5 6v5c0 4.5 2.8 7.7 7 10 4.2-2.3 7-5.5 7-10V6l-7-3Z" />,
-    lock: <path d="M7 10V8a5 5 0 0 1 10 0v2m-11 0h12v10H6V10Z" />,
-    cloud: (
-      <path d="m4 4 16 16M7.5 16H6a4 4 0 0 1-.5-8A6.5 6.5 0 0 1 17 6.8M18.5 10A4 4 0 0 1 18 18h-7" />
-    ),
-    info: <path d="M12 8h.01M11 12h1v4h1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z" />,
-    database: (
-      <path d="M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3Zm0 0v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6m-14 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
-    )
-  }
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {paths[name]}
-      </g>
-    </svg>
-  )
+  const Icon = {
+    shield: ShieldCheck,
+    lock: LockKeyhole,
+    database: Database,
+    cloud: CloudOff,
+    info: Info
+  }[name]
+  return <Icon />
 }
 
 function EyeIcon({ visible }: { visible: boolean }): React.ReactElement {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-      <circle cx="12" cy="12" r="3" />
-      {!visible && <path d="M4 4l16 16" />}
-    </svg>
-  )
+  return visible ? <Eye size={16} /> : <EyeOff size={16} />
 }
 
 function StoragePathHelp(): React.ReactElement {
@@ -139,7 +118,8 @@ export function DatabaseConnectionPage({
   // 流程由主进程的 macKeyFlow 决定；只有旧版主进程不回传该字段时才回落到运行架构。
   const macKeyFlow = environment?.macKeyFlow
   const isArchMismatch = isMac && macKeyFlow === 'arch-mismatch'
-  const isIntelMac = isMac && (macKeyFlow ? macKeyFlow === 'intel' : environment?.architecture === 'x64')
+  const isIntelMac =
+    isMac && (macKeyFlow ? macKeyFlow === 'intel' : environment?.architecture === 'x64')
   const isAppleSiliconMac = isMac && !isIntelMac && !isArchMismatch
   const defaultPath = isMac
     ? '~/Library/Containers/com.tencent.xinWeChat/Data/Library/Application Support/com.tencent.xinWeChat/'
@@ -173,7 +153,6 @@ export function DatabaseConnectionPage({
             </div>
           </div>
         </div>
-        <div className="database-login-brand-footer">LOCAL-FIRST · PRIVATE · SECURE</div>
       </section>
 
       <section className="database-login-workspace" aria-label="数据库连接">
@@ -287,7 +266,9 @@ export function DatabaseConnectionPage({
                     <>
                       {isArchMismatch && (
                         <div className="database-login-arch-mismatch" role="alert">
-                          <strong>当前电脑使用 Apple 芯片，但你正在运行 Intel 版 TraceMemo。</strong>
+                          <strong>
+                            当前电脑使用 Apple 芯片，但你正在运行 Intel 版 TraceMemo。
+                          </strong>
                           <p>这个版本无法使用当前的 Apple Silicon 自动获取密钥流程。</p>
                           <p>请下载并安装 arm64 版本，然后重新启动 TraceMemo。</p>
                           <p>已保存的微信数据库密钥无需重新获取。</p>

@@ -2,6 +2,13 @@
 const { app, BrowserWindow, ipcMain } = require('electron')
 const fs = require('fs')
 const path = require('path')
+const {
+  attachWindowClosePrompt,
+  attachWindowControls,
+  enableOverlayScrollbars,
+  nativeFrame,
+  windowArguments
+} = require('../../../src/main/window-controls.mjs')
 
 const root = path.resolve(__dirname, '../../..')
 const fixture = structuredClone(require(path.join(root, 'tests/fixtures/chat-data.json')))
@@ -10,6 +17,7 @@ if (!userData) throw new Error('WXE_E2E_USER_DATA is required')
 const backgroundE2E = process.env.WXE_E2E_HEADLESS === '1'
 app.setPath('userData', userData)
 app.setPath('logs', path.join(userData, 'logs'))
+enableOverlayScrollbars(app.commandLine)
 app.commandLine.appendSwitch('disable-gpu')
 // 无 GPU 的沙箱/CI：只有命令行开关不够，必须让 Electron 直接放弃硬件加速，
 // 否则 GPU 进程反复崩溃后会 FATAL 退出整个应用。
@@ -261,6 +269,7 @@ let settings = {
   autoLoginPreferenceSet: true,
   appearanceTheme: process.env.WXE_E2E_APPEARANCE_THEME === 'dark' ? 'dark' : 'light',
   compactMode: false,
+  closeAction: 'ask',
   showStartupProgress: false,
   imageXorKey: '0x40',
   imageAesKey: '0123456789abcdef'
@@ -716,6 +725,12 @@ const sendableContactOptions = () =>
       id: contact.m_nsUsrName,
       name: contact.m_nsNickName || contact.m_nsUsrName
     }))
+
+handle('automation:getMsgInsertSwitches', () => ({
+  success: false,
+  switches: {},
+  detail: '测试环境不支持微信消息插入'
+}))
 
 handle('automation:getStatus', () => ({
   listening: connected,
@@ -1453,6 +1468,13 @@ handle('ai:chat', (messages) => {
   }
   return { success: true, data: '固定假回答：测试数据中的核心流程正常。' }
 })
+let indexScope = { mode: 'all', conversationIds: [] }
+handle('knowledge:getIndexScope', () => indexScope)
+handle('knowledge:setIndexScope', (scope) => {
+  indexScope = scope
+  return indexScope
+})
+
 handle('knowledge:getStatus', () => ({
   accountId: fixture.self.wxid,
   state: 'ready',
@@ -2019,7 +2041,12 @@ for (const channel of [
     handle(channel, () => ({ success: true, candidates: [], insights: [] }))
 }
 
-app.whenReady().then(() => {
+let quitting = false
+app.on('before-quit', () => {
+  quitting = true
+})
+
+app.whenReady().then(async () => {
   const window = new BrowserWindow({
     /*
      * E2E 窗口**刻意固定** 1400×800，不再跟随 `createWindow()`
@@ -2028,14 +2055,27 @@ app.whenReady().then(() => {
      */
     width: 1400,
     height: 800,
+    frame: nativeFrame,
     show: false,
     backgroundColor: '#ffffff',
     webPreferences: {
       preload: path.join(root, 'out/preload/index.js'),
+      additionalArguments: windowArguments,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false
     }
+  })
+  attachWindowControls(window)
+  attachWindowClosePrompt(window, {
+    isQuitting: () => quitting,
+    getAction: () => settings.closeAction,
+    remember: (closeAction) => {
+      settings = { ...settings, closeAction }
+      return true
+    },
+    minimizeToTray: () => window.hide(),
+    quit: () => app.quit()
   })
   if (!backgroundE2E) window.once('ready-to-show', () => window.show())
   window.loadFile(path.join(root, 'out/renderer/index.html'))

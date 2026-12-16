@@ -1,3 +1,5 @@
+import { InspectorSheet } from '../layout/InspectorSheet'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import React, { useMemo, useState } from 'react'
 import type { Message } from '../../../../shared/types'
 import type {
@@ -37,7 +39,6 @@ export function ExportWorkspace({
   contacts,
   initialContact,
   selfInfo,
-  dbReady,
   loadPreviewMessages,
   onOpenSettings,
   onOpenSendSettings,
@@ -313,9 +314,9 @@ export function ExportWorkspace({
           capability?.senderStatus?.platform === 'win32') &&
           Boolean(
             capability.ready ||
-              capability.senderStatus.runtimeReady ||
-              capability.senderStatus.attachReady ||
-              capability.senderStatus.canSend
+            capability.senderStatus.runtimeReady ||
+            capability.senderStatus.attachReady ||
+            capability.senderStatus.canSend
           ))
       setHasMacHookMediaDownload(Boolean(isMacHookCapable))
     })
@@ -515,6 +516,27 @@ export function ExportWorkspace({
     })
   }
 
+  const compactInspector = useMediaQuery('(max-width: 1180px)')
+  const previewPanel = (
+    <ExportPreviewPanel
+      status={status}
+      previewItems={previewItems}
+      previewMediaCount={previewMediaCount}
+      previewBytes={previewBytes}
+      selfInfo={selfInfo}
+      progress={progress}
+      includeVoiceTranscripts={activeJobOptions.includeVoiceTranscripts}
+      zip={activeJobOptions.zip}
+      selectedCount={exportContacts.length}
+      allExport={exportAll}
+      jobId={jobId}
+      onCancel={(exportJobId) => {
+        void window.api.cancelExport(exportJobId)
+        setStatus('idle')
+      }}
+      onReveal={(path) => void window.api.revealExport(path)}
+    />
+  )
   return (
     <div className="export-workspace">
       <ExportContactPanel
@@ -527,8 +549,6 @@ export function ExportWorkspace({
         allContactTypes={allContactTypes}
         exportRunning={status === 'running'}
         selectionLimit={selectionLimit}
-        selfInfo={selfInfo}
-        dbReady={dbReady}
         contactFilter={contactFilter}
         contactType={contactType}
         onContactFilterChange={setContactFilter}
@@ -537,10 +557,12 @@ export function ExportWorkspace({
         onCompleteSelection={() => setSelectionMode(false)}
         onExportAll={handleExportAll}
         onToggleAllContactType={toggleAllContactType}
-        onOpenSettings={onOpenSettings}
       />
 
       <ExportConfigurationPanel
+        previewTrigger={
+          compactInspector && <InspectorSheet label="导出预览">{previewPanel}</InspectorSheet>
+        }
         taskCenter={
           <ExportTaskCenter
             open={taskCenterOpen}
@@ -601,24 +623,7 @@ export function ExportWorkspace({
         onStart={() => void handleStart()}
       />
 
-      <ExportPreviewPanel
-        status={status}
-        previewItems={previewItems}
-        previewMediaCount={previewMediaCount}
-        previewBytes={previewBytes}
-        selfInfo={selfInfo}
-        progress={progress}
-        includeVoiceTranscripts={activeJobOptions.includeVoiceTranscripts}
-        zip={activeJobOptions.zip}
-        selectedCount={exportContacts.length}
-        allExport={exportAll}
-        jobId={jobId}
-        onCancel={(exportJobId) => {
-          void window.api.cancelExport(exportJobId)
-          setStatus('idle')
-        }}
-        onReveal={(path) => void window.api.revealExport(path)}
-      />
+      {!compactInspector && previewPanel}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { Minus, Plus, RotateCcw, RefreshCw } from '../ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import {
   Button,
@@ -128,7 +129,7 @@ export function ChatImageViewer({
           contentRef.current?.focus()
         }}
       >
-        <DialogHeader className="flex-row items-center space-y-0 border-b border-border bg-surface/90 px-4 pr-12">
+        <DialogHeader className="flex-row items-center space-y-0 bg-surface/90 px-4 pr-12">
           <DialogTitle className="mr-2 shrink-0 text-sm font-medium tracking-normal">
             图片查看
           </DialogTitle>
@@ -142,7 +143,7 @@ export function ChatImageViewer({
               className="h-7 w-7 text-lg"
               onClick={() => zoom(-0.1)}
             >
-              <span aria-hidden>−</span>
+              <Minus size={16} />
             </IconButton>
             <span className="w-12 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
               {Math.round(scale * 100)}%
@@ -153,7 +154,7 @@ export function ChatImageViewer({
               className="h-7 w-7 text-lg"
               onClick={() => zoom(0.1)}
             >
-              <span aria-hidden>+</span>
+              <Plus size={16} />
             </IconButton>
             <Separator orientation="vertical" className="mx-1 h-5" />
             <IconButton
@@ -162,7 +163,7 @@ export function ChatImageViewer({
               className="h-7 w-7 text-lg"
               onClick={() => setRotation((current) => current - 90)}
             >
-              <span aria-hidden>↶</span>
+              <RotateCcw size={16} />
             </IconButton>
             <IconButton
               label="右旋转"
@@ -170,7 +171,7 @@ export function ChatImageViewer({
               className="h-7 w-7 text-lg"
               onClick={() => setRotation((current) => current + 90)}
             >
-              <span aria-hidden>↷</span>
+              <RotateCcw size={16} className="-scale-x-100" />
             </IconButton>
             <IconButton
               label="重置图片"
@@ -179,9 +180,9 @@ export function ChatImageViewer({
               className="h-7 w-7 text-lg"
               onClick={reset}
             >
-              <span aria-hidden>⟲</span>
+              <RefreshCw size={16} />
             </IconButton>
-            {onDownloadOriginal && !isOriginal && !loadedOriginal && (
+            {onDownloadOriginal && (!isOriginal || loadedOriginal) && (
               <>
                 <Separator orientation="vertical" className="mx-1 h-5" />
                 <Button
@@ -189,10 +190,14 @@ export function ChatImageViewer({
                   variant="ghost"
                   size="sm"
                   className="h-7 shrink-0 px-2.5 text-xs font-medium"
-                  disabled={downloadingOriginal}
+                  disabled={downloadingOriginal || loadedOriginal}
                   onClick={() => void handleDownloadOriginal()}
                 >
-                  {downloadingOriginal ? '加载原图中...' : '加载原图'}
+                  {loadedOriginal
+                    ? '已加载原图'
+                    : downloadingOriginal
+                      ? '加载原图中...'
+                      : '加载原图'}
                 </Button>
                 {downloadError && (
                   <span

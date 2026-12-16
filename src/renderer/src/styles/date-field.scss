@@ -1,0 +1,66 @@
+.tm-date-field {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--tm-control-height-standard);
+  padding-inline: 8px 2px;
+  background: var(--tm-control);
+  border-radius: var(--tm-radius-md);
+
+  &:focus-within {
+    background: var(--wxex-brand-soft);
+  }
+  &[data-invalid] {
+    background: hsl(var(--tm-destructive) / 0.14);
+  }
+
+  > input[type='text'] {
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.group-stats-custom-range .tm-date-field {
+  width: 136px;
+}
+
+.tm-calendar {
+  display: grid;
+  gap: 8px;
+  width: 264px;
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  padding: 12px;
+  z-index: calc(var(--tm-z-modal) + 1);
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  justify-items: center;
+
+  > span {
+    color: var(--wxex-text-muted);
+    font-size: 11px;
+    line-height: 22px;
+  }
+
+  > button {
+    font-size: 12px;
+    &[data-outside] {
+      color: var(--wxex-text-muted);
+    }
+    &[aria-current='date'] {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+}

@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { renderWithFeedback as render } from './support/renderWithFeedback'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AutoDetectImageKeySection } from '../../src/renderer/src/features/settings/image-decryption/AutoDetectImageKeySection'
@@ -184,7 +185,6 @@ describe('ImageTestSection', () => {
   it('filters groups and contacts before starting a batch test', async () => {
     const onBatchTest = vi.fn()
     const onSelect = vi.fn()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(
       <ImageTestSection
         state={{
@@ -225,7 +225,11 @@ describe('ImageTestSection', () => {
     expect(onSelect).toHaveBeenCalledWith('group-md5')
 
     await userEvent.click(screen.getByRole('button', { name: '测试筛选结果（1）' }))
-    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('测试 1 个会话'))
+    expect(screen.getByRole('alertdialog', { name: '开始批量测试图片？' })).toHaveTextContent(
+      '测试 1 个会话'
+    )
+    expect(onBatchTest).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: '开始测试' }))
     expect(onBatchTest).toHaveBeenCalledWith([
       expect.objectContaining({ md5: 'group-md5', type: 'group' })
     ])

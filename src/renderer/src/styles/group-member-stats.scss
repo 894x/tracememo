@@ -46,7 +46,6 @@
 
 .group-stats-custom-range input {
   box-sizing: border-box;
-  border: 1px solid var(--wxex-border);
   border-radius: var(--tm-radius-sm, 4px);
   background: var(--wxex-bg-elevated);
   color: var(--wxex-text-primary);
@@ -104,7 +103,6 @@
 }
 
 .group-stats-metric {
-  border: 1px solid var(--wxex-border);
   border-radius: var(--tm-radius-md, 6px);
   background: var(--wxex-bg-elevated);
   padding: 10px 12px;
@@ -199,7 +197,6 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--wxex-border);
   border-radius: var(--tm-radius-md, 6px);
   background: var(--wxex-bg-app);
   /* 刻意**不**设 max-height / overflow：列表全量展开，
@@ -214,10 +211,6 @@
   padding: 5px 10px;
   font-size: 13px;
   line-height: 1.6;
-}
-
-.group-stats-row + .group-stats-row {
-  border-top: 1px solid var(--wxex-border);
 }
 
 .group-stats-row-name {

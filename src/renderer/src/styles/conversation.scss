@@ -6,7 +6,7 @@
   flex: 0 0 auto;
   flex-direction: column;
   overflow: hidden;
-  border-right: 1px solid var(--wxex-border);
+
   background: var(--wxex-bg-sidebar);
   color: var(--wxex-text-primary);
 }
@@ -14,9 +14,7 @@
 .conversation-sidebar-header {
   box-sizing: border-box;
   flex: 0 0 auto;
-  padding: 16px 14px 12px;
-  border-bottom: 1px solid var(--wxex-border);
-  -webkit-app-region: drag;
+  padding: 16px 16px 12px;
 }
 
 .conversation-sidebar-title-row {
@@ -49,14 +47,13 @@
 }
 
 .conversation-refresh-button {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   -webkit-app-region: no-drag;
 
   svg {
     width: 16px;
     height: 16px;
-    fill: currentColor;
   }
 
   &.is-refreshing svg {
@@ -90,7 +87,7 @@
   position: absolute;
   z-index: 1;
   top: 50%;
-  left: 11px;
+  left: 10px;
   pointer-events: none;
   transform: translateY(-50%);
 }
@@ -98,15 +95,6 @@
 .conversation-search-icon svg {
   width: 17px;
   height: 17px;
-}
-
-.conversation-search-icon circle,
-.conversation-search-icon path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .conversation-list {
@@ -149,7 +137,7 @@
   text-align: left;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.48);
+    background: var(--tm-hover);
     color: var(--wxex-text-primary);
   }
 }
@@ -221,30 +209,16 @@
   color: var(--wxex-text-primary);
   cursor: pointer;
   font-family: var(--wxex-font);
-  padding: 8px 10px 8px 13px;
+  padding: 8px 10px;
   text-align: left;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.56);
+    background: var(--tm-hover);
   }
 
   &.active {
     background: var(--wxex-brand-soft);
-
-    .conversation-item-active-mark {
-      background: var(--wxex-brand);
-    }
   }
-}
-
-.conversation-item-active-mark {
-  position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: 0;
-  width: 3px;
-  border-radius: 0 999px 999px 0;
-  background: transparent;
 }
 
 .conversation-item-avatar {
@@ -256,7 +230,7 @@
   flex: 0 0 auto;
   overflow: hidden;
   border-radius: var(--wxex-radius-md);
-  background: var(--wxex-bg-elevated);
+  background: hsl(var(--tm-muted));
   color: var(--wxex-brand);
   font-size: 14px;
   font-weight: 700;
@@ -290,26 +264,10 @@
 .conversation-item-meta {
   overflow: hidden;
   color: var(--wxex-text-muted);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.conversation-sidebar-account {
-  box-sizing: border-box;
-  flex: 0 0 auto;
-  border-top: 1px solid var(--wxex-border);
-  padding: 10px;
-}
-
-.conversation-sidebar-account .account-summary {
-  min-height: 58px;
-  padding: 8px;
-}
-
-.conversation-sidebar-account .account-summary-text {
-  flex: 1;
 }
 
 .message-avatar {
@@ -322,18 +280,15 @@
 }
 
 .resizer {
-  width: 4px;
+  width: var(--tm-pane-gap);
   cursor: col-resize;
   background-color: transparent;
-  border-right: 1px solid transparent;
-  transition:
-    background-color 0.2s,
-    border-color 0.2s;
+  border-radius: var(--tm-radius-sm);
+  transition: background-color 0.2s;
   z-index: 10;
 }
 
 .resizer:hover,
 .resizer:active {
-  border-color: rgba(36, 122, 99, 0.22);
-  background-color: rgba(36, 122, 99, 0.06);
+  background-color: var(--wxex-brand-soft);
 }

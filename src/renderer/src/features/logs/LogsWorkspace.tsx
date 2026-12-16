@@ -1,4 +1,16 @@
+import {
+  ClipboardList,
+  Activity,
+  LogOut,
+  CalendarDays,
+  FileText,
+  Boxes,
+  Send,
+  XCircle,
+  StopCircle
+} from '../../components/ui/icons'
 import React from 'react'
+import { DateField } from '../../components/ui/date-field'
 import type { ActionLogEntry } from '../../../../shared/action-log'
 import type { WechatActionPurpose, WechatActionStatus } from '../../../../shared/wechat-action'
 import {
@@ -155,13 +167,13 @@ export function LogsWorkspace(): React.ReactElement {
   }, [endDate, entries, keyword, purpose, startDate, status])
 
   return (
-    <div className="h-full min-w-0 overflow-y-auto bg-canvas">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-6 py-6">
+    <div className="h-full min-w-0 flex-1 overflow-y-auto rounded-xl bg-canvas">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4">
         <header>
           <h1 className="text-xl font-semibold text-foreground">日志</h1>
         </header>
 
-        <div className="grid gap-3 sm:grid-cols-[minmax(220px,1fr)_180px_180px] lg:grid-cols-[minmax(220px,1fr)_180px_180px_150px_150px]">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_180px] min-[1240px]:grid-cols-[minmax(0,1fr)_180px_180px_150px_150px]">
           <Input
             type="search"
             aria-label="搜索日志"
@@ -169,41 +181,53 @@ export function LogsWorkspace(): React.ReactElement {
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
           />
-          <Select value={purpose} onValueChange={(value) => setPurpose(value as PurposeFilter)}>
+          <Select
+            icon={<ClipboardList size={16} />}
+            value={purpose}
+            onValueChange={(value) => setPurpose(value as PurposeFilter)}
+          >
             <SelectTrigger aria-label="筛选日志类型">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">全部类型</SelectItem>
-              <SelectItem value="leave_notification">退群通知</SelectItem>
-              <SelectItem value="scheduled_report">定时日报</SelectItem>
-              <SelectItem value="automation_report">生成日报（@我）</SelectItem>
-              <SelectItem value="other">其它动作</SelectItem>
+              <SelectItem value="leave_notification" icon={<LogOut size={16} />}>
+                退群通知
+              </SelectItem>
+              <SelectItem value="scheduled_report" icon={<CalendarDays size={16} />}>
+                定时日报
+              </SelectItem>
+              <SelectItem value="automation_report" icon={<FileText size={16} />}>
+                生成日报（@我）
+              </SelectItem>
+              <SelectItem value="other" icon={<Boxes size={16} />}>
+                其它动作
+              </SelectItem>
             </SelectContent>
           </Select>
-          <Select value={status} onValueChange={(value) => setStatus(value as StatusFilter)}>
+          <Select
+            icon={<Activity size={16} />}
+            value={status}
+            onValueChange={(value) => setStatus(value as StatusFilter)}
+          >
             <SelectTrigger aria-label="筛选日志状态">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">全部状态</SelectItem>
-              <SelectItem value="sent">已发送</SelectItem>
-              <SelectItem value="failed">失败</SelectItem>
-              <SelectItem value="blocked">被阻止</SelectItem>
+              <SelectItem value="sent" icon={<Send size={16} />}>
+                已发送
+              </SelectItem>
+              <SelectItem value="failed" icon={<XCircle size={16} />}>
+                失败
+              </SelectItem>
+              <SelectItem value="blocked" icon={<StopCircle size={16} />}>
+                被阻止
+              </SelectItem>
             </SelectContent>
           </Select>
-          <Input
-            type="date"
-            aria-label="开始日期"
-            value={startDate}
-            onChange={(event) => setStartDate(event.target.value)}
-          />
-          <Input
-            type="date"
-            aria-label="结束日期"
-            value={endDate}
-            onChange={(event) => setEndDate(event.target.value)}
-          />
+          <DateField label="开始日期" value={startDate} onChange={setStartDate} />
+          <DateField label="结束日期" value={endDate} onChange={setEndDate} />
         </div>
 
         {loading ? (
@@ -220,7 +244,7 @@ export function LogsWorkspace(): React.ReactElement {
               return (
                 <article
                   key={entry.id}
-                  className="grid min-w-0 gap-3 rounded-md border border-border-subtle bg-surface px-4 py-3 shadow-surface"
+                  className="grid min-w-0 gap-3 rounded-lg bg-surface-muted px-4 py-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -257,7 +281,7 @@ export function LogsWorkspace(): React.ReactElement {
                       {triggerLabel(entry.triggerType)} · {sourceLabel(entry.source)}
                     </p>
                   </div>
-                  <details className="min-w-0 border-t border-border-subtle pt-2 text-xs text-muted-foreground">
+                  <details className="min-w-0 pt-2 text-xs text-muted-foreground">
                     <summary className="cursor-pointer select-none">查看详情</summary>
                     <dl className="mt-2 grid min-w-0 gap-1 sm:grid-cols-[140px_minmax(0,1fr)]">
                       <dt>接收对象 ID</dt>

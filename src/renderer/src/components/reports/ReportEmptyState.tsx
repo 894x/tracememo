@@ -1,3 +1,4 @@
+import { Sparkles } from '../ui/icons'
 import React from 'react'
 import { Button } from '../ui'
 
@@ -20,10 +21,7 @@ export function ReportEmptyState({
     <div className="report-center-empty">
       {icon === 'spark' && (
         <div className="report-center-empty-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" focusable="false">
-            <path d="M12 3l1.6 5.2L19 10l-5.4 1.8L12 17l-1.6-5.2L5 10l5.4-1.8L12 3Z" />
-            <path d="M19 15l.8 2.3L22 18l-2.2.7L19 21l-.8-2.3L16 18l2.2-.7L19 15Z" />
-          </svg>
+          <Sparkles />
         </div>
       )}
       <h2>{title}</h2>

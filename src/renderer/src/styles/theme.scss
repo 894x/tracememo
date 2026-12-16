@@ -1,260 +1,258 @@
-@mixin dark-theme {
-  --wxex-bg-app: hsl(var(--tm-background));
-  --wxex-bg-main: hsl(var(--tm-canvas));
-  --wxex-bg-sidebar: hsl(var(--tm-surface-muted));
-  --wxex-bg-elevated: hsl(var(--tm-surface-elevated));
-  --wxex-text-primary: hsl(var(--tm-foreground));
-  --wxex-text-secondary: hsl(var(--tm-muted-foreground));
-  --wxex-text-muted: hsl(var(--tm-subtle-foreground));
-  --wxex-border: hsl(var(--tm-border));
-  --wxex-brand: hsl(var(--tm-primary));
-  --wxex-brand-hover: hsl(var(--tm-primary-hover));
-  --wxex-brand-soft: hsl(var(--tm-accent));
-  --wxex-ai: hsl(var(--tm-ai));
-  --wxex-ai-soft: hsl(var(--tm-ai-soft));
-  --wxex-success: hsl(var(--tm-success));
-  --wxex-warning: hsl(var(--tm-warning));
-  --wxex-danger: hsl(var(--tm-destructive));
+// Theme values are inherited from the document root, including Radix portals.
+:root {
+  accent-color: var(--wxex-brand);
+}
 
-  .conversation-section-header:hover,
-  .conversation-item:hover,
-  .report-source-item:hover,
-  .report-history-item:hover {
-    background: var(--wxex-brand-soft);
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+button:not(:disabled), [role='button']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+:where(button, input, textarea, select, [tabindex]):focus-visible {
+  outline-color: hsl(var(--tm-focus-ring));
+}
+
+// The overlay sizes the grid to the entire model name or ID. Keep its height
+// while editing so the surrounding controls stay in place when focus moves.
+.tm-readable-field {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+
+  > input,
+  > [data-display-value] {
+    grid-area: 1 / 1;
+    height: 100%;
+    min-height: var(--tm-control-height-form);
+    padding: 6px 12px;
+    font: 400 14px/20px var(--wxex-font);
   }
 
-  .chat-window,
-  .chat-archive-header,
-  .chat-status-bar,
-  .ai-report-workspace,
-  .ai-report-footer,
-  .report-viewer,
-  .settings-workspace,
-  .settings-page-header,
-  .api-center-layout,
-  .export-workspace,
-  .ai-search-workspace {
-    background: var(--wxex-bg-main);
+  > input {
+    transition-property: background-color, box-shadow;
+  }
+
+  > [data-display-value] {
+    pointer-events: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     color: var(--wxex-text-primary);
+    &::before { content: attr(data-display-value); }
   }
 
-  .data-trust-bar {
-    background: var(--wxex-bg-sidebar);
+  &:focus-within > [data-display-value] { visibility: hidden; }
+  @media (forced-colors: none) {
+    &:not(:focus-within):has(> [data-display-value]:not([data-display-value=''])) > input {
+      color: transparent;
+    }
   }
-
-  .wechat-message-list {
-    background: #161c19;
-  }
-
-  .message-bubble,
-  .wechat-message-row.other .quoted-message,
-  .message-loading-pill {
-    border-color: var(--wxex-border);
-    background: var(--wxex-bg-elevated);
-    color: var(--wxex-text-primary);
-  }
-
-  .wechat-system-message {
-    background: rgba(39, 48, 45, 0.9);
-    color: var(--wxex-text-secondary);
-  }
-
-  .message-sender-name,
-  .message-hover-time,
-  .message-accessible-sender {
-    color: var(--wxex-text-muted);
-  }
-
-  .wechat-message-row.mine .message-bubble {
-    border-color: rgba(80, 190, 151, 0.3);
-    background: #24513f;
-    color: #f2faf6;
-  }
-
-  .wechat-message-row.mine .quoted-message {
-    background: rgba(12, 26, 21, 0.32);
-    color: #d7e7df;
-  }
-
-  .message-bubble a,
-  .message-bubble code,
-  .message-bubble pre {
-    color: inherit;
-  }
-
-  .settings-sidebar,
-  .settings-sidebar-account,
-  .report-source-sidebar,
-  .report-history-sidebar {
-    background: var(--wxex-bg-sidebar);
-    border-color: var(--wxex-border);
-  }
-
-  .settings-sidebar header,
-  .settings-page-header,
-  .report-source-header,
-  .report-history-header,
-  .report-settings-panel header,
-  .report-viewer-header {
-    border-color: var(--wxex-border);
-  }
-
-  .settings-sidebar header h1,
-  .settings-sidebar-list button,
-  .settings-sidebar-list button.active,
-  .settings-page-header h1,
-  .settings-section-heading,
-  .settings-card,
-  .settings-card strong,
-  .settings-cache-item h3,
-  .settings-toggle-row b,
-  .settings-choice b,
-  .settings-workspace h1,
-  .settings-workspace h2,
-  .settings-workspace h3,
-  .settings-workspace h4,
-  .settings-workspace strong,
-  .settings-workspace b,
-  .settings-workspace label,
-  .settings-workspace dt,
-  .settings-workspace dd,
-  .settings-workspace span,
-  .settings-workspace p,
-  .settings-workspace small,
-  .settings-workspace code,
-  .settings-workspace a {
-    color: var(--wxex-text-primary);
-  }
-
-  .settings-workspace p,
-  .settings-workspace small,
-  .settings-workspace span,
-  .settings-workspace code,
-  .settings-workspace .settings-inline-note,
-  .settings-workspace .settings-footnote {
-    color: var(--wxex-text-secondary);
-  }
-
-  .settings-workspace .settings-card,
-  .settings-workspace .settings-choice,
-  .settings-workspace .settings-search,
-  .settings-workspace input,
-  .settings-workspace textarea,
-  .settings-workspace select,
-  .settings-workspace .settings-sidebar-list button.active {
-    border-color: var(--wxex-border);
-    background: var(--wxex-bg-elevated);
-    color: var(--wxex-text-primary);
-  }
-
-  .settings-workspace input::placeholder,
-  .settings-workspace textarea::placeholder {
-    color: var(--wxex-text-muted);
-  }
-
-  .settings-workspace .settings-choice.active,
-  .settings-workspace .settings-status-badge,
-  .settings-workspace .settings-privacy-notice,
-  .settings-workspace .settings-inline-note {
-    background: var(--wxex-brand-soft);
-  }
-
-  .settings-workspace .settings-privacy-notice,
-  .settings-workspace .settings-privacy-notice strong,
-  .settings-workspace .settings-privacy-notice p,
-  .settings-workspace .settings-privacy-notice svg {
-    color: #c5eadb;
-    stroke: #72d0af;
-  }
-
-  .settings-workspace .settings-connection-text.success,
-  .settings-workspace [class*='success'],
-  .settings-workspace [class*='success'] * {
-    color: #72d0af !important;
-  }
-
-  .settings-workspace [class*='error'],
-  .settings-workspace [class*='error'] * {
-    color: #ff9b96 !important;
-  }
-
-  .report-settings-panel {
-    background: var(--wxex-bg-sidebar);
-    color: var(--wxex-text-primary);
-  }
-
-  .report-settings-section,
-  .report-settings-section h3,
-  .report-settings-section p,
-  .report-settings-section code,
-  .report-export-list div,
-  .report-generation-log li,
-  .report-generation-log b,
-  .report-generation-log small,
-  .report-info-panel {
-    color: var(--wxex-text-primary);
-  }
-
-  .report-settings-section p,
-  .report-settings-section code,
-  .report-export-list div,
-  .report-generation-log li,
-  .report-generation-log small {
-    color: var(--wxex-text-secondary);
-  }
-
-  .report-settings-section code,
-  .report-timeout-section input,
-  .report-check-row,
-  .report-readonly-modules span,
-  .report-result-preview {
-    border-color: var(--wxex-border);
-    background: var(--wxex-bg-elevated);
-    color: var(--wxex-text-primary);
-  }
-
-  .report-result-preview {
-    background: #161c19;
-  }
-
-  .report-history-item,
-  .report-source-item,
-  .report-history-text b,
-  .report-history-text small,
-  .report-history-text em {
-    color: var(--wxex-text-primary);
-  }
-
-  .report-history-text small,
-  .report-history-text em,
-  .report-history-list-title,
-  .report-history-group h3 {
-    color: var(--wxex-text-muted);
-  }
-
-  .search-workspace,
-  .ai-search-scope-panel,
-  .ai-search-main,
-  .export-config-panel,
-  .api-main,
-  .api-runtime-panel {
-    background: var(--wxex-bg-main);
-    color: var(--wxex-text-primary);
-  }
-
-  .ai-search-scope-panel,
-  .export-config-panel,
-  .api-runtime-panel {
-    border-color: var(--wxex-border);
+  @media (forced-colors: active) {
+    > [data-display-value] { display: none; }
   }
 }
 
-.app-shell.theme-dark {
-  @include dark-theme;
+// The shell owns the gutters. Each scroll area paints its own rounded surface.
+.conversation-sidebar,
+.chat-window,
+.settings-sidebar,
+.settings-page,
+.report-source-sidebar,
+.report-history-sidebar,
+.ai-report-workspace,
+.report-task-panel,
+.report-settings-panel,
+.report-viewer,
+.api-main,
+.api-runtime-panel,
+.extension-sidebar,
+.ai-search-evidence-panel {
+  border-radius: var(--tm-radius-xl);
 }
 
-@media (prefers-color-scheme: dark) {
-  .app-shell.theme-system {
-    @include dark-theme;
+.chat-window .wechat-message-list {
+  margin: 0 8px;
+  border-radius: var(--tm-radius-lg);
+}
+
+.settings-card + .settings-card {
+  margin-top: 10px;
+}
+
+:where(.settings-card, .ai-provider-card) :is(.settings-choice:not(.active), .settings-account-path) {
+  background: var(--wxex-bg-main);
+}
+
+input:is([type='checkbox'], [type='radio']) {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: var(--tm-radius-sm);
+  background: hsl(var(--tm-muted-foreground) / 0.35);
+  color: hsl(var(--tm-primary-foreground));
+  cursor: pointer;
+
+  &:checked {
+    background: var(--wxex-brand);
   }
+  &:checked::after {
+    content: '';
+    width: 12px;
+    height: 10px;
+    background: currentColor;
+    clip-path: polygon(0 46%, 14% 30%, 39% 58%, 85% 0, 100% 15%, 39% 91%);
+  }
+  &[type='radio'] {
+    border-radius: 50%;
+    &:checked::after {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      clip-path: none;
+    }
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  @media (forced-colors: active) {
+    appearance: auto;
+    &::after { display: none; }
+  }
+}
+
+// A tapered loading arc, independent of the control surface.
+.tm-spinner,
+.boot-splash-spinner,
+.settings-diagnostic-icon.checking,
+.database-key-feedback.checking i {
+  background: conic-gradient(transparent, currentColor);
+  mask: radial-gradient(closest-side, transparent calc(100% - var(--tm-spinner-width, 2px)), #000 100%);
+}
+
+.settings-search {
+  height: var(--tm-control-height-standard);
+  border-radius: var(--tm-radius-md);
+
+  &:focus-within {
+    background: var(--wxex-brand-soft);
+  }
+
+  input {
+    padding: 0;
+    height: 100%;
+    box-shadow: none;
+  }
+}
+
+.settings-sidebar-list button.active, .conversation-item.active {
+  color: hsl(var(--tm-accent-foreground));
+  background: var(--wxex-brand-soft);
+  font-weight: 600;
+}
+
+.settings-privacy-notice {
+  border: 0;
+  background: var(--wxex-bg-sidebar);
+  padding: 12px;
+}
+
+.app-shell .ai-search-evidence-panel article {
+  border: 0;
+  box-shadow: none;
+}
+
+.app-shell .ai-search-evidence-panel article:has([aria-pressed='true']) {
+  background: var(--wxex-brand-soft);
+}
+
+.report-source-item:hover, .report-history-item:hover {
+  background: var(--tm-hover);
+}
+
+.report-source-item.active, .report-history-item.active {
+  background: var(--wxex-brand-soft);
+}
+
+.report-result-preview, .wechat-message-list {
+  background: var(--wxex-bg-sidebar);
+}
+
+.wechat-message-row.mine .message-bubble {
+  background: var(--wxex-brand-soft);
+}
+
+:where(.app-shell, .database-login-page) table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  font-variant-numeric: tabular-nums;
+
+  &, th, td, tr { border: 0; }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--wxex-bg-main);
+    box-shadow: 0 2px var(--wxex-bg-main);
+  }
+
+  th, td {
+    padding: 8px;
+    overflow-wrap: anywhere;
+    &:first-child { border-radius: 6px 0 0 6px; }
+    &:last-child { border-radius: 0 6px 6px 0; }
+    &:only-child { border-radius: 6px; }
+  }
+
+  th { background: var(--tm-control); }
+  tbody tr:hover > td { background: var(--tm-hover); }
+  tbody tr:is([aria-selected='true'], .active) > td { background: var(--wxex-brand-soft); }
+}
+
+// Avoid Radix's intrinsic table measurement stretching long text or virtual rows.
+.tm-scroll-viewport > div {
+  display: block !important;
+  width: 100%;
+}
+
+// Keep the hit area available at the edge even after the visible thumb fades.
+// Radix removes the thumb when the content fits.
+.tm-scroll-rail {
+  z-index: 2;
+  padding: 4px;
+  opacity: 0;
+  transition: opacity var(--tm-motion-normal) var(--tm-ease-standard);
+
+  &[data-orientation='vertical'] { width: 13px; }
+  &[data-orientation='horizontal'] { height: 13px; flex-direction: column; }
+  &:empty { pointer-events: none; }
+  &[data-state='visible'], &:hover, &:active { opacity: 1; }
+
+  > div {
+    background: var(--tm-scroll-thumb);
+    transition: background-color var(--tm-motion-fast) var(--tm-ease-standard);
+
+    // Extend pointer capture to the edge without widening the 5 px thumb.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+    }
+  }
+
+  &:hover > div, &:active > div { background: var(--wxex-text-muted); }
+}
+
+// Dimensions on ::-webkit-scrollbar disable Chromium's overlay mode. Editors,
+// measured lists and both axes of overflow regions use the compositor's geometry.
+:root {
+  scrollbar-color: var(--tm-scroll-thumb) transparent;
 }

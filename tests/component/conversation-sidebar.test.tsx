@@ -42,9 +42,6 @@ describe('ConversationSidebar', () => {
           onSearch={vi.fn()}
           onContentFilter={vi.fn()}
           width={320}
-          selfInfo={null}
-          dbReady
-          onOpenSettings={vi.fn()}
           onRefresh={vi.fn(async () => undefined)}
         />
       </TooltipProvider>
@@ -76,9 +73,6 @@ describe('ConversationSidebar', () => {
           onSearch={vi.fn()}
           onContentFilter={vi.fn()}
           width={320}
-          selfInfo={null}
-          dbReady
-          onOpenSettings={vi.fn()}
           onRefresh={vi.fn(async () => undefined)}
         />
       </TooltipProvider>

@@ -1,3 +1,4 @@
+import { ShieldCheck } from '../../../components/ui/icons'
 import { DatabaseKeyAutoDetect } from '../database-key/DatabaseKeyAutoDetect'
 import { DatabaseKeyDangerZone } from '../database-key/DatabaseKeyDangerZone'
 import { DatabaseKeyDiagnostics } from '../database-key/DatabaseKeyDiagnostics'
@@ -70,9 +71,7 @@ export function DatabaseKeyPage({
       <div className="settings-page-scroll">
         <div className="settings-page-content database-key-content">
           <section className="settings-privacy-notice">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M12 3 5.5 5.7v5.2c0 4.3 2.7 8.2 6.5 10.1 3.8-1.9 6.5-5.8 6.5-10.1V5.7L12 3Z" />
-            </svg>
+            <ShieldCheck />
             <div>
               <strong>密钥仅保存在本机</strong>
               <p>

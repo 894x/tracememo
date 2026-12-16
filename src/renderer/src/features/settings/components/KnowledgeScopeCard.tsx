@@ -1,10 +1,8 @@
 import * as React from 'react'
 import type { KnowledgeIndexScope } from '../../../../../shared/knowledge'
 import { DEFAULT_KNOWLEDGE_INDEX_SCOPE } from '../../../../../shared/knowledge'
-import {
-  ConversationMultiSelect,
-  summarizeSelection
-} from '../../../components/search/ConversationMultiSelect'
+import { ConversationMultiSelect } from '../../../components/search/ConversationMultiSelect'
+import { summarizeSelection } from '../../../components/search/conversationOptions'
 import { useConversationOptions } from '../../../components/search/hooks/useConversationOptions'
 import { Button } from '../../../components/ui'
 
@@ -32,6 +30,7 @@ export function KnowledgeScopeCard({
   const { options, loading } = useConversationOptions(true)
   const [saved, setSaved] = React.useState<KnowledgeIndexScope>(DEFAULT_KNOWLEDGE_INDEX_SCOPE)
   const [draft, setDraft] = React.useState<KnowledgeIndexScope>(DEFAULT_KNOWLEDGE_INDEX_SCOPE)
+  const [loadFailed, setLoadFailed] = React.useState(false)
   const [ready, setReady] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
 
@@ -48,6 +47,9 @@ export function KnowledgeScopeCard({
         if (disposed) return
         setSaved(scope)
         setDraft(scope)
+      })
+      .catch(() => {
+        if (!disposed) setLoadFailed(true)
       })
       .finally(() => {
         if (!disposed) setReady(true)
@@ -83,45 +85,51 @@ export function KnowledgeScopeCard({
         </div>
       </header>
 
-      <div className="scope-mode-list">
-        <label
-          className="scope-mode-option"
-          data-active={draft.mode === 'all' ? 'true' : undefined}
-        >
-          <input
-            type="radio"
-            name="knowledge-scope-mode"
-            checked={draft.mode === 'all'}
-            disabled={!ready || saving}
-            onChange={() => setDraft({ mode: 'all', conversationIds: [] })}
-          />
-          <span className="scope-mode-text">
-            <span className="scope-mode-title">全部会话</span>
-            <span className="scope-mode-hint">
-              所有聊天记录都会建立索引。会话很多时首次同步会比较久。
+      {loadFailed ? (
+        <p role="alert" className="local-index-note is-error">
+          无法读取索引范围，请重新打开本页。
+        </p>
+      ) : (
+        <div className="scope-mode-list">
+          <label
+            className="scope-mode-option"
+            data-active={draft.mode === 'all' ? 'true' : undefined}
+          >
+            <input
+              type="radio"
+              name="knowledge-scope-mode"
+              checked={draft.mode === 'all'}
+              disabled={!ready || saving}
+              onChange={() => setDraft({ mode: 'all', conversationIds: [] })}
+            />
+            <span className="scope-mode-text">
+              <span className="scope-mode-title">全部会话</span>
+              <span className="scope-mode-hint">
+                所有聊天记录都会建立索引。会话很多时首次同步会比较久。
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
 
-        <label
-          className="scope-mode-option"
-          data-active={draft.mode === 'selected' ? 'true' : undefined}
-        >
-          <input
-            type="radio"
-            name="knowledge-scope-mode"
-            checked={draft.mode === 'selected'}
-            disabled={!ready || saving}
-            onChange={() => setDraft({ ...draft, mode: 'selected' })}
-          />
-          <span className="scope-mode-text">
-            <span className="scope-mode-title">仅索引我选择的会话</span>
-            <span className="scope-mode-hint">
-              只处理勾选的群聊或联系人；未勾选的会话不会被回填，也不会被增量同步。
+          <label
+            className="scope-mode-option"
+            data-active={draft.mode === 'selected' ? 'true' : undefined}
+          >
+            <input
+              type="radio"
+              name="knowledge-scope-mode"
+              checked={draft.mode === 'selected'}
+              disabled={!ready || saving}
+              onChange={() => setDraft({ ...draft, mode: 'selected' })}
+            />
+            <span className="scope-mode-text">
+              <span className="scope-mode-title">仅索引我选择的会话</span>
+              <span className="scope-mode-hint">
+                只处理勾选的群聊或联系人；未勾选的会话不会被回填，也不会被增量同步。
+              </span>
             </span>
-          </span>
-        </label>
-      </div>
+          </label>
+        </div>
+      )}
 
       {draft.mode === 'selected' ? (
         <div className="scope-selection">
@@ -155,7 +163,11 @@ export function KnowledgeScopeCard({
             ? '应用后，正在进行的同步会先在安全边界停止，再按新范围重新开始。已建立的索引不会被删除。'
             : '已有索引不会被自动清理；要删除请使用缓存清理。'}
         </p>
-        <Button size="sm" disabled={!dirty || saving || !dbReady} onClick={() => void apply()}>
+        <Button
+          size="sm"
+          disabled={!dirty || saving || !dbReady || loadFailed}
+          onClick={() => void apply()}
+        >
           {saving ? '正在应用…' : '应用范围'}
         </Button>
       </div>

@@ -54,8 +54,8 @@ export function MessageInsertSwitches(): React.JSX.Element {
       /* 数据库没连上时不能假装能改；但已经有数据时不要把界面打回禁用态。 */
       setBlockedReason(result.success ? null : result.detail || '微信数据库尚未连接')
       return result.success
-    } catch (error) {
-      setBlockedReason(error instanceof Error ? error.message : String(error))
+    } catch {
+      setBlockedReason('暂时无法读取微信消息插入设置，请稍后重试')
       return false
     } finally {
       setLoading(false)
@@ -122,7 +122,8 @@ export function MessageInsertSwitches(): React.JSX.Element {
   /** 把结果里的失败原因翻成人话；native code 只进日志。 */
   const humanize = React.useCallback((result: MsgInsertApplyResult): string => {
     const status = result.status
-    if (result.errorCode === 'HELPER_NOT_FOUND') return '缺少发送能力组件，请重新安装或更新 TraceMemo'
+    if (result.errorCode === 'HELPER_NOT_FOUND')
+      return '缺少发送能力组件，请重新安装或更新 TraceMemo'
     if (result.errorCode === 'DATABASE_UNAVAILABLE') return '微信数据库未连接'
     if (result.errorCode === 'NO_TARGET_ROOMS') return '没有可作用的目标会话'
     if (status && status.failedShards > 0) {
@@ -220,7 +221,11 @@ export function MessageInsertSwitches(): React.JSX.Element {
 
   return (
     <div className="automation-msg-insert-switches" title={capabilityNotice ?? undefined}>
-      {capabilityNotice ? <p className="automation-notice warning" role="status">{capabilityNotice}</p> : null}
+      {capabilityNotice ? (
+        <p className="automation-notice warning" role="status">
+          {capabilityNotice}
+        </p>
+      ) : null}
       {loading ? <Spinner /> : null}
       {MSG_INSERT_SWITCH_LABELS.map(({ name, label, hint }) => {
         const status: MsgInsertSwitchStatus | undefined = snapshot?.switches?.[name]

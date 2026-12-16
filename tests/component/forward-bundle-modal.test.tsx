@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
+import { renderWithFeedback as render } from './support/renderWithFeedback'
 import { RichMessageBubble } from '../../src/renderer/src/components/RichMessageBubble'
 import type { ParsedContent } from '../../src/shared/types'
 

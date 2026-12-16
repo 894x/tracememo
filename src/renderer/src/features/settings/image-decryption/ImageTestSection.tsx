@@ -1,4 +1,6 @@
+import { Messages, Users, UserRound } from '../../../components/ui/icons'
 import { useEffect, useMemo, useState } from 'react'
+import { useConfirmation } from '../../../components/ui/useConfirmation'
 import type { Contact } from '../../../../../shared/types'
 import {
   Button,
@@ -116,6 +118,7 @@ export function ImageTestSection({
   onSave: () => void
 }): React.ReactElement {
   const [contactFilter, setContactFilter] = useState<ContactFilter>('all')
+  const ask = useConfirmation()
   const [searchValue, setSearchValue] = useState('')
   const [liveClock, setLiveClock] = useState({ startedAt: 0, elapsedMs: 0 })
   const result = state.testResult
@@ -184,11 +187,13 @@ export function ImageTestSection({
       ? Math.max(batchTest.elapsedMs, liveClock.elapsedMs)
       : batchTest.elapsedMs
 
-  const handleBatchTest = (): void => {
+  const handleBatchTest = async (): Promise<void> => {
     if (filteredContacts.length === 0 || batchTest.running) return
-    const confirmed = window.confirm(
-      `即将测试 ${filteredContacts.length} 个会话。每个会话最多检查最近 300 条消息中的一张图片，会话较多时可能耗时数分钟。是否继续？`
-    )
+    const confirmed = await ask({
+      title: '开始批量测试图片？',
+      description: `即将测试 ${filteredContacts.length} 个会话。每个会话最多检查最近 300 条消息中的一张图片，会话较多时可能耗时数分钟。`,
+      action: '开始测试'
+    })
     if (confirmed) onBatchTest(filteredContacts)
   }
 
@@ -250,7 +255,12 @@ export function ImageTestSection({
       />
 
       <label htmlFor="image-test-chat">选择会话</label>
-      <Select value={state.selectedUserMd5} disabled={disabled} onValueChange={onSelect}>
+      <Select
+        icon={<Messages size={16} />}
+        value={state.selectedUserMd5}
+        disabled={disabled}
+        onValueChange={onSelect}
+      >
         <SelectTrigger id="image-test-chat">
           <SelectValue placeholder="请选择包含图片的会话" />
         </SelectTrigger>
@@ -259,7 +269,7 @@ export function ImageTestSection({
             <SelectGroup>
               <SelectLabel>{`群聊（${filteredGroups.length}）`}</SelectLabel>
               {filteredGroups.map((contact) => (
-                <SelectItem key={contact.md5} value={contact.md5}>
+                <SelectItem key={contact.md5} value={contact.md5} icon={<Users size={16} />}>
                   {contactName(contact)}
                 </SelectItem>
               ))}
@@ -269,7 +279,7 @@ export function ImageTestSection({
             <SelectGroup>
               <SelectLabel>{`联系人（${filteredUsers.length}）`}</SelectLabel>
               {filteredUsers.map((contact) => (
-                <SelectItem key={contact.md5} value={contact.md5}>
+                <SelectItem key={contact.md5} value={contact.md5} icon={<UserRound size={16} />}>
                   {contactName(contact)}
                 </SelectItem>
               ))}
@@ -299,7 +309,7 @@ export function ImageTestSection({
           <Button
             variant="outline"
             disabled={disabled || filteredContacts.length === 0}
-            onClick={handleBatchTest}
+            onClick={() => void handleBatchTest()}
           >
             {batchButtonLabel}
           </Button>

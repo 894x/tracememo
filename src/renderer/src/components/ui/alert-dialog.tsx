@@ -11,19 +11,17 @@ const AlertDialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <AlertDialogPrimitive.Portal>
-    <div className="fixed inset-0 z-modal flex items-start justify-center overflow-y-auto p-4 sm:items-center">
-      <AlertDialogPrimitive.Overlay className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:animate-in data-[state=open]:fade-in" />
-      <AlertDialogPrimitive.Content
-        ref={ref}
-        className={cn(
-          'relative z-modal grid w-full max-w-md gap-4 rounded-xl border border-border bg-surface p-6 text-foreground shadow-dialog duration-normal ease-tm-emphasized data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:zoom-in-95',
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </AlertDialogPrimitive.Content>
-    </div>
+    <AlertDialogPrimitive.Overlay className="tm-overlay fixed inset-0 z-modal bg-[hsl(var(--tm-overlay)/0.46)] backdrop-blur-[2px] motion-reduce:backdrop-blur-none" />
+    <AlertDialogPrimitive.Content
+      ref={ref}
+      className={cn(
+        'tm-dialog fixed z-modal grid w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto max-w-md gap-4 rounded-lg border-0 bg-surface-elevated p-5 text-foreground shadow-dialog',
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </AlertDialogPrimitive.Content>
   </AlertDialogPrimitive.Portal>
 ))
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName

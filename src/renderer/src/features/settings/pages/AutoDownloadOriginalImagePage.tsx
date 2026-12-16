@@ -255,8 +255,7 @@ export function AutoDownloadOriginalImagePage({
                 </div>
 
                 <div
-                  className="flex items-start justify-between gap-4 border-t border-border-subtle pt-4"
-                  style={{ borderTop: '1px solid var(--wxex-border)', paddingTop: 14 }}
+                  className="flex items-start justify-between gap-4 pt-3.5"
                 >
                   <div className="grid gap-1">
                     <span className="settings-card-kicker">视频缓存</span>
@@ -273,7 +272,7 @@ export function AutoDownloadOriginalImagePage({
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-subtle px-3 py-2.5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2.5 text-sm">
                   <div className="grid gap-0.5">
                     <span className="text-xs text-muted-foreground">依赖能力：微信发送</span>
                     <strong>
@@ -308,19 +307,19 @@ export function AutoDownloadOriginalImagePage({
                   status.inFlightCount > 0 ||
                   status.failedCount > 0) ? (
                   <div className="grid grid-cols-4 gap-2">
-                    <div className="rounded-lg border border-border-subtle px-3 py-2">
+                    <div className="rounded-lg bg-surface px-3 py-2">
                       <span className="block text-xs text-muted-foreground">已自动下载原图</span>
                       <strong className="mt-1 block text-sm">{status.downloadedCount} 张</strong>
                     </div>
-                    <div className="rounded-lg border border-border-subtle px-3 py-2">
+                    <div className="rounded-lg bg-surface px-3 py-2">
                       <span className="block text-xs text-muted-foreground">已自动下载视频</span>
                       <strong className="mt-1 block text-sm">{status.videoDownloadedCount} 个</strong>
                     </div>
-                    <div className="rounded-lg border border-border-subtle px-3 py-2">
+                    <div className="rounded-lg bg-surface px-3 py-2">
                       <span className="block text-xs text-muted-foreground">队列 / 下载中</span>
                       <strong className="mt-1 block text-sm">{status.inFlightCount} 项</strong>
                     </div>
-                    <div className="rounded-lg border border-border-subtle px-3 py-2">
+                    <div className="rounded-lg bg-surface px-3 py-2">
                       <span className="block text-xs text-muted-foreground">本次失败</span>
                       <strong className="mt-1 block text-sm">{status.failedCount} 次</strong>
                     </div>

@@ -1,3 +1,4 @@
+import { Settings } from '../ui/icons'
 import React from 'react'
 
 interface SelfInfo {
@@ -43,7 +44,13 @@ export function AccountSummary({
 
   if (compact) {
     return (
-      <button type="button" className="account-summary compact" onClick={onClick} title={title}>
+      <button
+        type="button"
+        className="account-summary compact"
+        onClick={onClick}
+        aria-label={`账号与数据库，${displayName}，${statusText}`}
+        title={`${title}\n${statusText} · 打开设置`}
+      >
         {avatar}
       </button>
     )
@@ -61,10 +68,7 @@ export function AccountSummary({
         </span>
       </span>
       <button type="button" className="account-summary-settings" onClick={onClick} title="设置">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12.22 2h-.44a2 2 0 0 0-2 1.72l-.15 1.58a8 8 0 0 0-1.77 1.03l-1.48-.6a2 2 0 0 0-2.5.88l-.22.39a2 2 0 0 0 .51 2.68l1.25.98a8 8 0 0 0 0 2.08l-1.25.98a2 2 0 0 0-.51 2.68l.22.39a2 2 0 0 0 2.5.88l1.48-.6c.54.43 1.14.78 1.77 1.03l.15 1.58a2 2 0 0 0 2 1.72h.44a2 2 0 0 0 2-1.72l.15-1.58c.63-.25 1.23-.6 1.77-1.03l1.48.6a2 2 0 0 0 2.5-.88l.22-.39a2 2 0 0 0-.51-2.68l-1.25-.98a8 8 0 0 0 0-2.08l1.25-.98a2 2 0 0 0 .51-2.68l-.22-.39a2 2 0 0 0-2.5-.88l-1.48.6a8 8 0 0 0-1.77-1.03l-.15-1.58a2 2 0 0 0-2-1.72Z" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
+        <Settings />
       </button>
     </div>
   )

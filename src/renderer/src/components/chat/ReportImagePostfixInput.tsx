@@ -16,7 +16,7 @@ export function ReportImagePostfixInput({
       <span className="font-medium">发送后置词</span>
       <input
         aria-label="发送后置词"
-        className="h-9 rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary disabled:opacity-60"
+        className="h-9 rounded-md bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         value={value}
         maxLength={200}
         disabled={disabled}

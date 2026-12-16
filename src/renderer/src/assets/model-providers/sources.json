@@ -1,0 +1,28 @@
+{
+  "style": "unified-plump-geometric",
+  "notes": "Unified crisp 24x24 plump geometric provider SVGs without duplicate <defs> gradient IDs, readable at 16px across light and dark themes.",
+  "icons": [
+    "openai",
+    "anthropic",
+    "claude",
+    "kimi",
+    "gemini",
+    "deepseek",
+    "qwen",
+    "zhipu",
+    "minimax",
+    "doubao",
+    "bytedance",
+    "alibabacloud",
+    "meta",
+    "mistral",
+    "xai",
+    "baidu",
+    "tencent",
+    "stepfun",
+    "cohere",
+    "nvidia",
+    "yi",
+    "spark"
+  ]
+}

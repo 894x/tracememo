@@ -1,16 +1,10 @@
+import { ScrollArea } from '../ui/scroll-area'
+import { ChevronDown, ChevronRight } from '../ui/icons'
 import React, { useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Contact } from '../../../../shared/types'
-import { AccountSummary } from '../account/AccountSummary'
 import { ConversationItem } from './ConversationItem'
 import { ConversationSidebarHeader } from './ConversationSidebarHeader'
-
-interface SelfInfo {
-  wxid: string
-  nickname: string
-  avatar?: string
-  accountRoot: string
-}
 
 export interface ConversationSidebarProps {
   contacts: Contact[]
@@ -19,10 +13,6 @@ export interface ConversationSidebarProps {
   onSearch: (keyword: string) => void
   onContentFilter: (keyword: string) => void
   width: number
-  selfInfo: SelfInfo | null
-  dbReady: boolean
-  dbConnecting?: boolean
-  onOpenSettings: () => void
   onRefresh: (filterKeyword: string) => Promise<void>
 }
 
@@ -37,10 +27,6 @@ export function ConversationSidebar({
   onSelectContact,
   onSearch,
   width,
-  selfInfo,
-  dbReady,
-  dbConnecting = false,
-  onOpenSettings,
   onRefresh
 }: ConversationSidebarProps): React.ReactElement {
   const [searchTerm, setSearchTerm] = useState('')
@@ -181,7 +167,10 @@ export function ConversationSidebar({
         refreshing={isRefreshing}
         onRefresh={() => void handleRefresh()}
       />
-      <div ref={listRef} className="conversation-list" aria-label="会话列表">
+      <ScrollArea
+        className="min-h-0 flex-1"
+        viewportProps={{ ref: listRef, 'aria-label': '会话列表', className: 'conversation-list' }}
+      >
         <div
           className="conversation-virtual-content"
           style={{ height: `${virtualizer.getTotalSize()}px` }}
@@ -195,6 +184,7 @@ export function ConversationSidebar({
                 <button
                   key={virtualItem.key}
                   type="button"
+                  aria-expanded={expanded}
                   className="conversation-section-header conversation-virtual-row"
                   style={{
                     transform: `translateY(${virtualItem.start}px)`,
@@ -208,9 +198,7 @@ export function ConversationSidebar({
                   }
                 >
                   <span className="conversation-section-chevron" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" focusable="false">
-                      <path d={expanded ? 'M4 6l4 4 4-4' : 'M6 4l4 4-4 4'} />
-                    </svg>
+                    {expanded ? <ChevronDown /> : <ChevronRight />}
                   </span>
                   <span className="conversation-section-title">
                     {row.title} ({row.count})
@@ -236,15 +224,7 @@ export function ConversationSidebar({
             )
           })}
         </div>
-      </div>
-      <div className="conversation-sidebar-account">
-        <AccountSummary
-          selfInfo={selfInfo}
-          dbReady={dbReady}
-          dbConnecting={dbConnecting}
-          onClick={onOpenSettings}
-        />
-      </div>
+      </ScrollArea>
     </aside>
   )
 }

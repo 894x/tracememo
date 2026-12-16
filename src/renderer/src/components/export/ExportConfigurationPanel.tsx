@@ -1,4 +1,5 @@
 import React from 'react'
+import { DateField } from '../ui/date-field'
 import type { ExportContactType, ExportNameMode } from '../../../../shared/export'
 import type { VoiceModelStatus } from '../../../../shared/voice-recognition'
 import {
@@ -19,6 +20,7 @@ interface NameOption {
 }
 
 interface ExportConfigurationPanelProps {
+  previewTrigger?: React.ReactNode
   taskCenter: React.ReactNode
   selectedContacts: Contact[]
   exportAll: boolean
@@ -68,12 +70,13 @@ interface ExportConfigurationPanelProps {
   onStart: () => void
 }
 
-const sectionClassName = 'mb-6'
+const sectionClassName = 'mb-4'
 const sectionTitleClassName = 'mb-3 text-xs font-bold tracking-normal text-foreground'
 const helperClassName = 'mb-0 mt-2 text-[11px] leading-[17px] text-muted-foreground'
-const choicePanelClassName = 'rounded-md bg-muted/70 p-3'
+const choicePanelClassName = 'rounded-lg bg-surface-muted p-3'
 
 export function ExportConfigurationPanel({
+  previewTrigger,
   taskCenter,
   selectedContacts,
   exportAll,
@@ -127,16 +130,16 @@ export function ExportConfigurationPanel({
     mediaOptionsEnabled && selectedKinds.has('voice') && voiceModelStatus?.state === 'ready'
 
   return (
-    <main className="export-config-panel flex min-h-0 min-w-0 flex-col overflow-hidden bg-background">
-      <div className="export-config-scroll min-h-0 flex-1 overflow-auto px-7 pb-7 pt-6">
+    <main className="export-config-panel flex min-h-0 min-w-0 flex-col overflow-hidden bg-canvas">
+      <div className="export-config-scroll min-h-0 flex-1 overflow-auto p-4">
         {taskCenter}
         <header className="mb-6 flex items-center gap-3.5">
           <span className="relative h-[58px] w-[70px] shrink-0" aria-hidden>
             {exportAll
               ? allContactTypes.map((type, index) => (
                   <span
-                    className={`export-chat-avatar export-all-chat-avatar ${type} absolute grid h-[52px] w-[52px] place-items-center overflow-hidden rounded-lg border-2 border-background text-xs font-bold text-primary-foreground ${
-                      type === 'group' ? 'bg-[#2f7d5c]' : 'bg-[#416a8b]'
+                    className={`export-chat-avatar export-all-chat-avatar ${type} absolute grid h-[52px] w-[52px] place-items-center overflow-hidden rounded-lg text-xs font-bold text-primary-foreground ${
+                      type === 'group' ? 'bg-primary' : 'bg-primary-hover'
                     }`}
                     style={{ left: index * 12, top: 3 + index * 5 }}
                     key={type}
@@ -146,7 +149,7 @@ export function ExportConfigurationPanel({
                 ))
               : selectedContacts.slice(0, 3).map((contact, index) => (
                   <span
-                    className="export-chat-avatar absolute grid h-[52px] w-[52px] place-items-center overflow-hidden rounded-lg border-2 border-background bg-primary/10 text-[22px] font-bold text-primary"
+                    className="export-chat-avatar absolute grid h-[52px] w-[52px] place-items-center overflow-hidden rounded-lg bg-accent text-[22px] font-bold text-accent-foreground"
                     style={{ left: index * 12, top: 3 + index * 5 }}
                     key={contact.md5}
                   >
@@ -166,8 +169,9 @@ export function ExportConfigurationPanel({
               {selectedLabel}
             </p>
           </span>
+          {previewTrigger}
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             className="text-primary"
             disabled={exportAll}
@@ -190,7 +194,7 @@ export function ExportConfigurationPanel({
                 <SegmentedControlItem
                   key={value}
                   value={value}
-                  className="!h-[78px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-md px-2 text-foreground data-[state=checked]:text-primary"
+                  className="!h-[52px] min-w-0 flex-col gap-1.5 whitespace-normal rounded-md px-2 text-foreground data-[state=checked]:text-primary"
                   disabled={!exportAll && exportContactCount > 1 && value !== 'html'}
                 >
                   <strong className="text-[13px]">{formatLabels[value].label}</strong>
@@ -213,7 +217,7 @@ export function ExportConfigurationPanel({
           {format === 'html' && (
             <>
               <RadioGroup
-                className="mt-2.5 gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-xs text-foreground"
+                className="mt-2.5 gap-2 rounded-lg bg-surface-muted px-3 py-2.5 text-xs text-foreground"
                 value={zip ? 'zip' : 'folder'}
                 onValueChange={(value) => onZipChange(value === 'zip')}
                 aria-label="HTML 打包方式"
@@ -263,23 +267,20 @@ export function ExportConfigurationPanel({
             ))}
           </SegmentedControl>
           {!exportAll && range === 'custom' && (
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5 rounded-lg bg-muted p-3">
-              <label className="grid gap-1.5 text-[11px] text-muted-foreground">
+            <div className="mt-2.5 grid grid-cols-2 gap-2.5 rounded-lg bg-surface-muted p-3">
+              <div className="grid gap-1.5 text-[11px] text-muted-foreground">
                 开始时间
-                <Input
-                  type="datetime-local"
+                <DateField
+                  label="开始时间"
+                  withTime
                   value={startDate}
-                  onChange={(event) => onStartDateChange(event.target.value)}
+                  onChange={onStartDateChange}
                 />
-              </label>
-              <label className="grid gap-1.5 text-[11px] text-muted-foreground">
+              </div>
+              <div className="grid gap-1.5 text-[11px] text-muted-foreground">
                 结束时间
-                <Input
-                  type="datetime-local"
-                  value={endDate}
-                  onChange={(event) => onEndDateChange(event.target.value)}
-                />
-              </label>
+                <DateField label="结束时间" withTime value={endDate} onChange={onEndDateChange} />
+              </div>
             </div>
           )}
         </section>
@@ -326,7 +327,7 @@ export function ExportConfigurationPanel({
 
         <section className={sectionClassName}>
           <h3 className={sectionTitleClassName}>资源处理</h3>
-          <label className="flex cursor-pointer items-center justify-between gap-3 border-b border-border-subtle py-2.5 text-xs text-foreground">
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-xs text-foreground hover:bg-surface-muted">
             <span>包含图片、视频、语音、表情及文件附件</span>
             <Checkbox
               checked={includeMedia}
@@ -378,10 +379,8 @@ export function ExportConfigurationPanel({
             </label>
           </div>
           {onOpenSendSettings && (
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-border-subtle bg-primary/5 px-3 py-2 text-[11px] leading-[17px] text-muted-foreground">
-              <span>
-                如果有发送能力，可自动下载并导出高清原图、原视频等资源。
-              </span>
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-primary/5 px-3 py-2 text-[11px] leading-[17px] text-muted-foreground">
+              <span>如果有发送能力，可自动下载并导出高清原图、原视频等资源。</span>
               <button
                 type="button"
                 onClick={onOpenSendSettings}
@@ -405,14 +404,14 @@ export function ExportConfigurationPanel({
             ].map((label) => (
               <span
                 key={label}
-                className="rounded bg-primary/10 px-2 py-1 text-[10px] text-success"
+                className="rounded-md bg-success/10 px-2 py-1 text-[11px] text-success"
               >
                 {label}
               </span>
             ))}
           </div>
           <p className={helperClassName}>媒体资源会延长导出时间，缺失资源不会中断任务。</p>
-          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 border-b border-border-subtle py-2.5 text-xs text-foreground">
+          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-xs text-foreground hover:bg-surface-muted">
             <span>在聊天气泡旁显示头像</span>
             <Checkbox
               checked={includeAvatars}
@@ -431,7 +430,7 @@ export function ExportConfigurationPanel({
               placeholder={defaultOutputName}
             />
           </label>
-          <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-2.5 py-2 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-2.5 rounded-lg bg-surface-muted px-3 py-2 text-xs text-muted-foreground">
             <span>保存位置</span>
             <strong
               className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-medium text-foreground"
@@ -439,7 +438,7 @@ export function ExportConfigurationPanel({
             >
               {selectedTargetPath}
             </strong>
-            <Button variant="outline" size="sm" onClick={onSelectOutputDirectory}>
+            <Button variant="secondary" size="sm" onClick={onSelectOutputDirectory}>
               选择位置
             </Button>
           </div>
@@ -449,7 +448,7 @@ export function ExportConfigurationPanel({
         </section>
       </div>
 
-      <footer className="flex px-4 h-[58px] shrink-0 items-center gap-2 border-t border-border bg-surface px-5.5 text-xs text-muted-foreground">
+      <footer className="mx-3 mb-3 mt-2 flex shrink-0 items-center gap-2 rounded-lg bg-surface-muted p-3 text-xs text-muted-foreground">
         <span
           className={`h-2 w-2 shrink-0 rounded-full ${status === 'completed' ? 'bg-primary' : 'bg-success'}`}
           aria-hidden

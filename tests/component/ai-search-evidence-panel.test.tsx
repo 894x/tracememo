@@ -42,7 +42,7 @@ describe('AISearchEvidencePanel', () => {
     await user.click(screen.getByRole('button', { name: '选择证据 E1，发送者 1' }))
     expect(props.onFocusEvidence).toHaveBeenCalledWith(0)
 
-    await user.click(screen.getByRole('button', { name: '跳转到原聊天 ↗' }))
+    await user.click(screen.getByRole('button', { name: '跳转到原聊天' }))
     expect(props.onJumpToEvidence).toHaveBeenCalledWith(0)
 
     await user.click(screen.getByRole('button', { name: '加载更多证据' }))

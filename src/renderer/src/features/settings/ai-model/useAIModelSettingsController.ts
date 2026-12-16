@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useConfirmation } from '../../../components/ui/useConfirmation'
 import type {
   AIProviderConfig,
   AIProviderSummary,
@@ -16,6 +17,7 @@ export function useAIModelSettingsController({
   onNotice: (message: string) => void
 }): AIModelSettingsController {
   const [state, dispatch] = useReducer(aiModelSettingsReducer, initialAIModelSettingsState)
+  const ask = useConfirmation()
   const onRuntimeChangeRef = useRef(onRuntimeChange)
 
   useEffect(() => {
@@ -78,14 +80,22 @@ export function useAIModelSettingsController({
 
   const remove = useCallback(
     async (providerId: string): Promise<void> => {
-      if (!window.confirm('确认删除这个 AI 供应商？安全存储中的 API Key 也会一并清除。')) return
+      const provider = state.providers.find((item) => item.id === providerId)
+      if (!provider) return
+      const confirmed = await ask({
+        title: '删除 AI 供应商？',
+        description: `将删除「${provider.name}」的配置，同时清除安全存储中的 API Key。`,
+        action: '删除供应商',
+        destructive: true
+      })
+      if (!confirmed) return
       const result = await window.api.deleteAIProvider(providerId)
       if (!result.success)
         return dispatch({ type: 'ERROR', error: result.error || '供应商删除失败' })
       await refresh()
       onNotice('AI 供应商已删除')
     },
-    [onNotice, refresh]
+    [ask, onNotice, refresh, state.providers]
   )
 
   const setDefault = useCallback(

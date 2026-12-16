@@ -279,6 +279,20 @@ declare global {
   interface Window {
     electron: ElectronAPI
     api: {
+      windowControls: {
+        enabled: boolean
+        isMaximized: () => Promise<boolean>
+        onMaximizedChange: (listener: (maximized: boolean) => void) => () => void
+        onCloseRequested: (listener: (requestId: number) => void) => () => void
+        respondToClose: (
+          requestId: number,
+          action: 'cancel' | 'tray' | 'quit',
+          remember: boolean
+        ) => Promise<boolean>
+        minimize: () => void
+        toggleMaximize: () => void
+        close: () => void
+      }
       writeAppLog: (entry: AppLogEntry) => Promise<void>
       getAppLogPath: () => Promise<string>
       revealAppLog: () => Promise<void>
@@ -494,7 +508,7 @@ declare global {
         createTime: number,
         svrId?: string | number
       ) => Promise<{ success: boolean; data?: string; error?: string }>
-      showVoiceSourceContextMenu: (
+      revealVoiceSource: (
         reference: VoiceMessageReference
       ) => Promise<{ success: boolean; error?: string }>
       getVoiceModelStatus: () => Promise<VoiceModelStatus>

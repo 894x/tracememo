@@ -48,10 +48,7 @@ describe('TraceMemo UI control states', () => {
       </>
     )
 
-    expect(screen.getByRole('button', { name: '次要操作' })).toHaveClass(
-      'border-border-subtle',
-      'bg-transparent'
-    )
+    expect(screen.getByRole('button', { name: '次要操作' })).toHaveClass('border-0', 'bg-secondary')
     expect(screen.getByRole('button', { name: '刷新' })).toHaveClass(
       'text-foreground',
       'hover:bg-accent'
@@ -59,7 +56,7 @@ describe('TraceMemo UI control states', () => {
     expect(screen.getByRole('button', { name: '刷新' })).not.toHaveClass('bg-primary')
   })
 
-  it('uses a surface-free selected contract for segmented choices', () => {
+  it('uses a raised-contrast selected surface for segmented choices', () => {
     render(
       <SegmentedControl aria-label="模式" defaultValue="one">
         <SegmentedControlItem value="one">一</SegmentedControlItem>
@@ -69,7 +66,7 @@ describe('TraceMemo UI control states', () => {
 
     const selected = screen.getByRole('radio', { name: '一' })
     expect(selected).toHaveClass(
-      'data-[state=checked]:bg-accent',
+      'data-[state=checked]:bg-surface',
       'data-[state=checked]:font-semibold'
     )
     expect(selected).not.toHaveClass('data-[state=checked]:shadow-surface')
@@ -107,8 +104,9 @@ describe('TraceMemo UI control states', () => {
       'disabled:!text-disabled-foreground'
     )
     expect(screen.getByRole('textbox', { name: '不可用多行输入' })).toHaveClass(
-      'border-border-subtle',
-      'disabled:border-disabled-border',
+      'border-0',
+      'focus-visible:ring-2',
+      'focus-visible:ring-ring',
       'disabled:bg-disabled-surface',
       'disabled:text-disabled-foreground'
     )
@@ -116,10 +114,14 @@ describe('TraceMemo UI control states', () => {
       'shadow-surface'
     )
     expect(screen.getByRole('checkbox', { name: '不可用多选' })).toHaveClass(
-      'border-muted-foreground/60'
+      'border-0',
+      'bg-muted-foreground/35',
+      'data-[state=checked]:bg-primary'
     )
     expect(screen.getByRole('radio', { name: '不可用单选' })).toHaveClass(
-      'border-muted-foreground/60'
+      'border-0',
+      'bg-muted-foreground/35',
+      'data-[state=checked]:bg-primary'
     )
   })
 

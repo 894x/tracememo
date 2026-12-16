@@ -1,4 +1,33 @@
 import React from 'react'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger
+} from '../ui'
+import {
+  Messages,
+  Search,
+  FileText,
+  Users,
+  Bolt,
+  Boxes,
+  Robot,
+  Download,
+  Terminal,
+  Settings,
+  Sparkles,
+  Bell,
+  ImageUp,
+  Compass,
+  Ellipsis
+} from '../ui/icons'
 import { AppPage, PRIMARY_NAV_ITEMS } from './navigation'
 import type { GroupExitMonitorState } from '../../../../shared/group-exit-monitor'
 import type { ExtensionNavigationIcon } from '../../../../shared/extensions/manifest'
@@ -6,10 +35,6 @@ import type {
   ExtensionNotificationSummary,
   PinnedExtensionNavItem
 } from '../../../../shared/extensions/types'
-
-interface NavIconProps {
-  page: AppPage
-}
 
 interface PrimaryNavigationProps {
   activePage: AppPage
@@ -22,160 +47,33 @@ interface PrimaryNavigationProps {
   onOpenPinnedExtension?: (item: PinnedExtensionNavItem) => void
 }
 
-function ExtensionNavIcon({ icon }: { icon: ExtensionNavigationIcon }): React.ReactElement {
-  switch (icon) {
-    case 'spark':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 3.5 14.3 9.7 20.5 12l-6.2 2.3L12 20.5l-2.3-6.2L3.5 12l6.2-2.3L12 3.5Z" />
-        </svg>
-      )
-    case 'bot':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <rect x="5" y="7.5" width="14" height="10.5" rx="3" />
-          <path d="M12 4.5v3" />
-          <circle cx="9.5" cy="12.5" r="1" />
-          <circle cx="14.5" cy="12.5" r="1" />
-        </svg>
-      )
-    case 'digest':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M6 4.5h9l3 3v12H6z" />
-          <path d="M9 10h6" />
-          <path d="M9 13.5h6" />
-          <path d="M9 17h4" />
-        </svg>
-      )
-    case 'bell':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M7 16.5h10l-1.2-2.2V10a3.8 3.8 0 0 0-7.6 0v4.3L7 16.5Z" />
-          <path d="M10.5 19a1.5 1.5 0 0 0 3 0" />
-        </svg>
-      )
-    case 'media':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <rect x="4.5" y="6" width="15" height="12" rx="2" />
-          <circle cx="9.5" cy="10.5" r="1.4" />
-          <path d="m6.5 16 4-3.5 2.8 2.2 2.2-1.8 2 3.1" />
-        </svg>
-      )
-    case 'compass':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="7.5" />
-          <path d="m14.8 9.2-1.8 4.6-4.6 1.8 1.8-4.6 4.6-1.8Z" />
-        </svg>
-      )
-    case 'message':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M5 6.5h14v9H9.5L6 18.5v-3H5v-9Z" />
-        </svg>
-      )
-    case 'puzzle':
-    default:
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M9.5 4.5h5v2a1.5 1.5 0 1 0 3 0v-2h1.5v15h-15v-15H5.5v2a1.5 1.5 0 1 1-3 0v-2H5" />
-        </svg>
-      )
-  }
-}
+const pageIcons = {
+  archive: Messages,
+  search: Search,
+  report: FileText,
+  'exit-monitor': Users,
+  automation: Bolt,
+  extensions: Boxes,
+  'agent-hub': Robot,
+  export: Download,
+  api: Terminal,
+  settings: Settings
+} satisfies Record<AppPage, typeof Messages>
 
-function NavIcon({ page }: NavIconProps): React.ReactElement {
-  switch (page) {
-    case 'archive':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M5 5.5h14v14H5z" />
-          <path d="M8 8.5h8" />
-          <path d="M8 12h8" />
-          <path d="M8 15.5h5" />
-        </svg>
-      )
-    case 'search':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="10.5" cy="10.5" r="5.5" />
-          <path d="m15 15 4 4" />
-        </svg>
-      )
-    case 'report':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M7 4.5h7l3 3v12H7z" />
-          <path d="M14 4.5v3h3" />
-          <path d="M9.5 13.5h5" />
-          <path d="M9.5 16.5h4" />
-        </svg>
-      )
-    case 'exit-monitor':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M5.5 19V6.5h8V19" />
-          <path d="M9.5 12h10" />
-          <path d="m16.5 9 3 3-3 3" />
-        </svg>
-      )
-    case 'extensions':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M9.5 4.5h5v2a1.5 1.5 0 1 0 3 0v-2h1.5v15h-15v-15H5.5v2a1.5 1.5 0 1 1-3 0v-2H5" />
-          <path d="M8.5 12h7" />
-          <path d="M8.5 16h4.5" />
-        </svg>
-      )
-    case 'export':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 4.5v9" />
-          <path d="m8.5 10 3.5 3.5 3.5-3.5" />
-          <path d="M5.5 15.5v3h13v-3" />
-        </svg>
-      )
-    case 'automation':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M13 4.5 7.5 13h4l-.5 6.5L16.5 11h-4z" />
-        </svg>
-      )
-    case 'agent-hub':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <rect x="5" y="7" width="14" height="11" rx="3" />
-          <path d="M12 4.5V7" />
-          <circle cx="9.5" cy="12" r="1" />
-          <circle cx="14.5" cy="12" r="1" />
-          <path d="M9.5 15h5" />
-        </svg>
-      )
-    case 'api':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M8 8.5 4.5 12 8 15.5" />
-          <path d="m16 8.5 3.5 3.5-3.5 3.5" />
-          <path d="m13.5 6.5-3 11" />
-        </svg>
-      )
-    case 'settings':
-      return (
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M12 4.5v2" />
-          <path d="M12 17.5v2" />
-          <path d="M4.5 12h2" />
-          <path d="M17.5 12h2" />
-          <path d="m6.8 6.8 1.4 1.4" />
-          <path d="m15.8 15.8 1.4 1.4" />
-          <path d="m17.2 6.8-1.4 1.4" />
-          <path d="m8.2 15.8-1.4 1.4" />
-        </svg>
-      )
-  }
+const extensionIcons = {
+  spark: Sparkles,
+  bot: Robot,
+  digest: FileText,
+  bell: Bell,
+  media: ImageUp,
+  compass: Compass,
+  message: Messages,
+  puzzle: Boxes
+} satisfies Record<ExtensionNavigationIcon, typeof Messages>
+
+function ExtensionNavIcon({ icon }: { icon: ExtensionNavigationIcon }): React.ReactElement {
+  const Icon = extensionIcons[icon] ?? Boxes
+  return <Icon size={18} />
 }
 
 /** 发送能力探活间隔：轮询只为点亮导航红点，低频足够。 */
@@ -289,29 +187,97 @@ export function PrimaryNavigation({
     void api.markGroupExitMonitorRead().catch(() => undefined)
   }, [activePage])
 
-  const coreItems = PRIMARY_NAV_ITEMS.filter((item) =>
-    ['archive', 'search', 'report', 'exit-monitor'].includes(item.id)
+  const pages = React.useRef<HTMLDivElement>(null)
+  const previousPage = React.useRef<AppPage | null>(null)
+  const narrow = useMediaQuery('(max-width: 1100px)')
+  const pinLimit = narrow ? 2 : 4
+  const visiblePins =
+    pinnedExtensions.length > pinLimit ? pinnedExtensions.slice(0, pinLimit - 1) : pinnedExtensions
+  const morePins = pinnedExtensions.slice(visiblePins.length)
+  const moreUnread = morePins.reduce(
+    (total, item) => total + (notificationSummary.unreadByExtension[item.extensionId] ?? 0),
+    0
   )
-  const toolItems = PRIMARY_NAV_ITEMS.filter((item) =>
-    ['automation', 'extensions', 'agent-hub', 'export', 'api'].includes(item.id)
-  )
-  const settingsItem = PRIMARY_NAV_ITEMS.find((item) => item.id === 'settings')
+  const moreActive = morePins.some((item) => item.extensionId === activePinnedExtensionId)
+
+  React.useLayoutEffect(() => {
+    const strip = pages.current
+    if (!strip) return
+    const revealCurrent = (): void => {
+      strip
+        .querySelector<HTMLElement>('[aria-current="page"]')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+    revealCurrent()
+
+    // Move only the selected tab's backdrop. Labels and hit targets stay still.
+    const from = previousPage.current
+    previousPage.current = activePinnedExtensionId ? null : activePage
+    const leaf = strip.querySelector<HTMLElement>('.primary-nav-leaf')
+    const previous = strip.querySelector<HTMLElement>(`[data-destination="${from}"]`)
+    if (
+      from !== activePage &&
+      previous &&
+      leaf?.animate &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      const before = previous.getBoundingClientRect()
+      const after = leaf.getBoundingClientRect()
+      const dx = before.left + before.width / 2 - after.left - after.width / 2
+      if (after.width > 0) {
+        leaf.animate(
+          [
+            { transform: `translateX(${dx}px) scaleX(${before.width / after.width})` },
+            { transform: `translateX(${dx * 0.38}px) scaleX(1.07) scaleY(0.94)`, offset: 0.48 },
+            { transform: 'none' }
+          ],
+          { duration: 220, easing: 'cubic-bezier(.28,.75,.27,1)' }
+        )
+      }
+    }
+    const observer = new ResizeObserver(revealCurrent)
+    observer.observe(strip)
+    return () => observer.disconnect()
+  }, [activePage, activePinnedExtensionId])
+
+  const pinBadge = (unread: number): React.ReactNode =>
+    unread > 0 && (
+      <span
+        className="primary-nav-badge primary-nav-badge-notification"
+        data-badge-kind="pinned-unread"
+        data-overflow={unread > 99 || undefined}
+        data-wide={unread > 9 || undefined}
+      >
+        {formatUnreadCount(unread)}
+      </span>
+    )
 
   const renderBuiltInItem = (item: (typeof PRIMARY_NAV_ITEMS)[number]): React.ReactElement => {
+    const Icon = pageIcons[item.id]
+    const selected = !activePinnedExtensionId && activePage === item.id
     const unpinnedUnread = item.id === 'extensions' ? notificationSummary.unpinnedUnread : 0
     const titleParts = [item.label]
+    if (item.id === 'exit-monitor' && unreadExitCount > 0)
+      titleParts.push(`${unreadExitCount} 条未读通知`)
     if (item.id === 'extensions' && sendUnavailable) titleParts.push('当前暂无发送能力')
     if (unpinnedUnread > 0) titleParts.push(`${unpinnedUnread} 条未读扩展通知`)
     return (
-      <button
+      <Button
+        variant="ghost"
+        size={item.id === 'settings' ? 'icon' : 'sm'}
+        data-destination={item.id}
         key={item.id}
         type="button"
-        className={`primary-nav-item ${!activePinnedExtensionId && activePage === item.id ? 'active' : ''}`}
+        className="primary-nav-item"
+        aria-current={selected ? 'page' : undefined}
         onClick={() => onPageChange(item.id)}
+        aria-label={item.label}
+        aria-description={titleParts.slice(1).join(' · ') || undefined}
         title={titleParts.join(' · ')}
       >
+        {selected && item.id !== 'settings' && <span aria-hidden className="primary-nav-leaf" />}
         <span className="primary-nav-mark" aria-hidden>
-          <NavIcon page={item.id} />
+          <Icon />
         </span>
         <span className="primary-nav-label">{item.label}</span>
         {(item.id === 'exit-monitor' && unreadExitCount > 0) ||
@@ -348,66 +314,81 @@ export function PrimaryNavigation({
             )}
           </span>
         ) : null}
-      </button>
+      </Button>
     )
   }
 
   return (
     <nav className="primary-navigation" aria-label="一级导航">
-      <div className="primary-nav-group">
-        <span className="primary-nav-group-label">工作区</span>
-        {coreItems.map(renderBuiltInItem)}
+      <div ref={pages} className="primary-nav-pages">
+        {PRIMARY_NAV_ITEMS.filter((item) => item.id !== 'settings').map(renderBuiltInItem)}
       </div>
-      <div className="primary-nav-group">
-        <span className="primary-nav-group-label">工具</span>
-        {toolItems.map(renderBuiltInItem)}
-      </div>
-      {pinnedExtensions.length > 0 && (
-        <div className="primary-nav-group primary-nav-pinned-group">
-          <span className="primary-nav-group-label">已固定扩展</span>
-          {pinnedExtensions.map((item) => {
-            const isActive = activePinnedExtensionId === item.extensionId
+      <div className="app-header-spacer" aria-hidden />
+      <div className="primary-nav-tools">
+        <TooltipProvider delayDuration={350}>
+          {visiblePins.map((item) => {
             const unread = notificationSummary.unreadByExtension[item.extensionId] ?? 0
+            const isActive = activePinnedExtensionId === item.extensionId
+            const label = unread > 0 ? `${item.label}，${unread} 条未读通知` : item.label
             return (
-              <button
-                key={`ext:${item.extensionId}`}
-                type="button"
-                data-pinned-extension-id={item.extensionId}
-                className={`primary-nav-item primary-nav-item-pinned ${isActive ? 'active' : ''}`}
-                onClick={() => onOpenPinnedExtension?.(item)}
-                title={
-                  unread > 0
-                    ? `${item.label}（${unread} 条未读通知）`
-                    : `${item.label}（已固定扩展）`
-                }
-                aria-label={unread > 0 ? `${item.label}，${unread} 条未读通知` : item.label}
-              >
-                <span className="primary-nav-mark" aria-hidden>
-                  <ExtensionNavIcon icon={item.icon} />
-                </span>
-                <span className="primary-nav-label">{item.label}</span>
-                {unread > 0 && (
-                  <span className="primary-nav-item-badges">
-                    <span
-                      className="primary-nav-badge primary-nav-badge-notification"
-                      data-badge-kind="pinned-unread"
-                      data-overflow={unread > 99 || undefined}
-                      data-wide={unread > 9 || undefined}
-                    >
-                      {formatUnreadCount(unread)}
-                    </span>
-                  </span>
-                )}
-              </button>
+              <Tooltip key={item.extensionId}>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    data-pinned-extension-id={item.extensionId}
+                    aria-current={isActive ? 'page' : undefined}
+                    className="primary-nav-item primary-nav-item-pinned"
+                    onClick={() => onOpenPinnedExtension?.(item)}
+                    aria-label={label}
+                  >
+                    <ExtensionNavIcon icon={item.icon} />
+                    <span className="sr-only">{item.label}</span>
+                    {pinBadge(unread)}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{label}</TooltipContent>
+              </Tooltip>
             )
           })}
-        </div>
-      )}
-      {settingsItem && (
-        <div className="primary-nav-group primary-nav-settings-group">
-          {renderBuiltInItem(settingsItem)}
-        </div>
-      )}
+        </TooltipProvider>
+        {morePins.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="primary-nav-item primary-nav-more"
+                aria-current={moreActive ? 'page' : undefined}
+                aria-label={moreUnread ? `更多固定扩展，${moreUnread} 条未读通知` : '更多固定扩展'}
+                title="更多固定扩展"
+              >
+                <Ellipsis />
+                {pinBadge(moreUnread)}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-w-72">
+              {morePins.map((item) => {
+                const unread = notificationSummary.unreadByExtension[item.extensionId] ?? 0
+                return (
+                  <DropdownMenuItem
+                    key={item.extensionId}
+                    data-pinned-extension-id={item.extensionId}
+                    className="gap-2 aria-[current=page]:bg-accent"
+                    aria-current={activePinnedExtensionId === item.extensionId ? 'page' : undefined}
+                    onSelect={() => onOpenPinnedExtension?.(item)}
+                  >
+                    <ExtensionNavIcon icon={item.icon} />
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.label}</span>
+                    {pinBadge(unread)}
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {PRIMARY_NAV_ITEMS.filter((item) => item.id === 'settings').map(renderBuiltInItem)}
+      </div>
     </nav>
   )
 }

@@ -708,7 +708,7 @@ test('SETTINGS-05 AI model editor keeps provider and capability semantics', asyn
     await expect(fixture.page.getByRole('heading', { name: '编辑供应商' })).toBeVisible()
     await expect(fixture.page.getByLabel('供应商名称')).toBeFocused()
     await expect(fixture.page.locator('#ai-provider-editor')).toBeInViewport()
-    await fixture.page.getByRole('button', { name: '关闭' }).click()
+    await fixture.page.getByRole('button', { name: '关闭', exact: true }).click()
 
     await fixture.page.getByRole('button', { name: '添加供应商' }).click()
     await expect(fixture.page.getByRole('heading', { name: '新增供应商' })).toBeVisible()
@@ -839,8 +839,15 @@ test('API-01 manages the local API token and previews the Reader Skill safely', 
     await fixture.page.getByRole('button', { name: '显示 Token' }).click()
     await expect(fixture.page.getByText('fixture-api-token')).toBeVisible()
 
-    fixture.page.once('dialog', (dialog) => dialog.accept())
-    await fixture.page.getByRole('button', { name: '重新生成 Token' }).click()
+    const rotate = fixture.page.getByRole('button', {name: '重新生成 Token'})
+    const confirm = fixture.page.getByRole('alertdialog', {name: '重新生成 API Token？'})
+    await rotate.click()
+    await expect(confirm.getByRole('button', {name: '取消'})).toBeFocused()
+    await fixture.page.keyboard.press('Escape')
+    await expect(confirm).toBeHidden()
+    await expect(rotate).toBeFocused()
+    await rotate.click()
+    await confirm.getByRole('button', {name:'重新生成',exact:true}).click()
     await expect(fixture.page.getByText('Token 已生成')).toBeVisible()
 
     const moreTrigger = fixture.page
@@ -936,8 +943,7 @@ test('EXPORT-02 large contact list stays bounded and searchable', async () => {
       fixture.page.getByRole('button', { name: /^全部导出/ }),
       fixture.page
         .getByRole('radiogroup', { name: '导出格式' })
-        .getByRole('radio', { name: /HTML/ }),
-      fixture.page.locator('.export-workspace > aside:first-child > button:last-child')
+        .getByRole('radio', { name: /HTML/ })
     ]
     for (const button of compositeButtons) {
       await expect(button).toBeVisible()
@@ -947,6 +953,11 @@ test('EXPORT-02 large contact list stays bounded and searchable', async () => {
         )
       ).toBe(true)
     }
+
+    const account = fixture.page.locator('.app-header-tools .account-summary')
+    await expect(account).toBeVisible()
+    await expect(account).toHaveCSS('width', '28px')
+    await expect(account).toHaveCSS('height', '28px')
 
     const previewGeometryIsStable = await fixture.page
       .locator('.export-workspace > aside:last-child')
@@ -1097,7 +1108,8 @@ test('ASK-01 uses the local fixed AI service and keeps evidence in the UI', asyn
     await fixture.page.getByRole('button', { name: '测试群讨论了什么？', exact: true }).click()
     const toastClose = fixture.page.getByRole('button', { name: '关闭通知' })
     await expect(toastClose).toBeVisible()
-    expect(await toastClose.boundingBox()).toMatchObject({ width: 28, height: 28 })
+    await expect(toastClose).toHaveCSS('width', '28px')
+    await expect(toastClose).toHaveCSS('height', '28px')
     await toastClose.click()
     await expect(toastClose).toHaveCount(0)
 

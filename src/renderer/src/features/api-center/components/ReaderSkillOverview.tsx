@@ -1,3 +1,4 @@
+import { ArrowRight, ExternalLink, GitHubIcon, Ellipsis } from '../../../components/ui/icons'
 import { type ReactElement } from 'react'
 import {
   Button,
@@ -12,6 +13,7 @@ import { SkillDetails } from './SkillDetails'
 import { SkillInstallFlow } from './SkillInstallFlow'
 
 interface Props {
+  runtimeTrigger?: React.ReactNode
   skill: SkillStatus | null
   service: ApiServiceState | null
   dbReady: boolean
@@ -26,6 +28,7 @@ interface Props {
 }
 
 export function ReaderSkillOverview({
+  runtimeTrigger,
   skill,
   service,
   dbReady,
@@ -53,6 +56,7 @@ export function ReaderSkillOverview({
             <p>通过本地 HTTP API 读取 TraceMemo 已解锁的微信聊天数据</p>
           </div>
           <div className="api-header-actions">
+            {runtimeTrigger}
             <Button size="sm" variant="outline" onClick={onPreview} disabled={!skill?.available}>
               预览 Skill
             </Button>
@@ -66,14 +70,19 @@ export function ReaderSkillOverview({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="sm" variant="ghost">
+                  <Ellipsis size={16} />
                   更多
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={onOpenFolder} disabled={!skill?.available}>
+                  <ExternalLink size={16} />
                   打开本地文件夹
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={onOpenGithub}>查看 GitHub 最新版本</DropdownMenuItem>
+                <DropdownMenuItem onSelect={onOpenGithub}>
+                  <GitHubIcon size={16} />
+                  查看 GitHub 最新版本
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -95,11 +104,17 @@ export function ReaderSkillOverview({
           </p>
           <div className="api-flow">
             <span>AI Agent</span>
-            <b>→</b>
+            <b>
+              <ArrowRight size={16} />
+            </b>
             <strong>Reader Skill</strong>
-            <b>→</b>
+            <b>
+              <ArrowRight size={16} />
+            </b>
             <span>Local HTTP API</span>
-            <b>→</b>
+            <b>
+              <ArrowRight size={16} />
+            </b>
             <span>本地微信数据库</span>
           </div>
         </div>

@@ -1,6 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import { ConfirmationProvider } from './components/ui/confirmation'
+import { WindowClosePrompt } from './components/layout/WindowClosePrompt'
 import { ToastProvider, TooltipProvider } from './components/ui'
 import './styles/tailwind.css'
 import './styles/index.scss'
@@ -40,7 +42,10 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <TooltipProvider>
       <ToastProvider>
-        <App />
+        <ConfirmationProvider>
+          <App />
+        </ConfirmationProvider>
+        <WindowClosePrompt />
       </ToastProvider>
     </TooltipProvider>
   </React.StrictMode>

@@ -49,6 +49,7 @@ export function ConversationItem({
     <button
       type="button"
       className={`conversation-item ${active ? 'active' : ''}`}
+      aria-pressed={active}
       onClick={() => onSelect(contact)}
       title={
         contact.wechatId ||
@@ -56,7 +57,6 @@ export function ConversationItem({
         (internalWxid !== displayName ? internalWxid : displayName)
       }
     >
-      <span className="conversation-item-active-mark" aria-hidden />
       <span className="conversation-item-avatar">
         {avatar && !avatarFailed ? (
           <img

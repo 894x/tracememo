@@ -553,7 +553,7 @@ export function PersonalWechatSendPage({
                   ).map(([label, available]) => (
                     <div
                       key={label}
-                      className="rounded-lg border border-border-subtle px-3 py-2"
+                      className="rounded-lg bg-surface px-3 py-2"
                     >
                       <span className="block text-xs text-muted-foreground">{label}</span>
                       <strong className="mt-1 block text-sm">

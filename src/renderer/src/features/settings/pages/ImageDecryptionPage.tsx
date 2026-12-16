@@ -1,3 +1,4 @@
+import { ShieldCheck } from '../../../components/ui/icons'
 import type { SettingsSelfInfo } from '../model/types'
 import { AutoDetectImageKeySection } from '../image-decryption/AutoDetectImageKeySection'
 import { DangerZone } from '../image-decryption/DangerZone'
@@ -46,9 +47,7 @@ export function ImageDecryptionPage({
       <div className="settings-page-scroll">
         <div className="settings-page-content image-decryption-content">
           <section className="settings-privacy-notice">
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M12 3 5.5 5.7v5.2c0 4.3 2.7 8.2 6.5 10.1 3.8-1.9 6.5-5.8 6.5-10.1V5.7L12 3Z" />
-            </svg>
+            <ShieldCheck />
             <div>
               <strong>图片仅在本机解析</strong>
               <p>TraceMemo 不会上传您的微信图片。所有图片解析和缓存处理均在本地完成。</p>

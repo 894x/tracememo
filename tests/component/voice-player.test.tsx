@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { VoicePlayer } from '../../src/renderer/src/components/VoicePlayer'
@@ -69,6 +69,25 @@ describe('VoicePlayer', () => {
       cancelVoiceRecognition: vi.fn(),
       onVoiceModelProgress: vi.fn(() => vi.fn())
     } as typeof window.api
+  })
+
+  it('opens a themed source menu, restores focus and reports lookup errors inline', async () => {
+    const user = userEvent.setup()
+    const reveal = vi.fn().mockResolvedValue({ success: false, error: '无法打开语音源文件' })
+    window.api.revealVoiceSource = reveal
+    const {container} = renderPlayer(2)
+    const trigger = container.querySelector('.voice-message') as HTMLElement
+    fireEvent.contextMenu(trigger, {clientX: 150, clientY: 190})
+    const item = await screen.findByRole('menuitem', {name:'查找语音源文件'})
+    expect(item.querySelector('svg[data-cute-icon]')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(trigger).toHaveFocus())
+    expect(reveal).not.toHaveBeenCalled()
+    await user.keyboard('{Shift>}{F10}{/Shift}')
+    await user.click(await screen.findByRole('menuitem', {name:'查找语音源文件'}))
+    expect(reveal).toHaveBeenCalledWith(expect.objectContaining({sessionId: 'filehelper',localId:11}))
+    expect(await screen.findByRole('alert')).toHaveTextContent('无法打开语音源文件')
+    expect(play).not.toHaveBeenCalled()
   })
 
   it('waits for decrypted bytes and calls play on the first click', async () => {

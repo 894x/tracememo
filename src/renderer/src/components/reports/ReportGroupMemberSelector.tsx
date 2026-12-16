@@ -1,3 +1,4 @@
+import { UserRound } from '../ui/icons'
 import React, { useEffect, useMemo, useState } from 'react'
 import type { Contact } from '../../../../shared/types'
 import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui'
@@ -99,6 +100,7 @@ export function ReportGroupMemberSelector({
           aria-label="搜索群成员"
         />
         <Select
+          icon={<UserRound size={16} />}
           key={`${sourceContactId}:${loading ? 'loading' : 'ready'}`}
           value={selectedMember?.wxid || undefined}
           disabled={disabled || loading || !filteredMembers.length}

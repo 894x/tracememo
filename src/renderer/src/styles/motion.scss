@@ -1,0 +1,270 @@
+// UI Moments references: Leaf Tabs, Ink Switch, Drawer and Teaching Popover.
+// The primary navigation moves only its backdrop; popup geometry stays owned by Radix.
+:root {
+  --tm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --tm-ease-return: cubic-bezier(0.2, 0.9, 0.34, 1.12);
+  --tm-ease-in: cubic-bezier(0.45, 0, 0.8, 0.65);
+  --tm-motion-exit: 130ms;
+}
+
+.primary-nav-pages {
+  isolation: isolate;
+
+  button[aria-current='page'] {
+    background: transparent;
+    &:hover {
+      background: transparent;
+    }
+    &:hover .primary-nav-leaf {
+      background: color-mix(in srgb, var(--tm-header-accent) 22%, var(--tm-header-surface));
+    }
+  }
+}
+
+.primary-nav-leaf {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--tm-header-selection);
+  pointer-events: none;
+}
+
+.tm-dialog {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  outline: none;
+}
+
+// Keep dropdowns above a dialog even when the trigger is nested inside a drawer.
+.tm-popup,
+[data-select-content] {
+  z-index: calc(var(--tm-z-modal) + 2);
+  transform-origin: var(--radix-popper-transform-origin, center top);
+  box-shadow: var(--tm-shadow-popover);
+  --popup-x: 0px;
+  --popup-y: -5px;
+
+  &[data-side='top'] {
+    --popup-y: 5px;
+  }
+  &[data-side='left'] {
+    --popup-y: 0px;
+    --popup-x: 5px;
+  }
+  &[data-side='right'] {
+    --popup-y: 0px;
+    --popup-x: -5px;
+  }
+  &[data-state='closed'] {
+    pointer-events: none;
+  }
+}
+
+.tm-switch {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    clip-path: circle(0% at 26% 50%);
+    background: var(--wxex-brand);
+  }
+  &[data-state='checked']:enabled::before {
+    clip-path: circle(85% at 26% 50%);
+  }
+}
+
+@keyframes tm-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tm-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tm-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes tm-popup-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--popup-x), var(--popup-y)) scale(0.965);
+  }
+  65% {
+    opacity: 1;
+  }
+}
+@keyframes tm-popup-out {
+  to {
+    opacity: 0;
+    transform: translate(var(--popup-x), var(--popup-y)) scale(0.98);
+  }
+}
+@keyframes tm-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.974);
+  }
+  68% {
+    opacity: 1;
+  }
+}
+@keyframes tm-dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(5px) scale(0.984);
+  }
+}
+@keyframes tm-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes tm-drawer-out {
+  to {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+@keyframes tm-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes tm-toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+@keyframes tm-selection-in {
+  from {
+    opacity: 0.25;
+    transform: translateY(2px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tm-popup,
+  [data-select-content] {
+    &[data-state='open'] {
+      animation: tm-popup-in 190ms var(--tm-ease-out);
+    }
+    &[data-state='closed'] {
+      animation: tm-popup-out 120ms var(--tm-ease-in) forwards;
+    }
+  }
+
+  [data-select-trigger] [data-cute-icon='ChevronDown'],
+  button[aria-haspopup='menu'] [data-cute-icon='ChevronDown'] {
+    transition: rotate var(--tm-motion-normal) var(--tm-ease-return);
+  }
+  :is([data-select-trigger], button[aria-haspopup='menu'])[aria-expanded='true']
+    [data-cute-icon='ChevronDown'] {
+    rotate: 180deg;
+  }
+
+  .tm-tip[data-state$='open'] {
+    animation: tm-page-in 140ms var(--tm-ease-out);
+  }
+  .tm-tip[data-state='closed'] {
+    animation: tm-fade-out 100ms ease-in forwards;
+  }
+  .tm-overlay[data-state='open'] {
+    animation: tm-fade-in 180ms ease-out;
+  }
+  .tm-overlay[data-state='closed'] {
+    animation: tm-fade-out var(--tm-motion-exit) ease-in forwards;
+  }
+  .tm-dialog[data-state='open'] {
+    animation: tm-dialog-in 220ms var(--tm-ease-out);
+  }
+  .tm-dialog[data-state='closed'] {
+    animation: tm-dialog-out var(--tm-motion-exit) var(--tm-ease-in) forwards;
+  }
+
+  .inspector-sheet[data-state='open'] {
+    animation: tm-drawer-in 220ms var(--tm-ease-out);
+  }
+  .inspector-sheet[data-state='closed'] {
+    animation: tm-drawer-out 150ms var(--tm-ease-in) forwards;
+  }
+  @media (max-width: 1180px) {
+    .ai-search-evidence-panel.is-responsive-open {
+      animation: tm-drawer-in 220ms var(--tm-ease-out);
+    }
+  }
+
+  .app-shell-content > :only-child:not(.app-toast),
+  .settings-page-panel > .settings-page,
+  .ai-search-scope-panel:not([hidden]) {
+    animation: tm-page-in 180ms var(--tm-ease-out);
+  }
+
+  .tm-toast[data-state='open']:not([data-swipe]) {
+    animation: tm-toast-in 210ms var(--tm-ease-return);
+  }
+  .tm-toast[data-state='closed'] {
+    animation: tm-toast-out var(--tm-motion-exit) ease-in forwards;
+  }
+  .tm-tab[data-state='active'],
+  [role='option'][data-state='checked'] [data-cute-icon='Check'] {
+    animation: tm-selection-in 170ms var(--tm-ease-out);
+  }
+
+  .tm-switch:enabled {
+    &::before {
+      transition: clip-path 210ms var(--tm-ease-out);
+    }
+    > span {
+      transition:
+        transform 220ms var(--tm-ease-return),
+        background-color 140ms;
+    }
+    &:active > span {
+      scale: 1.06 0.94;
+    }
+  }
+
+  .app-desktop-header button,
+  .tm-popup button,
+  [data-select-trigger] {
+    transition:
+      background-color 160ms var(--tm-ease-out),
+      color 160ms,
+      opacity 150ms;
+    &:active:enabled {
+      opacity: 0.76;
+      transition-duration: 45ms;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-dialog,
+  .tm-overlay,
+  .tm-popup,
+  .inspector-sheet,
+  .tm-toast,
+  .tm-tip,
+  [data-select-content] {
+    animation: none !important;
+  }
+}

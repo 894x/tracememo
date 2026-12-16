@@ -17,7 +17,7 @@ export function ConversationContentSearch({
 }: ConversationContentSearchProps): React.ReactElement {
   return (
     <div className="chat-content-search">
-      <span className="chat-content-search-icon pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2">
+      <span className="chat-content-search-icon flex shrink-0" aria-hidden>
         <SearchIcon />
       </span>
       <Input
@@ -26,19 +26,15 @@ export function ConversationContentSearch({
         aria-label="搜索当前聊天内容"
         placeholder="搜索当前聊天内容"
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 pr-10 pl-9 text-xs min-[901px]:pr-[7.5rem]"
+        className="flex-1 bg-transparent px-0 text-[13px] hover:bg-transparent focus-visible:ring-0"
         autoFocus
       />
-      <span className="chat-content-search-count absolute right-10 top-1/2 -translate-y-1/2">
-        {value ? `${resultCount} 条结果` : '输入关键词'}
-      </span>
-      <IconButton
-        label="关闭搜索"
-        variant="ghost"
-        tooltip="关闭搜索"
-        className="absolute right-1 top-1 h-7 w-7"
-        onClick={onClose}
-      >
+      {value && (
+        <span className="chat-content-search-count" role="status">
+          {resultCount} 条结果
+        </span>
+      )}
+      <IconButton label="关闭搜索" variant="ghost" tooltip="关闭搜索" onClick={onClose}>
         <CloseIcon />
       </IconButton>
     </div>

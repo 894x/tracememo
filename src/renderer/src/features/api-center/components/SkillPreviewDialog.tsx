@@ -40,7 +40,7 @@ export function SkillPreviewDialog({
             document.activeElement instanceof HTMLElement ? document.activeElement : null
         }}
       >
-        <DialogHeader className="flex-row items-center justify-between space-y-0 border-b border-border px-6 py-4 pr-14">
+        <DialogHeader className="flex-row items-center justify-between space-y-0 px-6 py-4 pr-14">
           <div className="flex min-w-0 items-baseline gap-2">
             <DialogTitle className="truncate tracking-normal">
               TraceMemo Reader Skill 预览

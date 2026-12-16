@@ -180,6 +180,35 @@ import type {
 
 // 渲染器的自定义 API
 const api = {
+  windowControls: {
+    enabled: process.isMainFrame && process.argv.includes('--tracememo-window-controls'),
+    isMaximized: (): Promise<boolean> => ipcRenderer.invoke('window:isMaximized'),
+    onMaximizedChange: (callback: (maximized: boolean) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, maximized: boolean): void =>
+        callback(maximized)
+      ipcRenderer.on('window:maximized', listener)
+      return () => {
+        ipcRenderer.removeListener('window:maximized', listener)
+      }
+    },
+    onCloseRequested: (callback: (requestId: number) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, requestId: number): void =>
+        callback(requestId)
+      ipcRenderer.on('window:closeRequested', listener)
+      ipcRenderer.send('window:closePromptReady')
+      return () => {
+        ipcRenderer.removeListener('window:closeRequested', listener)
+      }
+    },
+    respondToClose: (
+      requestId: number,
+      action: 'cancel' | 'tray' | 'quit',
+      remember: boolean
+    ): Promise<boolean> => ipcRenderer.invoke('window:respondToClose', requestId, action, remember),
+    minimize: (): void => ipcRenderer.send('window:minimize'),
+    toggleMaximize: (): void => ipcRenderer.send('window:toggleMaximize'),
+    close: (): void => ipcRenderer.send('window:close')
+  },
   writeAppLog: (entry: AppLogEntry) => ipcRenderer.invoke('app-log:write', entry),
   getAppLogPath: () => ipcRenderer.invoke('app-log:getPath'),
   revealAppLog: () => ipcRenderer.invoke('app-log:reveal'),
@@ -570,8 +599,8 @@ const api = {
   copyImage: (base64String) => ipcRenderer.invoke('copy-image', base64String),
   getVoiceData: (sessionId: string, localId: number, createTime: number, svrId?: string | number) =>
     ipcRenderer.invoke('db:getVoiceData', sessionId, localId, createTime, svrId),
-  showVoiceSourceContextMenu: (reference: VoiceMessageReference) =>
-    ipcRenderer.invoke('voice:showSourceContextMenu', reference),
+  revealVoiceSource: (reference: VoiceMessageReference) =>
+    ipcRenderer.invoke('voice:revealSource', reference),
   getVoiceModelStatus: (): Promise<VoiceModelStatus> => ipcRenderer.invoke('voice:getModelStatus'),
   downloadVoiceModel: (): Promise<VoiceModelDownloadResult> =>
     ipcRenderer.invoke('voice:downloadModel'),
@@ -655,14 +684,16 @@ const api = {
   onOriginalImageDownloaded: (
     callback: (event: OriginalImageDownloadedEvent) => void
   ): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, payload: OriginalImageDownloadedEvent) =>
-      callback(payload)
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      payload: OriginalImageDownloadedEvent
+    ): void => callback(payload)
     ipcRenderer.on('image:originalDownloaded', listener)
     return () => ipcRenderer.removeListener('image:originalDownloaded', listener)
   },
   /** 订阅后台自动下载视频完成事件，实时更新已渲染的视频气泡。 */
   onVideoDownloaded: (callback: (event: VideoDownloadedEvent) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, payload: VideoDownloadedEvent) =>
+    const listener = (_event: Electron.IpcRendererEvent, payload: VideoDownloadedEvent): void =>
       callback(payload)
     ipcRenderer.on('video:downloaded', listener)
     return () => ipcRenderer.removeListener('video:downloaded', listener)

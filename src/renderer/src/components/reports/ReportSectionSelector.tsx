@@ -1,3 +1,4 @@
+import { LockKeyhole } from '../ui/icons'
 import React from 'react'
 
 const SECTIONS = [
@@ -21,10 +22,7 @@ export function ReportSectionSelector(): React.ReactElement {
       <div className="report-readonly-modules" aria-label="当前模板固定生成以下内容">
         {SECTIONS.map((label) => (
           <span key={label}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <rect x="7" y="10" width="10" height="8" rx="1.5" />
-              <path d="M9 10V7.5a3 3 0 0 1 6 0V10" />
-            </svg>
+            <LockKeyhole size={16} />
             {label}
           </span>
         ))}

@@ -1,3 +1,4 @@
+import { Robot } from '../../components/ui/icons'
 import React from 'react'
 import type {
   AgentHubConversationMessage,
@@ -37,14 +38,7 @@ interface AgentHubConversationPanelProps {
 function AgentHubBotAvatar({ size = 32 }: { size?: number }): React.ReactElement {
   return (
     <span className="agent-hub-bot-avatar" style={{ width: size, height: size }} aria-hidden>
-      <svg viewBox="0 0 24 24" width={size * 0.62} height={size * 0.62} role="presentation">
-        <rect x="4.5" y="8" width="15" height="11" rx="3" fill="currentColor" />
-        <rect x="11" y="3.6" width="2" height="3.4" rx="1" fill="currentColor" />
-        <circle cx="12" cy="3.2" r="1.4" fill="currentColor" />
-        <circle cx="9.2" cy="12.6" r="1.5" fill="var(--wxex-bg-elevated)" />
-        <circle cx="14.8" cy="12.6" r="1.5" fill="var(--wxex-bg-elevated)" />
-        <rect x="9.4" y="16" width="5.2" height="1.4" rx="0.7" fill="var(--wxex-bg-elevated)" />
-      </svg>
+      <Robot size={size * 0.62} />
     </span>
   )
 }

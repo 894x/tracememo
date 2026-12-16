@@ -1,5 +1,15 @@
+import { ChevronUp, ChevronDown, Eye, ShieldCheck, Bolt } from '../../components/ui/icons'
 import * as React from 'react'
-import { Button, Spinner, useToast } from '../../components/ui'
+import {
+  Button,
+  Spinner,
+  useToast,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem
+} from '../../components/ui'
 import type { InstalledExtension } from '../../../../shared/extensions/types'
 import type {
   ExtensionRouteParticipant,
@@ -11,6 +21,12 @@ import type {
 } from '../../../../shared/extensions/routing'
 
 const MODE_ORDER: ExtensionRoutingMode[] = ['exclusive', 'observer', 'fallback']
+
+const MODE_ICONS = {
+  exclusive: <Bolt size={16} />,
+  observer: <Eye size={16} />,
+  fallback: <ShieldCheck size={16} />
+}
 
 const MODE_LABELS: Record<ExtensionRoutingMode, string> = {
   exclusive: '独占认领',
@@ -318,7 +334,7 @@ export function ExtensionRoutingPanel({
                           disabled={busy || index === 0}
                           onClick={() => void move(mode, index, -1)}
                         >
-                          ▲
+                          <ChevronUp size={16} />
                         </button>
                         <button
                           type="button"
@@ -328,7 +344,7 @@ export function ExtensionRoutingPanel({
                           disabled={busy || index === group.length - 1}
                           onClick={() => void move(mode, index, 1)}
                         >
-                          ▼
+                          <ChevronDown size={16} />
                         </button>
                       </div>
                       <div className="extension-routing-main">
@@ -347,22 +363,27 @@ export function ExtensionRoutingPanel({
                         <div className="extension-routing-controls">
                           <label className="extension-routing-field">
                             <span>模式</span>
-                            <select
+                            <Select
                               value={entry.mode}
                               disabled={busy}
-                              onChange={(event) =>
-                                void changeMode(
-                                  entry.extensionId,
-                                  event.target.value as ExtensionRoutingMode
-                                )
+                              onValueChange={(mode) =>
+                                void changeMode(entry.extensionId, mode as ExtensionRoutingMode)
                               }
                             >
-                              {MODE_ORDER.map((option) => (
-                                <option key={option} value={option}>
-                                  {MODE_LABELS[option]}
-                                </option>
-                              ))}
-                            </select>
+                              <SelectTrigger
+                                className="w-32 text-xs"
+                                aria-label={`模式 · ${nameOf(entry.extensionId)}`}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {MODE_ORDER.map((option) => (
+                                  <SelectItem key={option} value={option} icon={MODE_ICONS[option]}>
+                                    {MODE_LABELS[option]}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           </label>
                           <label className="extension-routing-field">
                             <span>优先级</span>

@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
+import { renderWithFeedback as render } from './support/renderWithFeedback'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { VoiceRecognitionPage } from '../../src/renderer/src/features/settings/pages/VoiceRecognitionPage'
@@ -36,6 +37,22 @@ describe('voice recognition settings', () => {
     expect(screen.getByRole('link', { name: 'sherpa-onnx（Apache-2.0）' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '打开模型目录' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '删除模型' })).toBeInTheDocument()
+  })
+
+  it('cancels and confirms removal of a downloaded model in the app', async () => {
+    const user = userEvent.setup()
+    render(<VoiceRecognitionPage onNotice={vi.fn()} />)
+    const remove = await screen.findByRole('button', { name: '删除模型' })
+    await user.click(remove)
+    expect(screen.getByRole('alertdialog', { name: '删除离线语音模型？' })).toHaveTextContent(
+      '重新下载'
+    )
+    await user.click(screen.getByRole('button', { name: '取消' }))
+    expect(window.api.removeVoiceModel).not.toHaveBeenCalled()
+    await user.click(remove)
+    await user.click(screen.getByRole('button', { name: '确认删除' }))
+    expect(window.api.removeVoiceModel).toHaveBeenCalledOnce()
+    expect(await screen.findByRole('button', { name: '下载模型' })).toBeVisible()
   })
 
   it('downloads the model from the centralized settings page', async () => {

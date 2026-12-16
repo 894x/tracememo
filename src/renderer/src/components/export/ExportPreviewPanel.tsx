@@ -1,3 +1,4 @@
+import { Check } from '../ui/icons'
 import React from 'react'
 import { Button, Progress } from '../ui'
 import type { Message } from './exportTypes'
@@ -77,10 +78,12 @@ export function ExportPreviewPanel({
     : ''
 
   return (
-    <aside className="export-preview-panel flex min-h-0 min-w-0 flex-col overflow-hidden border-l border-border max-[1100px]:hidden">
+    <aside
+      className={`export-preview-panel min-h-0 min-w-0 overflow-hidden rounded-xl bg-surface-muted ${status === 'idle' ? 'is-idle' : ''}`}
+    >
       {status === 'idle' && (
         <>
-          <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-border px-[18px] text-xs text-foreground">
+          <div className="flex h-11 items-center justify-between px-4 text-xs text-foreground">
             <strong className="font-semibold">导出预览</strong>
             <span className="text-[11px] text-muted-foreground">
               {allExport
@@ -90,8 +93,8 @@ export function ExportPreviewPanel({
                   : '仅预览最近 20 条'}
             </span>
           </div>
-          <div className="min-h-0 flex-1 overflow-auto px-3.5 py-4">
-            <div className="mx-auto mb-[18px] w-fit rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground">
+          <div className="min-h-0 overflow-auto px-4">
+            <div className="mx-auto mb-4 w-fit rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
               {allExport ? '全量归档' : '最近消息'}
             </div>
             {(allExport
@@ -145,9 +148,9 @@ export function ExportPreviewPanel({
                     )}
                   </span>
                   <span
-                    className={`export-preview-bubble max-w-[78%] rounded-lg px-2.5 py-2 text-xs leading-[18px] text-foreground shadow-surface ${
+                    className={`export-preview-bubble max-w-[78%] rounded-lg px-2.5 py-2 text-xs leading-[18px] text-foreground ${
                       systemMessage
-                        ? 'max-w-[92%] bg-muted px-2.5 py-1 text-center text-[11px] text-muted-foreground shadow-none'
+                        ? 'max-w-[92%] bg-muted px-2.5 py-1 text-center text-[11px] text-muted-foreground'
                         : message.isSender
                           ? 'bg-accent'
                           : 'bg-surface'
@@ -168,7 +171,7 @@ export function ExportPreviewPanel({
               )
             })}
           </div>
-          <div className="grid shrink-0 gap-3 border-t border-border p-[18px]">
+          <div className="mx-3 grid gap-2 rounded-lg bg-surface p-3 tabular-nums">
             <span className="flex justify-between text-xs text-muted-foreground">
               预览消息<strong>{previewItems.length}</strong>
             </span>
@@ -187,13 +190,13 @@ export function ExportPreviewPanel({
         </>
       )}
       {status === 'running' && (
-        <div className="grid h-full content-center gap-3 p-7 text-center">
+        <div className="grid h-full content-center gap-3 overflow-y-auto p-5 text-center">
           <h2 className="text-lg font-bold tracking-normal text-foreground">正在导出</h2>
           <p className="text-xs leading-[18px] text-muted-foreground">
             导出任务在后台运行，不影响档案浏览。
           </p>
           {currentTargetText && (
-            <div className="my-1 grid gap-1 rounded-lg border border-border bg-surface p-3">
+            <div className="my-1 grid gap-1 rounded-lg bg-surface p-3">
               <span className="text-[10px] text-muted-foreground">
                 {progress?.currentTargetType === 'group' ? '群聊' : '联系人'}
               </span>
@@ -233,15 +236,15 @@ export function ExportPreviewPanel({
           {transcriptStatsText && (
             <span className="text-[11px] text-muted-foreground">{transcriptStatsText}</span>
           )}
-          <Button variant="outline" onClick={() => onCancel(jobId)}>
+          <Button variant="secondary" onClick={() => onCancel(jobId)}>
             取消导出
           </Button>
         </div>
       )}
       {status === 'completed' && (
-        <div className="grid h-full content-center gap-3 p-7 text-center">
-          <div className="mx-auto grid h-[58px] w-[58px] place-items-center rounded-full border-[5px] border-primary/10 bg-surface text-3xl text-primary">
-            ✓
+        <div className="grid h-full content-center gap-3 overflow-y-auto p-5 text-center">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-success/10 text-success">
+            <Check size={26} />
           </div>
           <h2 className="text-lg font-bold tracking-normal text-foreground">导出完成</h2>
           <p className="text-xs text-muted-foreground">聊天档案已成功保存。</p>
@@ -263,7 +266,7 @@ export function ExportPreviewPanel({
             {allExport ? '打开导出目录' : '打开档案'}
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => progress?.outputPath && onReveal(progress.outputPath)}
           >
             在文件夹中显示

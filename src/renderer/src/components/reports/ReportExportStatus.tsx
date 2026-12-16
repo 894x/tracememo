@@ -30,24 +30,24 @@ export function ReportExportStatus({
   return (
     <section className="report-settings-section">
       <h3>导出状态</h3>
-      <div className="report-export-list">
+      <dl className="report-export-list">
         <div>
-          <span>HTML</span>
-          <b>{report.htmlStatus === 'ready' ? '已保存' : '缺失'}</b>
+          <dt>HTML</dt>
+          <dd>{report.htmlStatus === 'ready' ? '已保存' : '缺失'}</dd>
         </div>
         <div>
-          <span>PNG 长图</span>
-          <b>{report.pngStatus === 'ready' ? '已保存' : '缺失'}</b>
+          <dt>PNG 长图</dt>
+          <dd>{report.pngStatus === 'ready' ? '已保存' : '缺失'}</dd>
         </div>
         {report.imageSize && (
           <div>
-            <span>图片尺寸</span>
-            <b>
+            <dt>图片尺寸</dt>
+            <dd>
               {report.imageSize.width} x {report.imageSize.height}
-            </b>
+            </dd>
           </div>
         )}
-      </div>
+      </dl>
       {(report.pngPath || report.htmlPath) && (
         <Button variant="outline" size="sm" onClick={() => void handleReveal()}>
           打开文件夹

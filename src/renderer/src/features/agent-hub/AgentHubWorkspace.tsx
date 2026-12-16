@@ -1,3 +1,4 @@
+import { Check, ClipboardList, Monitor, Robot, Messages } from '../../components/ui/icons'
 import React from 'react'
 import type {
   AgentHubLogEntry,
@@ -155,7 +156,7 @@ export function AgentHubWorkspace({
           ) : status.connector === 'online' ? (
             <div className="agent-hub-connected">
               <div className="agent-hub-connected-icon" aria-hidden>
-                ✓
+                <Check size={24} />
               </div>
               <div>
                 <h3>微信机器人已连接</h3>
@@ -248,17 +249,24 @@ export function AgentHubWorkspace({
           </div>
           <div className="agent-hub-log-actions">
             <Select
+              icon={<ClipboardList size={16} />}
               value={logSource}
               onValueChange={(value) => setLogSource(value as 'all' | AgentHubLogSource)}
             >
-              <SelectTrigger aria-label="筛选日志来源" className="h-8 min-w-32">
+              <SelectTrigger aria-label="筛选日志来源" className="min-w-36">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">全部来源</SelectItem>
-                <SelectItem value="system">系统</SelectItem>
-                <SelectItem value="agent-hub">Agent Hub</SelectItem>
-                <SelectItem value="wechat-connector">微信连接器</SelectItem>
+                <SelectItem value="system" icon={<Monitor size={16} />}>
+                  系统
+                </SelectItem>
+                <SelectItem value="agent-hub" icon={<Robot size={16} />}>
+                  Agent Hub
+                </SelectItem>
+                <SelectItem value="wechat-connector" icon={<Messages size={16} />}>
+                  微信连接器
+                </SelectItem>
               </SelectContent>
             </Select>
             <Button
