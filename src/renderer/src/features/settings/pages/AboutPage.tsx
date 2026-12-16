@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { APP_REPOSITORY_URL } from '../../../../../shared/app-update'
 import { Button, Progress } from '../../../components/ui'
 import { useAppUpdateState } from '../../app-update/useAppUpdateState'
 
-const REPOSITORY_URL = 'https://github.com/Wxw-Gu/TraceMemo'
-const RELEASES_URL = `${REPOSITORY_URL}/releases`
+const RELEASES_URL = `${APP_REPOSITORY_URL}/releases`
 
 function formatDataSize(value?: number): string {
   if (!value) return '0 B'
@@ -100,7 +100,7 @@ export function AboutPage({
               <strong>TraceMemo（迹忆）</strong>
               <small>v{update.currentVersion}</small>
             </div>
-            <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
+            <a href={APP_REPOSITORY_URL} target="_blank" rel="noreferrer">
               GitHub 仓库
             </a>
           </section>

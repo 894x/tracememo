@@ -4,7 +4,9 @@ afterPack: scripts/after-pack.cjs
 directories:
   buildResources: build
 files:
-  - out
+  - out/main/**/*
+  - out/preload/**/*
+  - out/renderer/**/*
   - '!**/.vscode/*'
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
@@ -88,8 +90,8 @@ appImage:
 npmRebuild: false
 publish:
   provider: github
-  owner: Wxw-Gu
-  repo: TraceMemo
+  owner: 894x
+  repo: tracememo
   # 一律先上传为草稿 再到 GitHub 上手动 Publish。
   # 需要预发布时用 `pnpm release:beta`（EP_PRE_RELEASE 会覆盖这里的 draft）。
   releaseType: draft

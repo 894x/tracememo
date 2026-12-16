@@ -1,5 +1,5 @@
 provider: github
-owner: Wxw-Gu
-repo: TraceMemo
+owner: 894x
+repo: tracememo
 releaseType: release
 updaterCacheDirName: tracememo-updater

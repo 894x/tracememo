@@ -39,7 +39,7 @@ Apple Silicon 和 Intel 均已适配微信 macOS `4.1.13` 系列。首次获取�
 
 ## 2. 安装并启动
 
-安装包统一从 [GitHub Releases](https://github.com/Wxw-Gu/TraceMemo/releases) 下载。
+本仓库的安装包见 [GitHub Releases](https://github.com/894x/tracememo/releases)。请按发布页的附件选择平台和架构。
 
 ### Windows
 
@@ -50,7 +50,7 @@ Apple Silicon 和 Intel 均已适配微信 macOS `4.1.13` 系列。首次获取�
 
 ### macOS
 
-1. 从 Releases 下载与你 Mac 处理器架构匹配的 `.dmg`：
+1. 从[上游发布页](https://github.com/Wxw-Gu/TraceMemo/releases) 下载与你 Mac 处理器架构匹配的 `.dmg`：
    - Apple Silicon（M 系列、`arm64`）：`tracememo-<版本号>-arm64.dmg`
    - Intel（`x64`）：`tracememo-<版本号>-x64.dmg`
 2. 打开 DMG，将 TraceMemo 拖入“应用程序”文件夹。

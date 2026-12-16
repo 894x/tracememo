@@ -9,13 +9,13 @@
 <p align="center">本地优先的微信数据、AI 分析与自动化工作台</p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/stars/Wxw-Gu/TraceMemo?style=for-the-badge" alt="GitHub stars" />
-  <img src="https://img.shields.io/github/downloads/Wxw-Gu/TraceMemo/total?style=for-the-badge" alt="GitHub downloads" />
-  <img src="https://img.shields.io/github/v/release/Wxw-Gu/TraceMemo?style=for-the-badge" alt="Latest release" />
+  <img src="https://img.shields.io/github/stars/894x/tracememo?style=for-the-badge" alt="GitHub stars" />
+  <img src="https://img.shields.io/github/downloads/894x/tracememo/total?style=for-the-badge" alt="GitHub downloads" />
+  <img src="https://img.shields.io/github/v/release/894x/tracememo?style=for-the-badge" alt="Latest release" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/Wxw-Gu/TraceMemo/releases"><b>下载 TraceMemo</b></a>
+  <a href="https://github.com/894x/tracememo/releases"><b>下载 TraceMemo</b></a>
   · <a href="./docs/user-guide/getting-started.md">第一次使用</a>
   · <a href="./docs/README.md">文档导航</a>
   · <a href="./CONTRIBUTING.md">参与贡献</a>
@@ -68,7 +68,7 @@ TraceMemo（迹忆）原名 **WechatExplorer**。它读取本机微信数据，�
 
 ## 下载与平台
 
-从 [GitHub Releases](https://github.com/Wxw-Gu/TraceMemo/releases) 下载 Windows x64、macOS Apple Silicon（arm64）或 Intel（x64）安装包。
+本仓库基于 [Wxw-Gu/TraceMemo](https://github.com/Wxw-Gu/TraceMemo) 独立发布，从 v0.0.1 开始编号。前往 [GitHub Releases](https://github.com/894x/tracememo/releases) 下载 Windows x64 安装包及校验文件。macOS 安装包可在[上游发布页](https://github.com/Wxw-Gu/TraceMemo/releases) 获取，版本和功能可能不同。
 
 首次连接见[第一次使用](./docs/user-guide/getting-started.md)。发送文字、图片、语音或文件需要对应平台的本机发送能力和有效授权，详见[个人微信发送 API](./docs/agent/api.md#本地发送post-apiv1wechatsend)；浏览、搜索和生成报告不依赖发送能力。
 

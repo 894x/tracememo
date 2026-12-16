@@ -1,4 +1,5 @@
-export const APP_UPDATE_RELEASES_URL = 'https://github.com/Wxw-Gu/TraceMemo/releases/latest'
+export const APP_REPOSITORY_URL = 'https://github.com/894x/tracememo'
+export const APP_UPDATE_RELEASES_URL = `${APP_REPOSITORY_URL}/releases/latest`
 
 export type AppUpdateStatus =
   | 'idle'
