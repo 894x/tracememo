@@ -1,0 +1,17 @@
+LLM Test Studio
+Copyright 2026 894x
+
+This product includes software developed by 894x and contributors.
+
+The built-in test case definitions and project-owned media fixtures are
+original works created by 894x or produced for this project with AI-assisted
+tools. To the extent copyright or related rights apply, they are distributed
+under the Apache License, Version 2.0, unless stated otherwise.
+
+Third-party software and assets retain their respective licenses. See
+THIRD_PARTY_NOTICES.md for the initial direct-dependency inventory.
+
+LLM Test Web derives from LLM Test Studio (baseline 2075ff9a and
+subsequent web development). The standalone project adapts the Go module,
+model catalog embedding, CLI discovery messages, static asset paths and
+documentation for independent builds.
