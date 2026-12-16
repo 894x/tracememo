@@ -165,6 +165,7 @@ import {
 } from './services/leave-notification-target'
 import { MessageListenerService } from './services/message-listener-service'
 import { EXTENSION_IPC } from '../shared/extensions/ipc'
+import { EXTENSION_HOST_VERSION } from '../shared/extensions/manifest'
 import { installExtensionProtocolHandler, registerExtensionScheme } from './extensions/extension-protocol'
 import { registerExtensionIpc } from './extensions/extension-ipc'
 import { getExtensionPaths } from './extensions/extension-paths'
@@ -2006,7 +2007,7 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
   awaitingPrimaryWindow = false
   app.on('activate', () => showMainWindow(false))
   void initExtensionSystem({
-    appVersion: app.getVersion(),
+    appVersion: EXTENSION_HOST_VERSION,
     getImageDecryptService: () => ensureImageDecryptService(),
     voiceTranscriptionGateway,
     onChange: (extensionId, reason) => {

@@ -15,6 +15,8 @@ import { isExtensionRoutingMode } from './routing'
 export const EXTENSION_MANIFEST_VERSION = 1
 /** 宿主实现的扩展 API 主版本。扩展的 `apiVersion` 主版本必须与它相同。 */
 export const EXTENSION_API_VERSION = '1'
+/** 扩展清单沿用上游宿主的能力版本。本分支从 v0.0.1 独立发布，更新检查使用应用版本。 */
+export const EXTENSION_HOST_VERSION = '2.7.3'
 /** 低于该版本的 TraceMemo 不允许安装本 SDK 产出的扩展。 */
 export const EXTENSION_MIN_APP_VERSION = '2.6.0'
 

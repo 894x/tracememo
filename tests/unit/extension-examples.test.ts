@@ -1,7 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { parseExtensionManifest } from '../../src/shared/extensions/manifest'
+import {
+  checkExtensionCompatibility,
+  EXTENSION_HOST_VERSION,
+  parseExtensionManifest
+} from '../../src/shared/extensions/manifest'
 
 const EXAMPLES_ROOT = path.resolve(process.cwd(), 'examples/extensions')
 
@@ -18,6 +22,14 @@ function exampleDirectories(): string[] {
  * 而不是等用户点「安装目录」才看到错误。
  */
 describe('example extensions', () => {
+  it('仍拒绝需要更高宿主能力版本的扩展', () => {
+    const compatibility = checkExtensionCompatibility(
+      { apiVersion: '1', minAppVersion: '999.0.0' },
+      EXTENSION_HOST_VERSION
+    )
+    expect(compatibility).toMatchObject({ compatible: false, code: 'app_version' })
+  })
+
   it('每个示例都有合法 manifest 与真实入口文件', () => {
     const directories = exampleDirectories()
     expect(directories.length).toBeGreaterThanOrEqual(2)
@@ -25,12 +37,9 @@ describe('example extensions', () => {
       const root = path.join(EXAMPLES_ROOT, directory)
       const manifestPath = path.join(root, 'manifest.json')
       expect(fs.existsSync(manifestPath), `${directory} 缺少 manifest.json`).toBe(true)
-      const pkg = JSON.parse(
-        fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8')
-      ) as { version?: string }
       const parsed = parseExtensionManifest(
         JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as unknown,
-        { appVersion: pkg.version || '2.7.0' }
+        { appVersion: EXTENSION_HOST_VERSION }
       )
       expect(parsed.ok, `${directory}: ${parsed.message || ''}`).toBe(true)
       const manifest = parsed.manifest
