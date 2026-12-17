@@ -1,5 +1,10 @@
 import {
   UserRound,
+  Users,
+  CalendarDays,
+  Clock,
+  ListChecks,
+  Layers,
   Messages,
   Search,
   Check,
@@ -1303,7 +1308,11 @@ export function AISearchWorkspace({
                   onClick={() => setScope(value as SearchScope)}
                 >
                   <span aria-hidden>
-                    {value === 'global' ? '▣' : value === 'groups' ? '♧' : '♙'}
+                    {value === 'global' ? <Layers size={16} /> : value === 'groups' ? (
+                      <Users size={16} />
+                    ) : (
+                      <UserRound size={16} />
+                    )}
                   </span>
                   {label}
                 </button>
@@ -1313,7 +1322,7 @@ export function AISearchWorkspace({
                 className={scope === 'selected' ? 'active' : ''}
                 onClick={() => setScope('selected')}
               >
-                <span aria-hidden>☷</span>
+                <span aria-hidden><ListChecks size={16} /></span>
                 指定多个会话
                 {selectedConversationIds.length ? ` · ${selectedConversationIds.length}` : ''}
               </button>
@@ -1401,7 +1410,13 @@ export function AISearchWorkspace({
                       })
                     }}
                   >
-                    <span aria-hidden>{item === 'all' ? '▣' : item === 'today' ? '▤' : '◷'}</span>
+                    <span aria-hidden>
+                      {item === 'all' ? <Layers size={16} /> : item === 'today' ? (
+                        <CalendarDays size={16} />
+                      ) : (
+                        <Clock size={16} />
+                      )}
+                    </span>
                     {item === 'all' ? '不限时间' : RANGE_LABELS[item]}
                   </button>
                 ))}
