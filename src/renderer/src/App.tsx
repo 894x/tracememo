@@ -6,6 +6,7 @@ import ChatWindow from './components/ChatWindow'
 import { AppShell } from './components/layout/AppShell'
 import { DesktopHeader } from './components/layout/DesktopHeader'
 import { ApiWorkspace } from './features/api-center/ApiWorkspace'
+import { ChannelWorkspace } from './features/channels/ChannelWorkspace'
 import { SettingsWorkspace } from './features/settings/SettingsWorkspace'
 import { AgentHubWorkspace } from './features/agent-hub/AgentHubWorkspace'
 import type { SettingsCategoryId } from './features/settings/model/types'
@@ -2120,7 +2121,7 @@ function App(): React.ReactElement {
     </div>
   )
 
-  const renderCurrentWorkspace = (): React.ReactElement => {
+  const renderCurrentWorkspace = (): React.ReactElement | null => {
     if (pinnedExtensionPage) {
       return (
         <div className="extension-page-wrapper">
@@ -2137,6 +2138,8 @@ function App(): React.ReactElement {
     switch (activePage) {
       case 'archive':
         return renderArchiveWorkspace()
+      case 'channels':
+        return selfInfo?.accountRoot ? null : <div className="m-auto">等待识别微信账号后即可管理渠道</div>
       case 'report':
         return renderReportWorkspace()
       case 'exit-monitor':
@@ -2462,6 +2465,32 @@ function App(): React.ReactElement {
         />
       )}
       {renderCurrentWorkspace()}
+      {selfInfo?.accountRoot && (
+        <ChannelWorkspace
+          key={selfInfo.accountRoot}
+          account={selfInfo.accountRoot}
+          active={activePage === 'channels' && !pinnedExtensionPage}
+          connected={isDatabaseConnected}
+          contacts={contacts}
+          onLocate={(item, contact) => {
+            setContentFilter('')
+            void handleOpenSearchEvidence({
+              contact,
+              messageRef: item.id,
+              message: {
+                id: item.messageId || '',
+                type: '普通文本',
+                from: 'user',
+                datetime: '',
+                content: item.text,
+                createTime: item.time,
+                isSender: false
+              }
+            })
+          }}
+          onSendSettings={openWechatSendSettings}
+        />
+      )}
     </AppShell>
   )
 }

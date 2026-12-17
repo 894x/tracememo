@@ -270,7 +270,7 @@ const api = {
     userMd5: string,
     startTime?: number,
     endTime?: number,
-    options?: { limit?: number }
+    options?: { limit?: number; channelAccountRoot?: string }
   ) => ipcRenderer.invoke('db:getMessages', userMd5, startTime, endTime, options),
   /**
    * 跳转到证据的锚点读取：按稳定消息 id 在有界时间窗口内精确定位，

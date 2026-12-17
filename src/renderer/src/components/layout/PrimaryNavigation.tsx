@@ -13,6 +13,7 @@ import {
 } from '../ui'
 import {
   Messages,
+  WalletCards,
   Search,
   FileText,
   Users,
@@ -49,6 +50,7 @@ interface PrimaryNavigationProps {
 
 const pageIcons = {
   archive: Messages,
+  channels: WalletCards,
   search: Search,
   report: FileText,
   'exit-monitor': Users,

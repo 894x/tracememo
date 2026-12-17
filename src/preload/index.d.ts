@@ -364,7 +364,7 @@ declare global {
         userMd5: string,
         startTime?: number,
         endTime?: number,
-        options?: { limit?: number }
+        options?: { limit?: number; channelAccountRoot?: string }
       ) => Promise<Message[]>
       getMessagesAround: (
         userMd5: string,

@@ -499,7 +499,7 @@ export function PersonalWechatSendPage({
     : capability?.capabilities || { text: false, image: false, voice: false }
   const platformDisplayName = isMac ? 'macOS' : 'Windows'
   const pageMessage = isPortEndpointPlatform
-    ? windowsSenderStatus?.message || `请输入端口并检测 ${platformDisplayName} 微信发送能力`
+    ? windowsSenderStatus?.message || '等待连接本机发送组件'
     : capability?.message || '微信发送能力暂不可用'
 
   return (
@@ -507,7 +507,7 @@ export function PersonalWechatSendPage({
       <header className="settings-page-header">
         <div>
           <h1>微信发送</h1>
-          <p>管理个人微信消息发送能力，日报和档案发送都会使用这里的状态。</p>
+          <p>配置渠道推广、日报和档案使用的个人微信发送接口。</p>
         </div>
         <span
           className={`settings-status-badge ${loading ? 'checking' : pageReady ? '' : pageStatus === 'unsupported' ? 'unavailable' : 'warning'}`}
@@ -531,17 +531,24 @@ export function PersonalWechatSendPage({
                       {pageStatus === 'unsupported'
                         ? '微信消息发送目前仅支持 macOS 和 Windows。'
                         : isPortEndpointPlatform
-                          ? `${platformDisplayName} 通过本机微信发送接口工作，请先配置并检测接口端口。`
+                          ? '保存后，可在「渠道」勾选报价，点击「生成推广」并选择目标群。'
                           : '档案中的文字、图片和语音发送，以及定时日报发送，都会使用这项能力。'}
                     </p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => void detectCapability()}>
-                    {detecting || windowsEndpointBusy
-                      ? '刷新中…'
-                      : isPortEndpointPlatform
-                        ? '重新检测'
-                        : '刷新状态'}
-                  </Button>
+                  {(!isPortEndpointPlatform || windowsSenderStatus) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={detecting || windowsEndpointBusy}
+                      onClick={() => void detectCapability()}
+                    >
+                      {detecting || windowsEndpointBusy
+                        ? '刷新中…'
+                        : isPortEndpointPlatform
+                          ? '重新检测'
+                          : '刷新状态'}
+                    </Button>
+                  )}
                 </div>
                 <div className="mt-5 grid grid-cols-3 gap-2" aria-label="微信发送能力明细">
                   {(
@@ -572,6 +579,10 @@ export function PersonalWechatSendPage({
               {isPortEndpointPlatform ? (
                 <>
                   <h2 className="settings-section-heading">{platformDisplayName} 接口配置</h2>
+                  <p className="mb-3 text-[13px] leading-5 text-muted-foreground" id="sender-port-help">
+                    填写已授权的本机微信发送组件提供的端口。登录微信后点击「检测」，检测通过后点击「保存」。
+                    如需开通，请查看下方「发送能力授权」。这里与「API」页的服务端口用途不同。
+                  </p>
                   <section className="settings-card tts-runtime-card">
                     <div className="tts-runtime-summary">
                       <span className="settings-card-kicker">{platformDisplayName}</span>
@@ -586,15 +597,14 @@ export function PersonalWechatSendPage({
                               ? '接口已连接，但暂不可发送'
                               : '未检测到发送能力'}
                       </strong>
-                      <small>
-                        {windowsSenderStatus?.message || '输入端口后检测微信发送能力'}
-                      </small>
+                      {windowsCanSave && <small>检测通过，请点击「保存」使端口生效。</small>}
                     </div>
                     <div className="tts-runtime-actions tts-windows-endpoint-actions">
                       <label className="tts-windows-port-field">
                         <span>端口</span>
                         <Input
                           aria-label="微信发送能力端口"
+                          aria-describedby="sender-port-help"
                           className="tts-windows-port-input"
                           type="number"
                           min={1}

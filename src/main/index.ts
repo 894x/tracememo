@@ -3369,8 +3369,15 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
       userMd5: string,
       startTime?: number,
       endTime?: number,
-      options?: { limit?: number }
+      options?: { limit?: number; channelAccountRoot?: string }
     ) => {
+      const channelRoot = options?.channelAccountRoot
+      const checkAccount = (): void => {
+        if (channelRoot && (!chat.isReady() || chat.getCurrentAccountRoot() !== channelRoot)) {
+          throw new Error('采集账号已切换或断开')
+        }
+      }
+      checkAccount()
       const requestId = nextGetMessagesRequestId()
       const startedAt = Date.now()
       wcdbDebugLog(
@@ -3384,7 +3391,9 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
           options,
           requestId
         )
-        if (chat.isReady()) {
+        checkAccount()
+        // Background scans use a fresh time range on each pass. Keep them out of the chat page cache.
+        if (!channelRoot && chat.isReady()) {
           saveCachedMessages(chat.getCurrentAccountRoot(), userMd5, startTime, endTime, messages)
         }
         wcdbDebugLog(
