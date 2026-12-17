@@ -357,16 +357,19 @@ export function saveSettingsStrict(
   delete sanitized.keepPersonalWechatProcess
   const written = writeSettingsFileAtomic(sanitized)
   if (!written.ok) return { ok: false, error: written.error }
-  cache = sanitized
   // 回读校验：rename 成功不等于内容是新的（杀软、网络盘、权限继承都可能捣乱）。
   try {
     const persisted = fs.readJsonSync(SETTINGS_FILE) as Partial<AppSettings>
-    if ((persisted.indexStorageRoot ?? '') !== sanitized.indexStorageRoot) {
+    if (
+      (persisted.indexStorageRoot ?? '') !== sanitized.indexStorageRoot ||
+      (persisted.indexStorageInstanceId ?? '') !== sanitized.indexStorageInstanceId
+    ) {
       return { ok: false, error: '配置回读校验失败' }
     }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) }
   }
+  cache = sanitized
   return { ok: true, settings: sanitized }
 }
 

@@ -404,7 +404,11 @@ export function validateIndexStorageTarget(
 
   const realParent = realpathOfNearestExisting(parent)
   const realTargetParent = realpathOfNearestExisting(path.dirname(targetRoot))
-  if (!isSamePath(realParent, realTargetParent) && !isInsidePath(realTargetParent, realParent)) {
+  if (
+    !isSamePath(parent, targetRoot) &&
+    !isSamePath(realParent, realTargetParent) &&
+    !isInsidePath(realTargetParent, realParent)
+  ) {
     return {
       ok: false,
       code: 'SYMLINK',

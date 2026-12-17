@@ -112,6 +112,8 @@ export interface IndexStorageMigrationPlan {
   previousInstanceId?: string
   /** 本次迁移生成的实例身份，崩溃重入必须复用。 */
   committedInstanceId?: string
+  /** 同位置重试时，先保留上次失败的目标副本，再从当前源复制。 */
+  retryInstanceId?: string
   /** 失败原因（面向用户的中文描述）。 */
   error?: string
   cleanup: IndexStorageMigrationCleanup | null

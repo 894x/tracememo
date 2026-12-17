@@ -7,6 +7,8 @@ import { DatabaseSync } from 'node:sqlite'
 import {
   INDEX_STORAGE_IMAGE_TEXT_DIR,
   INDEX_STORAGE_KNOWLEDGE_DIR,
+  INDEX_STORAGE_MARKER_FILE,
+  INDEX_STORAGE_ROOT_DIR_NAME,
   type IndexStorageActionResult,
   type IndexStorageFailure,
   type IndexStorageMigrationPhase,
@@ -18,6 +20,7 @@ import {
 import { IndexLease } from './index-lease'
 import {
   assertOwnedIndexDirectory,
+  describeDeviceId,
   getDiskSpace as defaultGetDiskSpace,
   imageTextRootOf,
   isInsideRealPath,
@@ -633,6 +636,24 @@ export class IndexStorageMigration {
     if (validated.ok === false) return validated
 
     const { targetRoot } = validated.value
+    const retryId = existing?.committedInstanceId || existing?.retryInstanceId
+    const marker = readIndexRootMarker(targetRoot)
+    const retry =
+      existing &&
+      !existing.restoreDefault &&
+      retryId &&
+      (existing.phase === 'failed' || existing.phase === 'pending') &&
+      isSamePath(existing.sourceRoot, layout.root) &&
+      isSamePath(existing.targetRoot, targetRoot) &&
+      marker?.instanceId === retryId
+    if (!retry && [knowledgeRootOf(targetRoot), imageTextRootOf(targetRoot)].some(fs.existsSync)) {
+      return {
+        ok: false,
+        code: 'OCCUPIED',
+        error: '目标位置已有索引，无法确认它属于上次失败的迁移',
+        hint: '请选择另外一个空文件夹。'
+      }
+    }
     const usage = {
       knowledge: measureDirectory(knowledgeRootOf(layout.root)),
       imageText: measureDirectory(imageTextRootOf(layout.root))
@@ -659,6 +680,7 @@ export class IndexStorageMigration {
     }
 
     const plan = emptyPlan(this.now(), layout.root, targetRoot)
+    if (retry) plan.retryInstanceId = retryId
     plan.previousRoot = String(this.deps.getConfiguredRoot() ?? '')
     plan.previousInstanceId = String(this.deps.getStoredInstanceId?.() ?? '')
     plan.knowledgeAccounts = accountDirectories(knowledgeRootOf(layout.root))
@@ -800,6 +822,10 @@ export class IndexStorageMigration {
       }
     }
     try {
+      if (plan.phase === 'pending' && plan.retryInstanceId) {
+        this.setPhase(plan, 'failed', '已取消重试，仍使用原索引')
+        return { ok: true }
+      }
       fs.rmSync(this.statePath, { force: true })
       fs.rmSync(`${this.statePath}.bak`, { force: true })
     } catch (error) {
@@ -918,6 +944,9 @@ export class IndexStorageMigration {
         return { ran: true, plan }
       }
 
+      if (plan.phase === 'pending' && plan.retryInstanceId) {
+        this.preserveFailedCopy(plan)
+      }
       if (plan.phase === 'pending' || plan.phase === 'copying') {
         await this.copyStage(plan, options, report)
       }
@@ -952,10 +981,12 @@ export class IndexStorageMigration {
        *    "目标目录已有其他内容"拦下来 —— 明明是自己上次的残骸；
        * 2. 那堆半截 SQLite 文件占着用户本来就不够用的空间。
        */
-      try {
-        await fsp.rm(this.stagingRootOf(plan), { recursive: true, force: true })
-      } catch {
-        // 清不掉不影响结论：状态已经是 failed，源数据完好。
+      if (plan.phase !== 'pending') {
+        try {
+          await fsp.rm(this.stagingRootOf(plan), { recursive: true, force: true })
+        } catch {
+          // 清不掉不影响结论：状态已经是 failed，源数据完好。
+        }
       }
       this.setPhase(plan, 'failed', message)
       this.deps.log(aborted ? 'warn' : 'error', message, {
@@ -1028,18 +1059,68 @@ export class IndexStorageMigration {
     throw new Error(reason)
   }
 
+  /** Only the failed, marked copy can move. The source may have newer messages by now. */
+  private preserveFailedCopy(plan: IndexStorageMigrationPlan): void {
+    const root = plan.targetRoot
+    const backup = root + '.failed-' + plan.createdAt
+    const layout = resolveIndexStorageLayout({
+      userDataPath: this.deps.userDataPath,
+      configuredRoot: this.deps.getConfiguredRoot()
+    })
+    if (
+      plan.restoreDefault ||
+      path.basename(root).toLowerCase() !== INDEX_STORAGE_ROOT_DIR_NAME.toLowerCase() ||
+      !layout.usable ||
+      !isSamePath(layout.root, plan.sourceRoot) ||
+      isInsideRealPath(layout.root, root) ||
+      isInsideRealPath(root, layout.root) ||
+      String(this.deps.getStoredInstanceId?.() ?? '') !== plan.previousInstanceId
+    ) {
+      throw new Error('重试时索引位置发生变化，请重新选择存储位置')
+    }
+
+    // The process may have stopped just after the rename, before copying started.
+    const moved = fs.existsSync(backup)
+    const copy = moved ? backup : root
+    const marker = readIndexRootMarker(copy)
+    if (
+      !fs.lstatSync(copy).isDirectory() ||
+      !marker ||
+      marker.instanceId !== plan.retryInstanceId ||
+      marker.deviceId !== describeDeviceId(copy)
+    ) {
+      throw new Error('上次迁移的目标目录已更换，请选择空文件夹')
+    }
+    if (moved) {
+      if (fs.existsSync(root) && (!fs.lstatSync(root).isDirectory() || fs.readdirSync(root).length)) {
+        throw new Error('备份后目标目录出现其他文件，请选择空文件夹')
+      }
+      return
+    }
+    for (const item of fs.readdirSync(root, { withFileTypes: true })) {
+      if (item.name === INDEX_STORAGE_MARKER_FILE && item.isFile()) continue
+      if (
+        !item.isDirectory() ||
+        ![INDEX_STORAGE_KNOWLEDGE_DIR, INDEX_STORAGE_IMAGE_TEXT_DIR].includes(item.name) ||
+        !assertOwnedIndexDirectory(path.join(root, item.name), item.name + '.sqlite').ok
+      ) {
+        throw new Error('上次迁移的目录中出现其他文件，请选择空文件夹')
+      }
+    }
+    fs.renameSync(root, backup)
+  }
+
   private async copyStage(
     plan: IndexStorageMigrationPlan,
     options: RunMigrationOptions,
     report: (phase: IndexStorageMigrationPhase) => void
   ): Promise<void> {
     const staging = this.stagingRootOf(plan)
+    plan.copiedBytes = 0
+    this.setPhase(plan, 'copying')
     // 中断过的复制一律从头来：源数据是完好的，重来比"续传半截文件"可靠得多。
     await fsp.rm(staging, { recursive: true, force: true })
     await fsp.mkdir(staging, { recursive: true })
-
-    plan.copiedBytes = 0
-    this.setPhase(plan, 'copying')
 
     let lastReport = 0
     let halfwayCrashed = false
@@ -1309,7 +1390,7 @@ export class IndexStorageMigration {
       }
     }
     const sourceMarker = readIndexRootMarker(sourceRoot)
-    const sourceIdentity = plan.restoreDefault ? '' : plan.previousInstanceId ?? ''
+    const sourceIdentity = plan.previousInstanceId ?? ''
     // 源根原本没有标记时，期望值就是空串：此时凭空出现一个 marker 同样可疑。
     if (sourceMarker && sourceMarker.instanceId !== sourceIdentity) {
       return {
