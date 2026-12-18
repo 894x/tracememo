@@ -98,6 +98,9 @@ import {
 import { skillResourceService } from './services/skill-resource-service'
 import { buildLocalApiCurlCommand, testLocalApiRequest } from './services/local-api-test-service'
 import { isWechatRunning } from './services/wechat-process-status'
+import { focusWechatWindow } from './services/wechat-desktop-window'
+import { publishPromotion } from './services/channel-promotion'
+import type { ChannelPromotionRequest } from '../shared/channel-promotion'
 import {
   inspectImageDecryptionStatus,
   testImageDecryption
@@ -4717,6 +4720,20 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
       return { success: false, error: 'curl 命令复制失败' }
     }
   })
+  ipcMain.handle('wechat-desktop:publish', (event, request: ChannelPromotionRequest) => {
+    const active = (): boolean =>
+      !!primaryWindow &&
+      !primaryWindow.isDestroyed() &&
+      event.sender === primaryWindow.webContents &&
+      event.senderFrame === primaryWindow.webContents.mainFrame
+    if (!active()) throw new Error('请从渠道工作区发布推广')
+    return publishPromotion(request, active)
+  })
+  ipcMain.handle('wechat-desktop:status', async () => {
+    const [running, version] = await Promise.all([isWechatRunning(), detectWechatVersion()])
+    return { running, version }
+  })
+  ipcMain.handle('wechat-desktop:focus', () => focusWechatWindow())
   ipcMain.handle('api:copyText', (_, text: unknown) => {
     if (typeof text !== 'string' || text.length > 1024 * 1024) {
       return { success: false, error: '复制内容无效或过大' }

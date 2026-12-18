@@ -830,6 +830,10 @@ declare global {
       copyLocalApiCurl: (
         request: LocalApiTestRequest
       ) => Promise<import('../shared/local-api-test').LocalApiCurlCopyResult>
+      getWechatDesktopStatus: () => Promise<{ running: boolean; version: string }>
+      publishPromotion: (request: import('../shared/channel-promotion').ChannelPromotionRequest) =>
+        Promise<import('../shared/channel-promotion').ChannelPromotionResult>
+      focusWechatWindow: () => Promise<boolean>
       copyText: (text: string) => Promise<{ success: boolean; error?: string }>
       // ============================================================
       // AI 图片理解基础设施(ImageInsightService)

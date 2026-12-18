@@ -2,6 +2,11 @@ import { useState, type ReactElement, type ReactNode } from 'react'
 import type { Contact } from '../../../../shared/types'
 import { displayContactName } from '../../../../shared/contact-name'
 import { ConversationMultiSelect } from '../../components/search/ConversationMultiSelect'
+import type { ConversationSelectOption } from '../../components/search/conversationOptions'
+import { createTask, defaultPromotionMode, planPromotion, type PromotionTask } from './promotions'
+import { PromotionModePicker } from './WechatDesktop'
+import { isWindows } from '../../utils/runtime-environment'
+import { useConfirmation } from '../../components/ui/useConfirmation'
 import { DateField } from '../../components/ui/date-field'
 import {
   Button,
@@ -86,6 +91,20 @@ export function Modal({
   )
 }
 
+function groupOptions(groups: Contact[]): ConversationSelectOption[] {
+  return groups.map((group) => ({
+    type: group.type,
+    name: displayContactName(group),
+    conversationId: group.md5,
+    groupIdentifier: group.m_nsUsrName,
+    keywords: group.m_nsUsrName + ' ' + (group.remark || ''),
+    lastActiveAt: null,
+    messageCount: null,
+    approximate: false,
+    countMeasured: false
+  }))
+}
+
 export function RuleEditor({
   rule,
   groups,
@@ -97,16 +116,7 @@ export function RuleEditor({
 }): ReactElement {
   const [draft, setDraft] = useState(rule)
   const [range, setRange] = useState('24')
-  const options = groups.map((group) => ({
-    type: group.type,
-    name: displayContactName(group),
-    conversationId: group.md5,
-    keywords: group.m_nsUsrName + ' ' + (group.remark || ''),
-    lastActiveAt: null,
-    messageCount: null,
-    approximate: false,
-    countMeasured: false
-  }))
+  const options = groupOptions(groups)
   return (
     <>
       <div>
@@ -114,7 +124,7 @@ export function RuleEditor({
         <ConversationMultiSelect
           triggerLabel="选择要采集的群聊"
           inlinePanel
-          summaryMode="breakdown"
+          summaryMode="groups"
           emptyHint="没有可用的群聊"
           options={options}
           selectedIds={draft.groups}
@@ -399,12 +409,20 @@ export function FollowForm({
 export function PromotionForm({
   offers,
   groups,
+  tasks,
+  enqueue,
   onSendSettings
 }: {
   offers: Offer[]
+  tasks: PromotionTask[]
+  enqueue: (items: PromotionTask[], publish: boolean) => Promise<void>
   groups: Contact[]
   onSendSettings: () => void
 }): ReactElement {
+  const [mode, setMode] = useState(defaultPromotionMode)
+  const [targets, setTargets] = useState<string[]>([])
+  const confirm = useConfirmation()
+  const assisted = mode === 'assisted'
   const [points, setPoints] = useState('5')
   const [target, setTarget] = useState('')
   const [search, setSearch] = useState('')
@@ -432,6 +450,30 @@ export function PromotionForm({
     })
     .join('\n')
   const content = (custom ?? preview).trim()
+  const ids = new Set(targets)
+  const recipients = groups.filter((group) => ids.has(group.md5))
+  const plan = planPromotion(recipients, content, tasks)
+  const queue = async (publish: boolean): Promise<void> => {
+    if (sending || !valid || !content || !plan.targets.length) return
+    setSending(true)
+    try {
+      if (
+        plan.repeated &&
+        !(await confirm({
+          title: '再次推广相同文案？',
+          description: '其中 ' + plan.repeated + ' 个群已有相同文案的已发送记录。',
+          action: publish ? '继续发布' : '继续加入队列'
+        }))
+      )
+        return
+      await enqueue(
+        plan.targets.map((group) => createTask(group, content)),
+        publish
+      )
+    } finally {
+      setSending(false)
+    }
+  }
   const send = async (): Promise<void> => {
     if (!selected || !content || sending) return
     setSending(true)
@@ -454,6 +496,18 @@ export function PromotionForm({
   }
   return (
     <>
+      {isWindows && (
+        <div>
+          <PromotionModePicker
+            value={mode}
+            disabled={sending}
+            onChange={(next) => {
+              setMode(next)
+              setStatus('')
+            }}
+          />
+        </div>
+      )}
       <div className="flex gap-2 items-end">
         <label className="w-40">
           加价（百分点）
@@ -482,28 +536,67 @@ export function PromotionForm({
           onChange={(e) => setCustom(e.target.value)}
         />
       </label>
-      <Input
-        placeholder="查找目标群"
-        aria-label="查找目标群"
-        disabled={sending}
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value)
-          setTarget('')
-        }}
-      />
-      <Select disabled={sending || !visible.length} value={target} onValueChange={setTarget}>
-        <SelectTrigger aria-label="推广目标群">
-          <SelectValue placeholder={visible.length ? '选择一个目标群' : '暂无匹配的目标群'} />
-        </SelectTrigger>
-        <SelectContent>
-          {visible.map((g) => (
-            <SelectItem key={g.md5} value={g.md5}>
-              {displayContactName(g)}（{g.m_nsUsrName}）
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {assisted ? (
+        <div className="grid gap-2 min-w-0">
+          <span>推广目标群</span>
+          <ConversationMultiSelect
+            triggerLabel="选择一个或多个目标群"
+            inlinePanel
+            summaryMode="groups"
+            emptyHint="没有可用的群聊"
+            options={groupOptions(groups)}
+            selectedIds={targets}
+            disabled={sending}
+            onChange={setTargets}
+          />
+          {!!recipients.length && (
+            <p className="text-muted-foreground break-words">
+              {recipients
+                .slice(0, 4)
+                .map((g) => displayContactName(g))
+                .join('、')}
+              {recipients.length > 4 ? ' 等 ' + recipients.length + ' 个群' : ''}
+            </p>
+          )}
+          {!!plan.skipped && <p role="status">已跳过 {plan.skipped} 个群的重复待办。</p>}
+          <small className="text-muted-foreground">
+            发布后会切换到微信，逐群自动发送。请确认登录账号和回车发送设置，期间请勿操作键鼠。
+          </small>
+          {content.length > 2000 && (
+            <p role="alert" className="text-destructive">
+              文案超过 2000 字，请缩短后发布。
+            </p>
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="text-muted-foreground">
+            外部接口会以当前登录账号直接发送，请核对群名和文案。
+          </p>
+          <Input
+            placeholder="查找目标群"
+            aria-label="查找目标群"
+            disabled={sending}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setTarget('')
+            }}
+          />
+          <Select disabled={sending || !visible.length} value={target} onValueChange={setTarget}>
+            <SelectTrigger aria-label="推广目标群">
+              <SelectValue placeholder={visible.length ? '选择一个目标群' : '暂无匹配的目标群'} />
+            </SelectTrigger>
+            <SelectContent>
+              {visible.map((g) => (
+                <SelectItem key={g.md5} value={g.md5}>
+                  {displayContactName(g)}（{g.m_nsUsrName}）
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </>
+      )}
       {status && <p role="status">{status}</p>}
       <div className="flex flex-wrap gap-2 items-center">
         <Button variant="link" disabled={sending} onClick={onSendSettings}>
@@ -524,12 +617,32 @@ export function PromotionForm({
         >
           复制文案
         </Button>
-        <Button
-          disabled={!valid || !selected || !content || sending || sent === target + content}
-          onClick={() => void send()}
-        >
-          {sending ? '发送中' : '确认发送到所选群'}
-        </Button>
+        {assisted ? (
+          <>
+            <Button
+              variant="outline"
+              disabled={sending || !valid || !content || !plan.targets.length}
+              onClick={() => void queue(false)}
+            >
+              仅存待办
+            </Button>
+            <Button
+              disabled={
+                sending || !valid || !content || content.length > 2000 || !plan.targets.length
+              }
+              onClick={() => void queue(true)}
+            >
+              发布推广{plan.targets.length ? ' (' + plan.targets.length + ')' : ''}
+            </Button>
+          </>
+        ) : (
+          <Button
+            disabled={!valid || !selected || !content || sending || sent === target + content}
+            onClick={() => void send()}
+          >
+            {sending ? '发送中' : '确认发送到所选群'}
+          </Button>
+        )}
       </div>
     </>
   )

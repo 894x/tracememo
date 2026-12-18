@@ -7,12 +7,14 @@ import type {
   MacLicenseState,
   MacLicenseStatus
 } from '../../../../../shared/personal-wechat-mac-license'
-import {
-  Button,
-  Input,
-  Skeleton
-} from '../../../components/ui'
+import { Button, Input, Skeleton } from '../../../components/ui'
 import { isMac, isWindows } from '../../../utils/runtime-environment'
+import {
+  defaultPromotionMode,
+  promotionModeKey,
+  type PromotionMode
+} from '../../channels/promotions'
+import { PromotionModePicker, WechatDesktopCard } from '../../channels/WechatDesktop'
 
 const REPOSITORY_URL = 'https://github.com/Wxw-Gu/TraceMemo'
 // README 就是仓库首页，跳转后需要的正是「交流与反馈」这一节（含群二维码）。
@@ -318,6 +320,16 @@ export function PersonalWechatSendPage({
   onNotice: (message: string) => void
   onOpenTextToSpeechSettings?: () => void
 }): ReactElement {
+  const [mode, setMode] = useState(defaultPromotionMode)
+  const assisted = mode === 'assisted'
+  const changeMode = (next: PromotionMode): void => {
+    setMode(next)
+    try {
+      localStorage.setItem(promotionModeKey, next)
+    } catch {
+      onNotice('默认推广方式保存失败，本次可在推广文案中选择发送方式。')
+    }
+  }
   const isPortEndpointPlatform = isWindows || isMac
   const [capability, setCapability] = useState<PersonalWechatSendCapability | null>(null)
   const [loading, setLoading] = useState(true)
@@ -365,7 +377,7 @@ export function PersonalWechatSendPage({
   }, [isPortEndpointPlatform, refresh])
 
   useEffect(() => {
-    if (!isPortEndpointPlatform) return
+    if (!isPortEndpointPlatform || assisted) return
     let active = true
     const loadPortEndpoint = async (): Promise<void> => {
       try {
@@ -390,7 +402,7 @@ export function PersonalWechatSendPage({
     return () => {
       active = false
     }
-  }, [isPortEndpointPlatform, refresh])
+  }, [isPortEndpointPlatform, refresh, assisted])
 
   const detectCapability = async (): Promise<void> => {
     if (isPortEndpointPlatform) {
@@ -507,17 +519,36 @@ export function PersonalWechatSendPage({
       <header className="settings-page-header">
         <div>
           <h1>微信发送</h1>
-          <p>配置渠道推广、日报和档案使用的个人微信发送接口。</p>
+          <p>
+            {isWindows
+              ? '选择渠道推广的默认发送方式，也可以在生成推广时临时切换。'
+              : '配置渠道推广、日报和档案使用的个人微信发送接口。'}
+          </p>
         </div>
-        <span
-          className={`settings-status-badge ${loading ? 'checking' : pageReady ? '' : pageStatus === 'unsupported' ? 'unavailable' : 'warning'}`}
-        >
-          {loading ? '检测中' : capabilityLabel[pageStatus]}
-        </span>
+        {assisted ? (
+          <span className="settings-status-badge">本地自动发送</span>
+        ) : (
+          <span
+            className={`settings-status-badge ${loading ? 'checking' : pageReady ? '' : pageStatus === 'unsupported' ? 'unavailable' : 'warning'}`}
+          >
+            {loading ? '检测中' : capabilityLabel[pageStatus]}
+          </span>
+        )}
       </header>
       <div className="settings-page-scroll">
         <div className="settings-page-content">
-          {loading && !capability && !isPortEndpointPlatform ? (
+          {isWindows && (
+            <div>
+              <PromotionModePicker
+                value={mode}
+                onChange={changeMode}
+                disabled={windowsEndpointBusy}
+              />
+            </div>
+          )}
+          {assisted ? (
+            <WechatDesktopCard />
+          ) : loading && !capability && !isPortEndpointPlatform ? (
             <Skeleton className="h-28 w-full" />
           ) : (
             <>
@@ -558,10 +589,7 @@ export function PersonalWechatSendPage({
                       ['语音', pageCapabilities.voice]
                     ] as const
                   ).map(([label, available]) => (
-                    <div
-                      key={label}
-                      className="rounded-lg bg-surface px-3 py-2"
-                    >
+                    <div key={label} className="rounded-lg bg-surface px-3 py-2">
                       <span className="block text-xs text-muted-foreground">{label}</span>
                       <strong className="mt-1 block text-sm">
                         {available ? '可发送' : '未就绪'}
@@ -579,7 +607,10 @@ export function PersonalWechatSendPage({
               {isPortEndpointPlatform ? (
                 <>
                   <h2 className="settings-section-heading">{platformDisplayName} 接口配置</h2>
-                  <p className="mb-3 text-[13px] leading-5 text-muted-foreground" id="sender-port-help">
+                  <p
+                    className="mb-3 text-[13px] leading-5 text-muted-foreground"
+                    id="sender-port-help"
+                  >
                     填写已授权的本机微信发送组件提供的端口。登录微信后点击「检测」，检测通过后点击「保存」。
                     如需开通，请查看下方「发送能力授权」。这里与「API」页的服务端口用途不同。
                   </p>

@@ -293,16 +293,56 @@
 }
 .channel-form {
   font-size: 13px;
-  label {
+  label:not(.cms-row-inner) {
     display: block;
   }
-  input,
+  input:not(.cms-search),
   textarea {
     margin-top: 5px;
   }
   [data-select-trigger] {
     display: flex;
     margin-top: 5px;
+  }
+  .cms-row-inner {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .cms-row-inner [role='checkbox'] {
+    flex-shrink: 0;
+  }
+  .cms-row-meta {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+.promotion-hub {
+  .promotion-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 76px 132px;
+    width: 100%;
+    align-items: center;
+    text-align: left;
+    padding-inline: 12px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+  em[data-state='queued'] {
+    color: var(--brand);
+  }
+  em[data-state='sent'] {
+    color: var(--wxex-success);
+  }
+  em[data-state='failed'] {
+    color: var(--wxex-danger);
+  }
+  .channel-source {
+    max-height: 36vh;
+    overflow: auto;
+  }
+  .channel-note {
+    line-height: 1.8;
   }
 }
 .channel-main footer,

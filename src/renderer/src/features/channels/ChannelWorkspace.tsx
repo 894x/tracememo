@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { Contact } from '../../../../shared/types'
 import {
   Button,
@@ -17,6 +17,7 @@ import {
   ClipboardList,
   Clock,
   Layers,
+  ListChecks,
   Messages,
   Pencil,
   Plus,
@@ -37,6 +38,10 @@ import {
   RuleEditor
 } from './ChannelForms'
 import { useChannelBook } from './useChannelBook'
+import { PromotionQueue } from './PromotionQueue'
+import type { PromotionTask } from './promotions'
+import type { ChannelPromotionResult } from '../../../../shared/channel-promotion'
+import { isWindows } from '../../utils/runtime-environment'
 import {
   multiplier,
   newFollowUp,
@@ -106,6 +111,59 @@ export function ChannelWorkspace({
   const { toast } = useToast()
   const confirm = useConfirmation()
   const [panel, setPanel] = useState<Panel | null>(null)
+  const [queueId, setQueueId] = useState<string | null>(null)
+  const batch = useRef<AbortController | null>(null)
+  const [progress, setProgress] = useState('')
+  useEffect(() => {
+    if (!connected) batch.current?.abort()
+    return () => batch.current?.abort()
+  }, [account, connected])
+  const publish = async (tasks: PromotionTask[]): Promise<void> => {
+    if (batch.current || !connected || !tasks.length) return
+    const controller = new AbortController()
+    batch.current = controller
+    try {
+      for (const [index, task] of tasks.entries()) {
+        if (controller.signal.aborted) break
+        setProgress('正在发送 ' + (index + 1) + ' / ' + tasks.length + ' · ' + task.groupName)
+        const sending: PromotionTask = {
+          ...task,
+          state: 'sending',
+          automatic: true,
+          updatedAt: Date.now(),
+          error: undefined
+        }
+        if (!(await save({ tasks: [sending] }))) break
+        if (controller.signal.aborted) {
+          await save({ tasks: [task] })
+          break
+        }
+        let result: ChannelPromotionResult
+        try {
+          result = await window.api.publishPromotion({
+            attempt: crypto.randomUUID(),
+            account,
+            groupId: task.groupId,
+            username: task.username,
+            groupName: task.groupName,
+            content: task.content
+          })
+        } catch {
+          result = { state: 'uncertain', error: '发送响应中断，请核对微信中的记录。' }
+        }
+        if (!(await save({ tasks: [{ ...sending, ...result, updatedAt: Date.now() }] }))) break
+        if (result.state !== 'sent') {
+          toast({ title: result.error || '推广已暂停' })
+          break
+        }
+        if (index + 1 === tasks.length)
+          toast({ title: '已发送至 ' + tasks.length + ' 个群', variant: 'success' })
+      }
+    } finally {
+      batch.current = null
+      setProgress('')
+    }
+  }
   const [tab, setTab] = useState(tabs[0])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('全部状态')
@@ -131,10 +189,26 @@ export function ChannelWorkspace({
   if (!book)
     return (
       <div className="m-auto text-sm">
-        {error || '读取渠道数据…'}
+        {error || status || '读取渠道数据…'}
         {error && <Button onClick={retry}>重试</Button>}
       </div>
     )
+  if (queueId !== null) {
+    return (
+      <PromotionQueue
+        publish={publish}
+        connected={connected}
+        progress={progress}
+        stop={() => batch.current?.abort()}
+        tasks={book.tasks}
+        save={save}
+        error={error}
+        initialId={queueId}
+        back={() => setQueueId(null)}
+      />
+    )
+  }
+  const pendingTasks = book.tasks.filter((task) => task.state !== 'sent').length
   const { rule } = book
   const supplierMode = tab === tabs[1]
   const comparing = tab === tabs[2]
@@ -244,6 +318,12 @@ export function ChannelWorkspace({
                 : '自动采集已关闭'}
           </span>
           <div className="flex gap-2 ml-auto">
+            {isWindows && (
+              <Button variant="outline" onClick={() => setQueueId('')}>
+                <ListChecks size={16} />
+                推广任务{pendingTasks > 0 ? ' (' + pendingTasks + ')' : ''}
+              </Button>
+            )}
             <Button variant="outline" onClick={config} disabled={busy}>
               <SlidersHorizontal size={16} />
               采集规则
@@ -625,7 +705,7 @@ export function ChannelWorkspace({
                     panel.offers.length +
                     ' 条，其中 ' +
                     panel.offers.filter((o) => !o.verified).length +
-                    ' 条待核价。请核对售价与目标群，点击确认后会真实发送。'
+                    ' 条待核价。请核对售价与目标群。'
                   : ''
             }[panel.type]
           }
@@ -682,6 +762,15 @@ export function ChannelWorkspace({
             <PromotionForm
               groups={connected ? groups : []}
               offers={panel.offers}
+              tasks={book.tasks}
+              enqueue={async (tasks, sendNow) => {
+                if (await save({ tasks })) {
+                  setQueueId(tasks[0].id)
+                  close()
+                  if (sendNow) await publish(tasks)
+                  else toast({ title: '已保存 ' + tasks.length + ' 个待办', variant: 'success' })
+                }
+              }}
               onSendSettings={() => {
                 close()
                 onSendSettings()

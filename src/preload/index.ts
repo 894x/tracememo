@@ -821,6 +821,10 @@ const api = {
   openReaderSkillGithub: () => ipcRenderer.invoke('api:openSkillGithub'),
   testLocalApiRequest: (request) => ipcRenderer.invoke('api:testLocalRequest', request),
   copyLocalApiCurl: (request) => ipcRenderer.invoke('api:copyCurl', request),
+  getWechatDesktopStatus: () => ipcRenderer.invoke('wechat-desktop:status'),
+  publishPromotion: (request: import('../shared/channel-promotion').ChannelPromotionRequest) =>
+    ipcRenderer.invoke('wechat-desktop:publish', request),
+  focusWechatWindow: () => ipcRenderer.invoke('wechat-desktop:focus'),
   copyText: (text: string) => ipcRenderer.invoke('api:copyText', text),
   // ============================================================
   // AI 图片理解基础设施(ImageInsightService)

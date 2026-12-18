@@ -61,6 +61,7 @@ const windowsStatus = {
 
 describe('PersonalWechatSendPage on Windows', () => {
   beforeEach(() => {
+    localStorage.removeItem('tracememo.promotionMode')
     getTextToSpeechSettings.mockReset().mockResolvedValue(textToSpeechSettings)
     listTextToSpeechVoices.mockReset()
     openFishAudioApiKeys.mockReset().mockResolvedValue({ success: true })
@@ -73,6 +74,8 @@ describe('PersonalWechatSendPage on Windows', () => {
     Object.defineProperty(window, 'api', {
       configurable: true,
       value: {
+        getWechatDesktopStatus: vi.fn(async () => ({ running: true, version: '4.2.1.53' })),
+        focusWechatWindow: vi.fn(async () => false),
         getTextToSpeechSettings,
         listTextToSpeechVoices,
         openFishAudioApiKeys,
@@ -84,9 +87,21 @@ describe('PersonalWechatSendPage on Windows', () => {
     })
   })
 
+  it('defaults to local assistance without contacting the external sender', async () => {
+    render(<PersonalWechatSendPage onNotice={vi.fn()} />)
+    expect(await screen.findByText('微信正在运行')).toBeVisible()
+    expect(screen.getByText('4.2.1.53')).toBeVisible()
+    expect(screen.queryByLabelText('微信发送能力端口')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '测试切换到微信' }))
+    expect(await screen.findByText(/从系统托盘打开微信/)).toBeVisible()
+    expect(getSettings).not.toHaveBeenCalled()
+    expect(getPersonalWechatSenderStatus).not.toHaveBeenCalled()
+  })
+
   it('keeps an unconfigured port empty and saves it only after a successful check', async () => {
     const onNotice = vi.fn()
     render(<PersonalWechatSendPage onNotice={onNotice} />)
+    fireEvent.click(screen.getByRole('radio', { name: '外部发送接口' }))
 
     const portInput = await screen.findByRole('spinbutton', { name: '微信发送能力端口' })
     expect(portInput).toHaveValue(null)
@@ -107,6 +122,7 @@ describe('PersonalWechatSendPage on Windows', () => {
   })
 
   it('clears a saved port and resets the connection state', async () => {
+    localStorage.setItem('tracememo.promotionMode', 'external')
     getSettings.mockResolvedValue({ settings: { windowsWechatPort: '4567' } })
     getPersonalWechatSenderStatus.mockResolvedValue(windowsStatus)
     const onNotice = vi.fn()
@@ -187,12 +203,14 @@ describe('PersonalWechatSendPage on Windows', () => {
 
   it('does not show the macOS process setting on the Windows WeChat send page', async () => {
     render(<PersonalWechatSendPage onNotice={vi.fn()} />)
+    fireEvent.click(screen.getByRole('radio', { name: '外部发送接口' }))
 
     expect(await screen.findByRole('spinbutton', { name: '微信发送能力端口' })).toBeVisible()
   })
 
   it('shows the authorization notice with a README link on the Windows WeChat send page', async () => {
     render(<PersonalWechatSendPage onNotice={vi.fn()} />)
+    fireEvent.click(screen.getByRole('radio', { name: '外部发送接口' }))
 
     expect(await screen.findByText('发送能力授权')).toBeVisible()
     expect(screen.getByText('发送能力属授权制，需要联系群主。请先加入交流群，然后在群内添加群主申请授权。')).toBeVisible()

@@ -4,20 +4,30 @@ import { promisify } from 'util'
 const execFileAsync = promisify(execFile)
 const WINDOWS_WECHAT_IMAGES = ['Weixin.exe', 'WeChat.exe']
 
+async function processIds(name: string): Promise<number[]> {
+  try {
+    const { stdout } = await execFileAsync(
+      'tasklist',
+      ['/FI', `IMAGENAME eq ${name}`, '/FO', 'CSV', '/NH'],
+      { windowsHide: true, timeout: 3500 }
+    )
+    return Array.from(stdout.matchAll(/^"(?:Weixin|WeChat)\.exe","(\d+)"/gim), (match) =>
+      Number(match[1])
+    )
+  } catch {
+    return []
+  }
+}
+
+export async function windowsWechatProcessIds(): Promise<Set<number>> {
+  if (process.platform !== 'win32') return new Set()
+  return new Set((await Promise.all(WINDOWS_WECHAT_IMAGES.map(processIds))).flat())
+}
+
 export async function isWindowsWechatRunning(): Promise<boolean> {
   if (process.platform !== 'win32') return false
-
-  for (const imageName of WINDOWS_WECHAT_IMAGES) {
-    try {
-      const { stdout } = await execFileAsync(
-        'tasklist',
-        ['/FI', `IMAGENAME eq ${imageName}`, '/FO', 'CSV', '/NH'],
-        { windowsHide: true }
-      )
-      if (stdout.toLowerCase().includes(`"${imageName.toLowerCase()}"`)) return true
-    } catch {
-      // Try the other supported WeChat executable name.
-    }
+  for (const name of WINDOWS_WECHAT_IMAGES) {
+    if ((await processIds(name)).length) return true
   }
   return false
 }

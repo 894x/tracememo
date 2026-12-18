@@ -2,36 +2,49 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Contact } from '../../../../shared/types'
 import { isRelevantMessageMonitorEvent } from '../../utils/message-monitor'
 import { collect, defaultRule, type Listing, type FollowUp, type Rule } from './quotes'
+import type { PromotionTask } from './promotions'
 
 interface Book {
   listings: Map<string, Listing>
   people: Map<string, FollowUp>
+  tasks: PromotionTask[]
   rule: Rule
   lastScan: number
 }
-type Change = {
+export type Change = {
+  tasks?: PromotionTask[]
+  removeTask?: string
   listings?: Listing[]
   follow?: { id: string; value: FollowUp }
   rule?: Rule
   lastScan?: number
 }
 
-function openBook(account: string): Promise<IDBDatabase> {
+function openBook(account: string, onBlocked: () => void): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('tracememo-channels:' + account, 1)
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore('listings', { keyPath: 'id' })
-      req.result.createObjectStore('people', { keyPath: 'id' })
-      req.result.createObjectStore('settings')
+    const req = indexedDB.open('tracememo-channels:' + account, 2)
+    req.onupgradeneeded = (event) => {
+      if (event.oldVersion < 1) {
+        req.result.createObjectStore('listings', { keyPath: 'id' })
+        req.result.createObjectStore('people', { keyPath: 'id' })
+        req.result.createObjectStore('settings')
+      }
+      const tasks = req.result.createObjectStore('tasks', { keyPath: 'id' })
+      tasks.createIndex('pending', ['pendingGroup', 'content'], { unique: true })
     }
     req.onerror = () => reject(req.error)
-    req.onsuccess = () => resolve(req.result)
+    req.onblocked = onBlocked
+    req.onsuccess = () => {
+      req.result.onversionchange = () => req.result.close()
+      resolve(req.result)
+    }
   })
 }
 
 function readBook(db: IDBDatabase): Promise<Book> {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(['listings', 'people', 'settings'])
+    const tx = db.transaction(['listings', 'people', 'settings', 'tasks'])
+    const tasks = tx.objectStore('tasks').getAll()
     const listings = tx.objectStore('listings').getAll()
     const people = tx.objectStore('people').getAll()
     const rule = tx.objectStore('settings').get('rule')
@@ -39,6 +52,14 @@ function readBook(db: IDBDatabase): Promise<Book> {
     tx.onabort = () => reject(tx.error)
     tx.oncomplete = () =>
       resolve({
+        tasks: (tasks.result as PromotionTask[])
+          .map(
+            (row): PromotionTask =>
+              row.state === 'sending'
+                ? { ...row, state: 'uncertain', error: '上次发送中断，请先核对微信记录。' }
+                : row
+          )
+          .sort((a, b) => b.createdAt - a.createdAt),
         listings: new Map(listings.result.map((row) => [row.id, row])),
         people: new Map(people.result.map((row) => [row.id, row.value])),
         rule: rule.result ?? defaultRule,
@@ -49,7 +70,15 @@ function readBook(db: IDBDatabase): Promise<Book> {
 
 function commit(db: IDBDatabase, change: Change): Promise<void> {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(['listings', 'people', 'settings'], 'readwrite')
+    const tx = db.transaction(['listings', 'people', 'settings', 'tasks'], 'readwrite')
+    for (const task of change.tasks || []) {
+      // Completed tasks have no index entry, so a later campaign can reuse the same copy.
+      tx.objectStore('tasks').put({
+        ...task,
+        pendingGroup: task.state === 'sent' ? undefined : task.groupId
+      })
+    }
+    if (change.removeTask) tx.objectStore('tasks').delete(change.removeTask)
     for (const item of change.listings || []) tx.objectStore('listings').put(item)
     if (change.follow) tx.objectStore('people').put(change.follow)
     if (change.rule) tx.objectStore('settings').put(change.rule, 'rule')
@@ -70,6 +99,13 @@ function apply(book: Book, change: Change): Book {
     for (const row of change.listings || []) next.listings.set(row.id, row)
   }
   if (change.follow) next.people = new Map(book.people).set(change.follow.id, change.follow.value)
+  if (change.tasks || change.removeTask) {
+    const updates = new Map(change.tasks?.map((task) => [task.id, task]))
+    next.tasks = [
+      ...updates.values(),
+      ...book.tasks.filter((task) => task.id !== change.removeTask && !updates.has(task.id))
+    ].sort((a, b) => b.createdAt - a.createdAt)
+  }
   return next
 }
 
@@ -99,7 +135,9 @@ export function useChannelBook(
   const latest = useRef(book)
   useEffect(() => {
     let disposed = false
-    void openBook(account)
+    void openBook(account, () => {
+      if (!disposed) setStatus('请关闭其他 TraceMemo 窗口，渠道数据将自动完成升级。')
+    })
       .then(async (connection) => {
         if (disposed) {
           connection.close()
@@ -110,6 +148,7 @@ export function useChannelBook(
         if (!disposed) {
           latest.current = loaded
           setBook(loaded)
+          setStatus('')
           setError('')
         }
       })
@@ -134,8 +173,12 @@ export function useChannelBook(
       setBook(latest.current)
       setError('')
       return true
-    } catch {
-      setError('本地写入失败，请检查磁盘空间后重试。')
+    } catch (reason) {
+      setError(
+        reason instanceof DOMException && reason.name === 'ConstraintError'
+          ? '已有相同的推广任务，请刷新后查看。'
+          : '本地写入失败，请检查磁盘空间后重试。'
+      )
       return false
     }
   }, [])

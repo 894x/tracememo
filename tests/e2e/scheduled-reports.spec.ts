@@ -131,6 +131,9 @@ test('SCHEDULED-REPORT-UI-01 creates a scheduled report rule from the automation
       .click()
     await page.getByRole('button', { name: '微信发送', exact: true }).click()
     await expect(page.getByRole('heading', { name: '微信发送' })).toBeVisible()
+    if (process.platform === 'win32') {
+      await page.getByRole('radio', { name: '外部发送接口' }).click()
+    }
     /*
      * 这一页的区块标题按平台分叉：macOS 用「配置状态」（SetupGuide 统一展示），
      * Windows 才额外有「发送能力」卡。旧断言写死了「发送能力」，在 macOS 上恒假。
