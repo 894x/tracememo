@@ -777,6 +777,15 @@ const api = {
   saveDbKey: (accountRoot: string, key: string) =>
     ipcRenderer.invoke('key:saveDbKey', accountRoot, key),
   clearSavedDbKey: (accountRoot: string) => ipcRenderer.invoke('key:clearSavedDbKey', accountRoot),
+  channelBackup: (id: string, raw?: string): Promise<boolean> =>
+    ipcRenderer.invoke('channels:backup', id, raw),
+  channelClock: (interval: number): Promise<boolean> =>
+    ipcRenderer.invoke('channels:clock', interval),
+  onChannelPulse: (callback: () => void) => {
+    const listener = (): void => callback()
+    ipcRenderer.on('channels:pulse', listener)
+    return () => ipcRenderer.removeListener('channels:pulse', listener)
+  },
   onWcdbChange: (callback: (payload: { type: string; json: string }) => void) => {
     const listener = (
       _event: Electron.IpcRendererEvent,

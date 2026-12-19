@@ -1,3 +1,4 @@
+import { groupExitMonitoring } from '../../shared/desktop-features'
 /**
  * 微信内退群监控消息 —— 事件驱动的一次性插入。
  *
@@ -81,6 +82,7 @@ function helperPath(): string | null {
  * 这里不持有任何群列表，也不判断退群 —— 避免第二套事实源。
  */
 export class WechatLocalExitNoticeService {
+  constructor(private readonly available = true) {}
   private enabled = false
   private loaded = false
   private recent: LocalExitNoticeResult[] = []
@@ -95,7 +97,7 @@ export class WechatLocalExitNoticeService {
     try {
       const raw = fs.readFileSync(this.statePath(), 'utf8')
       const stored = JSON.parse(raw) as StoredState
-      this.enabled = stored.enabled === true
+      this.enabled = this.available && stored.enabled === true
     } catch {
       this.enabled = false
     }
@@ -108,6 +110,7 @@ export class WechatLocalExitNoticeService {
 
   setEnabled(enabled: boolean): { enabled: boolean; error?: string } {
     this.ensureLoaded()
+    if (!this.available) return { enabled: false, error: '此版本已停用退群提示' }
     this.enabled = enabled === true
     try {
       fs.mkdirSync(path.dirname(this.statePath()), { recursive: true })
@@ -226,7 +229,7 @@ export class WechatLocalExitNoticeService {
   }
 }
 
-export const wechatLocalExitNoticeService = new WechatLocalExitNoticeService()
+export const wechatLocalExitNoticeService = new WechatLocalExitNoticeService(groupExitMonitoring)
 
 /* --------------------------------------------------------------- 依赖注入 */
 

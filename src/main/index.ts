@@ -1,3 +1,4 @@
+import { registerChannelRuntime } from './services/channel-runtime'
 import path from 'node:path'
 import { isWcdbDebugEnabled } from './wcdb-debug'
 import {
@@ -3365,6 +3366,7 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
     }
   )
 
+  registerChannelRuntime()
   ipcMain.handle(
     'db:getMessages',
     async (

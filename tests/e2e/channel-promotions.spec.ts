@@ -10,6 +10,7 @@ test('Windows 渠道推广按群保存，复制后等待人工确认，重复文
   const chooseGroups = async (): Promise<void> => {
     await button('生成推广').click()
     await expect(page.getByRole('radio', { name: '本地自动发送' })).toBeChecked()
+    await page.getByLabel('确认本次报价').click()
     await page.locator('.cms-trigger').click()
     await page.getByText('产品测试群', { exact: true }).click()
     await page.getByText('折叠群聊样本', { exact: true }).click()
@@ -104,6 +105,8 @@ test('Windows 发布推广按群自动发送，虚拟列表的群名和复选框
       await page.getByText(name, { exact: true }).click()
     }
     await button('完成').click()
+    await expect(button('发布推广 (2)')).toBeDisabled()
+    await page.getByLabel('确认本次报价').click()
     await button('发布推广 (2)').click()
     await page.getByRole('radio', { name: '已发送 2' }).click()
     await expect(page.locator('.channel-entry')).toHaveCount(2)

@@ -17,6 +17,7 @@ function timestamp(time: number): string {
 }
 
 export function PromotionQueue({
+  issue,
   tasks,
   connected,
   progress,
@@ -27,6 +28,7 @@ export function PromotionQueue({
   error,
   back
 }: {
+  issue: (task: PromotionTask) => string
   tasks: PromotionTask[]
   connected: boolean
   progress: string
@@ -60,7 +62,7 @@ export function PromotionQueue({
     rows.find((task) => task.id === selection) ??
     rows[0]
   const publishOne = async (task: PromotionTask): Promise<void> => {
-    if (busy || !connected) return
+    if (busy || !connected || issue(task)) return
     if (
       (task.state === 'uncertain' || task.state === 'copied' || task.state === 'sending') &&
       !(await confirm({
@@ -75,7 +77,7 @@ export function PromotionQueue({
   }
 
   const copy = async (task: PromotionTask, groupOnly: boolean): Promise<void> => {
-    if (busy) return
+    if (busy || (!groupOnly && issue(task))) return
     setBusy(true)
     setNotice('')
     try {
@@ -300,13 +302,21 @@ export function PromotionQueue({
                     {notice || selected.error}
                   </p>
                 )}
-                <Button disabled={busy || !connected} onClick={() => void publishOne(selected)}>
+                {issue(selected) && (
+                  <p role="alert" className="channel-warning">
+                    {issue(selected)}
+                  </p>
+                )}
+                <Button
+                  disabled={busy || !connected || !!issue(selected)}
+                  onClick={() => void publishOne(selected)}
+                >
                   <Send size={16} />
                   {progress ? '正在发布…' : '自动发送到此群'}
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={busy}
+                  disabled={busy || !!issue(selected)}
                   onClick={() => void copy(selected, false)}
                 >
                   <Copy size={16} />

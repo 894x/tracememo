@@ -1,23 +1,42 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import type { Contact } from '../../../../shared/types'
 import { isRelevantMessageMonitorEvent } from '../../utils/message-monitor'
-import { collect, defaultRule, type Listing, type FollowUp, type Rule } from './quotes'
+import type { Resource } from './catalog'
+import { normalizeScope } from './modelScope'
+import { scanWindows, reviewSize } from './monitor'
+import {
+  buildCollector,
+  offerHistory,
+  updateHistory,
+  mergeScan,
+  scanRange,
+  defaultRule,
+  type Listing,
+  type FollowUp,
+  type Rule
+} from './quotes'
 import type { PromotionTask } from './promotions'
 
-interface Book {
-  listings: Map<string, Listing>
-  people: Map<string, FollowUp>
-  tasks: PromotionTask[]
-  rule: Rule
-  lastScan: number
-}
+import { displayContactName } from '../../../../shared/contact-name'
+import { exportBook, scanSignature, type Book, type ScanLog } from './channelData'
+import { makeComparator } from './comparison'
+import { eligible } from './pricing'
+import { useToast } from '../../components/ui'
+import { parseLargePage } from './parsePage'
 export type Change = {
+  templates?: string[]
+  logs?: ScanLog[]
+  backupDays?: number
+  backupAt?: number
+  replace?: Book
+  resources?: Resource[]
   tasks?: PromotionTask[]
   removeTask?: string
   listings?: Listing[]
   follow?: { id: string; value: FollowUp }
   rule?: Rule
   lastScan?: number
+  checkpoints?: Record<string, number>
 }
 
 function openBook(account: string, onBlocked: () => void): Promise<IDBDatabase> {
@@ -44,14 +63,24 @@ function openBook(account: string, onBlocked: () => void): Promise<IDBDatabase> 
 function readBook(db: IDBDatabase): Promise<Book> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(['listings', 'people', 'settings', 'tasks'])
+    const extra = ['logs', 'templates', 'backupDays', 'backupAt'].map((k) =>
+      tx.objectStore('settings').get(k)
+    )
     const tasks = tx.objectStore('tasks').getAll()
     const listings = tx.objectStore('listings').getAll()
     const people = tx.objectStore('people').getAll()
+    const resources = tx.objectStore('settings').get('resources')
     const rule = tx.objectStore('settings').get('rule')
     const last = tx.objectStore('settings').get('lastScan')
+    const checkpoints = tx.objectStore('settings').get('monitorCheckpoints')
     tx.onabort = () => reject(tx.error)
     tx.oncomplete = () =>
       resolve({
+        logs: extra[0].result ?? [],
+        templates: extra[1].result ?? [],
+        backupDays: extra[2].result ?? 0,
+        backupAt: extra[3].result ?? 0,
+        history: offerHistory(listings.result),
         tasks: (tasks.result as PromotionTask[])
           .map(
             (row): PromotionTask =>
@@ -62,8 +91,10 @@ function readBook(db: IDBDatabase): Promise<Book> {
           .sort((a, b) => b.createdAt - a.createdAt),
         listings: new Map(listings.result.map((row) => [row.id, row])),
         people: new Map(people.result.map((row) => [row.id, row.value])),
-        rule: rule.result ?? defaultRule,
-        lastScan: last.result ?? 0
+        resources: resources.result ?? [],
+        rule: normalizeScope(rule.result ?? defaultRule, resources.result ?? []),
+        lastScan: last.result ?? 0,
+        checkpoints: checkpoints.result ?? {}
       })
   })
 }
@@ -71,6 +102,21 @@ function readBook(db: IDBDatabase): Promise<Book> {
 function commit(db: IDBDatabase, change: Change): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(['listings', 'people', 'settings', 'tasks'], 'readwrite')
+    if (change.replace) {
+      const row = change.replace
+      for (const key of ['listings', 'people', 'settings', 'tasks']) tx.objectStore(key).clear()
+      for (const [id, value] of row.people) tx.objectStore('people').put({ id, value })
+      change = {
+        listings: [...row.listings.values()],
+        resources: row.resources,
+        rule: row.rule,
+        templates: row.templates,
+        tasks: row.tasks,
+        logs: row.logs
+      }
+    }
+    for (const k of ['logs', 'templates', 'backupDays', 'backupAt'] as const)
+      if (change[k] !== undefined) tx.objectStore('settings').put(change[k], k)
     for (const task of change.tasks || []) {
       // Completed tasks have no index entry, so a later campaign can reuse the same copy.
       tx.objectStore('tasks').put({
@@ -81,7 +127,9 @@ function commit(db: IDBDatabase, change: Change): Promise<void> {
     if (change.removeTask) tx.objectStore('tasks').delete(change.removeTask)
     for (const item of change.listings || []) tx.objectStore('listings').put(item)
     if (change.follow) tx.objectStore('people').put(change.follow)
+    if (change.resources) tx.objectStore('settings').put(change.resources, 'resources')
     if (change.rule) tx.objectStore('settings').put(change.rule, 'rule')
+    if (change.checkpoints) tx.objectStore('settings').put(change.checkpoints, 'monitorCheckpoints')
     if (change.lastScan !== undefined) tx.objectStore('settings').put(change.lastScan, 'lastScan')
     tx.onabort = () => reject(tx.error)
     tx.oncomplete = () => resolve()
@@ -89,12 +137,20 @@ function commit(db: IDBDatabase, change: Change): Promise<void> {
 }
 
 function apply(book: Book, change: Change): Book {
+  if (change.replace) return change.replace
   const next = {
     ...book,
+    logs: change.logs ?? book.logs,
+    templates: change.templates ?? book.templates,
+    backupDays: change.backupDays ?? book.backupDays,
+    backupAt: change.backupAt ?? book.backupAt,
+    resources: change.resources ?? book.resources,
     rule: change.rule ?? book.rule,
-    lastScan: change.lastScan ?? book.lastScan
+    lastScan: change.lastScan ?? book.lastScan,
+    checkpoints: change.checkpoints ?? book.checkpoints
   }
   if (change.listings?.length) {
+    next.history = updateHistory(book.history, book.listings, change.listings)
     next.listings = new Map(book.listings)
     for (const row of change.listings || []) next.listings.set(row.id, row)
   }
@@ -114,24 +170,29 @@ interface ChannelBookController {
   save: (change: Change) => Promise<boolean>
   error: string
   retry: () => void
-  scan: (hours?: number) => Promise<void>
+  scan: (hours?: number, reviewBefore?: number, subset?: string[]) => Promise<void>
   stop: () => void
   status: string
   busy: boolean
+  scanProgress: { current: number; total: number }
 }
 
 export function useChannelBook(
   account: string,
   connected: boolean,
-  groups: Contact[]
+  groups: Contact[],
+  owner: string
 ): ChannelBookController {
+  const { toast } = useToast()
   const [book, setBook] = useState<Book | null>(null)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
+  const [scanProgress, advance] = useState({ current: 0, total: 1 })
   const [attempt, retry] = useState(0)
   const db = useRef<IDBDatabase | null>(null)
   const run = useRef<AbortController | null>(null)
+  const savingRule = useRef(false)
   const latest = useRef(book)
   useEffect(() => {
     let disposed = false
@@ -165,7 +226,33 @@ export function useChannelBook(
 
   const save = useCallback(async (change: Change): Promise<boolean> => {
     const connection = db.current
-    if (!connection) return false
+    if (!connection) {
+      setError('渠道数据库未连接，请重新打开渠道后重试。')
+      return false
+    }
+    if (change.replace) {
+      if (savingRule.current || run.current || latest.current?.rule.auto) return false
+      setStatus('')
+      savingRule.current = true
+    }
+    if (change.rule) {
+      if (savingRule.current) return false
+      savingRule.current = true
+      const checkpoints = latest.current?.checkpoints ?? {}
+      const keep = change.rule.continuous ? change.rule.groups : []
+      change = {
+        ...change,
+        checkpoints: Object.fromEntries(
+          keep.filter((id) => checkpoints[id]).map((id) => [id, checkpoints[id]])
+        )
+      }
+      // A pending IPC read cannot be cancelled. Detach its scan so a new
+      // rule can run immediately and the old response cannot publish results.
+      run.current?.abort()
+      run.current = null
+      setBusy(false)
+      setStatus('')
+    }
     try {
       await commit(connection, change)
       if (db.current !== connection || !latest.current) return false
@@ -180,44 +267,72 @@ export function useChannelBook(
           : '本地写入失败，请检查磁盘空间后重试。'
       )
       return false
+    } finally {
+      if (change.rule || change.replace) savingRule.current = false
     }
   }, [])
 
   const scan = useCallback(
-    async (hours?: number) => {
+    async (hours?: number, reviewBefore?: number, subset?: string[]) => {
       const current = latest.current
-      if (!connected || !current || run.current || !current.rule.groups.length || !groups.length)
+      if (
+        !connected ||
+        !current ||
+        savingRule.current ||
+        run.current ||
+        !current.rule.groups.length ||
+        !groups.length
+      )
         return
       const controller = new AbortController()
       const signal = controller.signal
       run.current = controller
       setBusy(true)
       const end = Math.floor(Date.now() / 1000)
-      const start = hours ? end - hours * 3600 : (current.lastScan || end) - 90
+      const checkpoints = { ...current.checkpoints }
       const targets = new Map(groups.map((group) => [group.md5, group]))
       let added = 0
+      let updated = 0
       let failed = 0
       const rule = current.rule
+      const ids = subset ? rule.groups.filter((id) => subset.includes(id)) : rule.groups
+      const log: ScanLog = {
+        at: end,
+        kind: subset ? '按群检查' : hours ? '历史补采' : reviewBefore ? '定时回查' : '增量采集',
+        count: 0,
+        added: 0,
+        updated: 0,
+        groups: []
+      }
+      const compare = makeComparator(current.resources)
+      const bargains = new Set<string>()
+      const totals = (): string => '新增 ' + added + ' 条消息 · 更新 ' + updated + ' 条消息'
       try {
-        for (const [index, id] of rule.groups.entries()) {
+        const collect = buildCollector(rule, current.resources, undefined, (id) =>
+          latest.current?.listings.get(id)
+        )
+        for (const [index, id] of ids.entries()) {
           if (signal.aborted) break
+          advance({ current: index, total: ids.length })
           const group = targets.get(id)
+          const record: ScanLog['groups'][number] = {
+            id,
+            name: group ? displayContactName(group) : '已不可用的群聊',
+            count: 0,
+            added: 0,
+            updated: 0
+          }
+          log.groups.push(record)
           if (!group) {
+            record.error = '未找到群聊，请重新选群'
             failed++
             continue
           }
-          setStatus(
-            '正在采集 ' +
-              (index + 1) +
-              ' / ' +
-              rule.groups.length +
-              ' 群 · 已新增 ' +
-              added +
-              ' 条消息'
-          )
+          setStatus('正在采集 ' + (index + 1) + ' / ' + ids.length + ' 群 · ' + totals())
           try {
             // Split saturated time windows rather than dropping messages at a page boundary.
-            const windows = [[start, end]]
+            const checkpoint = rule.continuous ? checkpoints[id] || 0 : current.lastScan
+            const windows = scanWindows(rule, end, checkpoint, hours, reviewBefore)
             while (windows.length && !signal.aborted) {
               const [from, to] = windows.pop()!
               const messages = await window.api.getMessages(id, from, to, {
@@ -230,39 +345,145 @@ export function useChannelBook(
                 windows.push([mid + 1, to], [from, mid])
                 continue
               }
+              log.count += messages.length
+              record.count += messages.length
               const fresh = new Map<string, Listing>()
-              for (const row of collect(group, messages, rule)) {
-                if (!latest.current?.listings.has(row.id)) fresh.set(row.id, row)
+              const rows =
+                messages.length >= 100
+                  ? await parseLargePage(
+                      rule,
+                      current.resources,
+                      group,
+                      messages,
+                      latest.current!.listings,
+                      signal
+                    ).catch(() => collect(group, messages))
+                  : collect(group, messages)
+              if (signal.aborted) break
+              for (const row of rows) {
+                const merged = mergeScan(
+                  fresh.get(row.id) ?? latest.current?.listings.get(row.id),
+                  row
+                )
+                if (merged) fresh.set(row.id, merged)
               }
               if (fresh.size) {
+                let existing = 0
+                for (const key of fresh.keys()) if (latest.current?.listings.has(key)) existing++
+                if (rule.alerts) {
+                  for (const row of fresh.values())
+                    for (const [i, o] of row.offers.entries()) {
+                      const old = latest.current?.listings.get(row.id)?.offers[i]
+                      if (
+                        (compare(o).gap ?? 0) > 0 &&
+                        eligible(
+                          { ...o, id: row.id, index: i, source: row, supplier: '' },
+                          rule.validityDays
+                        ) &&
+                        old?.discount !== o.discount
+                      )
+                        bargains.add(row.id + ':' + i)
+                    }
+                }
                 if (!(await save({ listings: [...fresh.values()] }))) {
-                  setStatus('采集中断，已新增 ' + added + ' 条消息')
+                  if (run.current === controller) setStatus('采集中断 · ' + totals())
                   return
                 }
-                added += fresh.size
+                record.added += fresh.size - existing
+                record.updated += existing
+                added += fresh.size - existing
+                updated += existing
               }
             }
+            if (!signal.aborted && rule.continuous) checkpoints[id] = end
           } catch {
+            record.error = '读取失败，请检查连接后重试'
             failed++
           }
         }
-        if (!signal.aborted && !failed) await save({ lastScan: end })
+        if (!signal.aborted) {
+          log.added = added
+          log.updated = updated
+          const logs = [log, ...(latest.current?.logs ?? [])].slice(0, 100)
+          if (bargains.size) {
+            const n = [...latest.current!.history.values()].filter(([q]) =>
+              bargains.has(q.id)
+            ).length
+            if (n) toast({ title: '本轮发现 ' + n + ' 条低价线索，请到渠道核价' })
+          }
+          const saved = await save({
+            logs,
+            lastScan: failed || subset ? undefined : end,
+            checkpoints: rule.continuous ? checkpoints : undefined
+          })
+          if (!saved) {
+            if (run.current === controller) setStatus('进度保存失败 · ' + totals())
+            return
+          }
+        }
+        if (run.current !== controller) return
         setStatus(
-          (signal.aborted ? '已停止' : '采集完成') +
-            ' · 新增 ' +
-            added +
-            ' 条消息' +
+          (signal.aborted
+            ? '已停止'
+            : failed === ids.length
+              ? '采集失败'
+              : failed
+                ? '部分成功'
+                : '采集完成') +
+            ' · ' +
+            totals() +
             (failed ? ' · ' + failed + ' 个群读取失败，请检查连接或重新选群' : '')
         )
+      } catch {
+        if (run.current === controller) setStatus('采集失败，请检查模型名称和采集规则')
       } finally {
-        run.current = null
-        setBusy(false)
+        if (run.current === controller) {
+          run.current = null
+          setBusy(false)
+        }
       }
     },
-    [account, connected, groups, save]
+    [account, connected, groups, save, toast]
   )
 
   const auto = book?.rule.auto
+  const monitor = book?.rule.continuous ? book.rule : undefined
+  const catalog = useMemo(
+    () => (monitor ? scanSignature(book?.resources || []) : ''),
+    [monitor, book?.resources]
+  )
+  const backupDays = book?.backupDays
+  const backupAt = book?.backupAt
+  useEffect(() => {
+    if (!connected || !backupDays || !owner) return
+    let pending = false
+    let disposed = false
+    const backup = async (): Promise<void> => {
+      const snapshot = latest.current
+      if (
+        !snapshot ||
+        disposed ||
+        pending ||
+        Date.now() - snapshot.backupAt < backupDays * 86400000
+      )
+        return
+      pending = true
+      try {
+        if (!(await window.api.channelBackup(owner, exportBook(snapshot, owner)))) throw new Error()
+        if (!disposed) await save({ backupAt: Date.now() })
+      } catch {
+        if (!disposed) setError('渠道自动备份失败，请检查本地空间或手动备份')
+      } finally {
+        pending = false
+      }
+    }
+    void backup()
+    const timer = window.setInterval(() => void backup(), 3600000)
+    return () => {
+      disposed = true
+      window.clearInterval(timer)
+    }
+  }, [backupDays, backupAt, owner, save, connected])
   const hasGroups = groups.length > 0
   const scanRef = useRef(scan)
   useEffect(() => {
@@ -270,31 +491,87 @@ export function useChannelBook(
   }, [scan])
   useEffect(() => {
     if (!connected) {
-      run.current?.abort()
+      if (run.current) {
+        run.current.abort()
+        run.current = null
+        setBusy(false)
+        setStatus('连接已断开，本次采集已中止')
+      }
       return
     }
     if (!auto || !hasGroups) return
+    const changedGroups = new Set<string>()
+    let pendingAll = false
     let pending = false
+    let full = !!monitor
+    let review = false
+    let cursor = 0
     const refresh = (): void => {
-      void scanRef.current()
+      if (run.current || savingRule.current) {
+        pending = true
+        return
+      }
+      const hours = monitor && full ? scanRange(monitor).hours : undefined
+      let before: number | undefined
+      if (monitor && review && !full) {
+        const now = Math.floor(Date.now() / 1000)
+        if (cursor <= now - scanRange(monitor).hours * 3600) cursor = now
+        before = cursor
+        cursor -= reviewSize(monitor)
+      }
+      const subset =
+        monitor && !review && !full && !pendingAll && changedGroups.size
+          ? [...changedGroups]
+          : undefined
+      changedGroups.clear()
+      pendingAll = false
+      pending = false
+      full = false
+      review = false
+      void scanRef.current(hours, before, subset)
     }
     const unsubscribe = window.api.onWcdbChange(({ json }) => {
-      if (isRelevantMessageMonitorEvent(json)) pending = true
+      if (!isRelevantMessageMonitorEvent(json, monitor?.groups)) return
+      pending = true
+      const match = monitor?.groups.filter(
+        (g) => g.length >= 8 && json.toLowerCase().includes(g.toLowerCase())
+      )
+      if (match?.length) match.forEach((id) => changedGroups.add(id))
+      else pendingAll = true
     })
     refresh()
-    const events = window.setInterval(() => {
-      if (pending && !run.current) {
-        pending = false
+    const interval = monitor ? 2000 : 10000
+    let last = Date.now(),
+      lastReview = last
+    const tick = (): void => {
+      const now = Date.now()
+      if (now - last >= 60000) {
+        pendingAll = true
+        last = now
+        if (monitor && now - lastReview >= (monitor.reviewMinutes || 1) * 60000) {
+          review = true
+          lastReview = now
+        }
         refresh()
-      }
-    }, 10000)
-    const timer = window.setInterval(refresh, 60000)
-    return () => {
-      unsubscribe()
-      window.clearInterval(events)
-      window.clearInterval(timer)
+      } else if (pending) refresh()
     }
-  }, [auto, connected, hasGroups])
+    let fallback: number | undefined
+    let disposed = false
+    const unbind = window.api.onChannelPulse(tick)
+    void window.api
+      .channelClock(interval)
+      .catch(() => false)
+      .then((ok) => {
+        if (!ok && !disposed) fallback = window.setInterval(tick, interval)
+      })
+    return () => {
+      disposed = true
+      unsubscribe()
+      unbind()
+      void window.api.channelClock(0).catch(() => false)
+      window.clearInterval(fallback)
+    }
+  }, [auto, connected, hasGroups, monitor, catalog])
   return {
     book,
     save,
@@ -303,6 +580,7 @@ export function useChannelBook(
     scan,
     stop: () => run.current?.abort(),
     status,
-    busy
+    busy,
+    scanProgress
   }
 }

@@ -32,9 +32,11 @@ const TAB_LABELS: Record<AutomationRuleTabType, string> = AUTOMATION_RULE_TYPE_L
  */
 
 export function AutomationRuleTypeTabs({
+  showExitMonitor = true,
   value,
   onValueChange
 }: {
+  showExitMonitor?: boolean
   value: AutomationRuleTabType
   onValueChange: (next: AutomationRuleTabType) => void
 }): React.ReactElement {
@@ -46,7 +48,7 @@ export function AutomationRuleTypeTabs({
         onValueChange={(next) => onValueChange(next as AutomationRuleTabType)}
         aria-label="切换规则类型"
       >
-        {RULE_TABS.map((type) => (
+        {RULE_TABS.filter((t) => showExitMonitor || t !== 'leave_notification').map((type) => (
           <SegmentedControlItem key={type} value={type}>
             {TAB_LABELS[type]}
           </SegmentedControlItem>

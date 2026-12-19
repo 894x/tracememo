@@ -30,7 +30,7 @@ TraceMemo（迹忆）原名 **WechatExplorer**。它读取本机微信数据，�
 | [聊天档案](./docs/user-guide/chat-archive.md) | 浏览与搜索微信历史，查看群发言统计、企业微信插件会话，并可将文字合成为语音。 |
 | [问问微信](./docs/user-guide/ai-search.md) | 用自然语言跨会话检索文字、图片 OCR 和语音转写，答案可跳回原消息核对。 |
 | [AI 日报](./docs/user-guide/report.md) | 总结今日、昨日或近 7 天的群聊，保留历史报告并支持社区模板。 |
-| [消息监控](./docs/user-guide/group-monitoring.md) | 记录群成员退出事件，扩展还可按规则整理重要文字、图片和语音。 |
+| [工作台与模型渠道](./docs/user-guide/channels.md) | 试采群内文字报价、对照本地成本、复核价格变化、预览毛利和管理推广任务。 |
 | [自动化](./docs/README.md#日报与自动化) | 按消息或时间生成日报、发送通知；实际发送取决于本机发送能力。 |
 | [扩展中心](./docs/extensions/overview.md) | 从目录、ZIP 或本地项目安装扩展，为消息、媒体、AI 和通知增加独立能力。 |
 | [Agent / API](./docs/agent/overview.md) | 通过 Agent Hub、Reader Skill、Local HTTP API 或 [WorkBuddy](./docs/agent/workbuddy.md) 接入本机数据与任务。 |
@@ -125,7 +125,7 @@ TraceMemo 最早叫 **WechatExplorer**。
 - Reader Skill
 - Agent 接入
 - 多种聊天记录导出能力
-- 退群监控
+- 模型渠道采集与比价
 - 文字转语音
 - 持续监控自动化能力
 

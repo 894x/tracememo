@@ -699,6 +699,9 @@ declare global {
       ) => Promise<{ success: boolean; key?: string; error?: string }>
       saveDbKey: (accountRoot: string, key: string) => Promise<DatabaseKeyStorageResult>
       clearSavedDbKey: (accountRoot: string) => Promise<{ success: boolean; error?: string }>
+      channelBackup: (id: string, raw?: string) => Promise<boolean>
+      channelClock: (interval: number) => Promise<boolean>
+      onChannelPulse: (callback: () => void) => () => void
       onWcdbChange: (callback: (payload: { type: string; json: string }) => void) => () => void
       onDbKeyStatus: (callback: (payload: { message: string }) => void) => () => void
       onImageKeyStatus: (callback: (payload: { message: string }) => void) => () => void

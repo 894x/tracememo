@@ -1,3 +1,4 @@
+import { groupExitMonitoring } from '../../src/shared/desktop-features'
 import { expect, test } from '@playwright/test'
 import { existsSync } from 'fs'
 import { resolve } from 'path'
@@ -273,6 +274,7 @@ test('API-02 Agent target segmented control visual @visual', async () => {
 
 for (const appearanceTheme of ['light', 'dark'] as const) {
   test(`EXIT-01 group exit monitor page ${appearanceTheme} visual @visual`, async () => {
+    test.skip(!groupExitMonitoring, '此版本已停用退群监控')
     const fixture = await launchTestApp({ now: visualNow, appearanceTheme })
     const pageErrors: Error[] = []
     fixture.page.on('pageerror', (error) => pageErrors.push(error))
@@ -300,6 +302,7 @@ for (const appearanceTheme of ['light', 'dark'] as const) {
   })
 
   test(`EXIT-02 group exit monitor management ${appearanceTheme} visual @visual`, async () => {
+    test.skip(!groupExitMonitoring, '此版本已停用退群监控')
     const fixture = await launchTestApp({ now: visualNow, appearanceTheme })
     const pageErrors: Error[] = []
     fixture.page.on('pageerror', (error) => pageErrors.push(error))
@@ -328,6 +331,7 @@ for (const appearanceTheme of ['light', 'dark'] as const) {
   })
 
   test(`EXIT-03 group exit monitor setup empty ${appearanceTheme} visual @visual`, async () => {
+    test.skip(!groupExitMonitoring, '此版本已停用退群监控')
     const fixture = await launchTestApp({ now: visualNow, appearanceTheme })
     const pageErrors: Error[] = []
     fixture.page.on('pageerror', (error) => pageErrors.push(error))

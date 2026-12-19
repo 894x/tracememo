@@ -7,6 +7,7 @@ interface FirstUseWelcomeProps {
   onOpenSearch: () => void
   onOpenReport: () => void
   onOpenAISettings: () => void
+  onOpenChannels?: () => void
 }
 
 const GUIDE_URL = 'https://github.com/Wxw-Gu/TraceMemo/blob/main/docs/user-guide/getting-started.md'
@@ -15,6 +16,7 @@ export function FirstUseWelcome({
   onDismiss,
   onOpenSearch,
   onOpenReport,
+  onOpenChannels,
   onOpenAISettings
 }: FirstUseWelcomeProps): React.ReactElement {
   const restoreFocusRef = useRef<HTMLElement | null>(null)
@@ -44,7 +46,7 @@ export function FirstUseWelcome({
         <p className="text-xs font-semibold uppercase text-primary">微信已连接</p>
         <DialogTitle className="mt-1 text-2xl">开始探索你的微信</DialogTitle>
         <DialogDescription className="mt-2 text-sm leading-relaxed">
-          最关键的一步已经完成。现在，让 AI 帮你看看最近的聊天都发生了什么。
+          聊天浏览和模型渠道比价可以直接在本机使用。问答和日报需先配置 AI 服务。
         </DialogDescription>
 
         <Button
@@ -72,6 +74,11 @@ export function FirstUseWelcome({
           <Button variant="ghost" size="sm" onClick={dismiss}>
             查看聊天记录
           </Button>
+          {onOpenChannels && (
+            <Button variant="outline" size="sm" onClick={onOpenChannels}>
+              采集模型报价
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={onOpenSearch}>
             问问你的微信
           </Button>

@@ -40,6 +40,7 @@ export interface PromotionTask {
   createdAt: number
   updatedAt: number
   state: keyof typeof taskLabels
+  sources?: { id: string; version: string }[]
   automatic?: boolean
   error?: string
 }
