@@ -66,9 +66,11 @@ export function IndexStorageCard({ onNotice }: IndexStorageCardProps): React.Rea
     }
   }
 
-  const handleChange = (): void =>
+  const handleChange = (retryRoot?: string): void =>
     void run(async () => {
-      const picked = await window.api.chooseIndexStorageDirectory()
+      const picked = retryRoot
+        ? { ok: true, path: retryRoot }
+        : await window.api.chooseIndexStorageDirectory()
       if (!picked.ok || !picked.path) return
       const outcome = await window.api.prepareIndexStorageMigration(picked.path)
       if (outcome.ok === false) {
@@ -281,16 +283,32 @@ export function IndexStorageCard({ onNotice }: IndexStorageCardProps): React.Rea
       )}
 
       {failedPlan && (
-        <p className="local-index-note is-error">
-          上次迁移未完成：{failedPlan.error ?? '未知原因'}。原索引仍在 {failedPlan.sourceRoot}，数据未被删除。
-        </p>
+        <div className="index-storage-migration">
+          <p className="local-index-note is-error" role="alert">
+            {failedPlan.error ?? '上次迁移未完成'}。原索引保留在 {failedPlan.sourceRoot}。
+          </p>
+          {!failedPlan.restoreDefault && (
+            <div className="local-index-inline">
+              <Button
+                size="sm"
+                disabled={busy || blocked}
+                onClick={() => handleChange(failedPlan.targetRoot)}
+              >
+                重试上次迁移
+              </Button>
+              <span className="local-index-note">
+                目标目录 <code>{failedPlan.targetRoot}</code>
+              </span>
+            </div>
+          )}
+        </div>
       )}
 
       {error && <p className="local-index-note is-error">{error}</p>}
 
       <div className="local-index-footer">
         <p className="local-index-note">
-          迁移时索引会先完整复制到新位置并逐个检查，确认没有丢失才切换。原来的索引要等你点「清理旧索引副本」才会删除。
+          复制并校验通过后再切换。点击「清理旧索引副本」后才会删除原索引。
         </p>
         <div className="local-index-inline">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => void refresh()}>
@@ -309,21 +327,38 @@ export function IndexStorageCard({ onNotice }: IndexStorageCardProps): React.Rea
               恢复默认位置
             </Button>
           )}
-          <Button variant="default" size="sm" disabled={busy || blocked} onClick={handleChange}>
+          <Button
+            variant={failedPlan && !failedPlan.restoreDefault ? 'outline' : 'default'}
+            size="sm"
+            disabled={busy || blocked}
+            onClick={() => handleChange()}
+          >
             更改存储位置
           </Button>
         </div>
       </div>
 
-      <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
+      <Dialog
+        open={confirm !== null}
+        onOpenChange={(open) => {
+          if (!open && !busy) handleCancelPlan()
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{confirm?.action === 'restore' ? '恢复到默认位置' : '更改索引存储位置'}</DialogTitle>
             <DialogDescription>
               索引会先复制到新位置并检查一遍，确认完整后才切换过去。
-              原来的索引不会被自动删除，所以新磁盘要放得下两份索引。
+              切换成功后，你可以自行清理原位置的副本。
             </DialogDescription>
           </DialogHeader>
+          {confirm?.plan.retryInstanceId && (
+            <p className="local-index-note break-all">
+              重启时会把上次失败的副本保留为 {confirm.plan.targetRoot}.failed-{confirm.plan.createdAt}，
+              再复制当前索引。
+            </p>
+          )}
+          {error && <p role="alert" className="local-index-note is-error">{error}</p>}
           {confirm && (
             <div className="index-storage-confirm">
               <div>
@@ -351,11 +386,12 @@ export function IndexStorageCard({ onNotice }: IndexStorageCardProps): React.Rea
             迁移需要重启一次应用，重启后会自动完成迁移并回到原来的界面。请先保存当前工作。
           </p>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setConfirm(null)}>
+            <Button variant="ghost" disabled={busy} onClick={handleCancelPlan}>
               暂不迁移
             </Button>
             <Button
               variant="default"
+              disabled={busy}
               onClick={() => {
                 setConfirm(null)
                 handleRestart()

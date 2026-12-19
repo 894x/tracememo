@@ -1,5 +1,6 @@
 export type AppPage =
   | 'archive'
+  | 'channels'
   | 'search'
   | 'report'
   | 'exit-monitor'
@@ -17,6 +18,7 @@ export interface NavigationItem {
 
 export const PRIMARY_NAV_ITEMS: NavigationItem[] = [
   { id: 'archive', label: '档案' },
+  { id: 'channels', label: '渠道' },
   { id: 'search', label: '问问微信' },
   { id: 'report', label: '日报' },
   { id: 'exit-monitor', label: '退群监控' },

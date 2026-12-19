@@ -189,11 +189,18 @@ export class WechatSendGateway {
    * 走同一条 Send Log，但保持原有返回类型，避免打断现有业务与测试。
    */
   async sendPersonal(request: PersonalWechatSendRequest): Promise<PersonalWechatSendResult> {
+    return this.sendPersonalWith(request, () => this.sendPersonalRequest(request))
+  }
+
+  async sendPersonalWith<T extends Pick<PersonalWechatSendResult, 'success' | 'error'>>(
+    request: PersonalWechatSendRequest,
+    deliver: () => Promise<T>
+  ): Promise<T> {
     const requestId = this.deps.createRequestId()
     const startedAt = this.deps.now()
     const preview = personalToPreview(request)
     try {
-      const result = await this.sendPersonalRequest(request)
+      const result = await deliver()
       this.record({
         requestId,
         transport: 'personal',

@@ -75,6 +75,8 @@ interface LoadedAuditState {
   records: WechatActionAuditRecord[]
 }
 
+type DesktopDelivery = () => Promise<{ success: boolean; error?: string; uncertain?: boolean }>
+
 const defaultDependencies = (): Required<
   Pick<
     WechatActionGatewayDependencies,
@@ -186,7 +188,10 @@ export class WechatActionGateway {
     })
   }
 
-  async execute(request: WechatActionRequest): Promise<WechatActionResult> {
+  async execute(
+    request: WechatActionRequest,
+    desktop?: DesktopDelivery
+  ): Promise<WechatActionResult> {
     /*
      * 只读闸门必须在幂等查表**之前**：否则同一个 idempotencyKey 命中历史
      * 已发送记录时，会直接返回旧的 sent 结果，看似没发、实际绕过了闸门。
@@ -212,7 +217,7 @@ export class WechatActionGateway {
       if (running) return running
     }
 
-    const promise = this.executeOnce(request, normalized, idempotencyKey)
+    const promise = this.executeOnce(request, normalized, idempotencyKey, desktop)
     if (idempotencyKey) this.inFlight.set(idempotencyKey, promise)
     try {
       return await promise
@@ -226,7 +231,8 @@ export class WechatActionGateway {
   private async executeOnce(
     originalRequest: WechatActionRequest,
     request: WechatActionRequest | null,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    desktop?: DesktopDelivery
   ): Promise<WechatActionResult> {
     const startedAt = this.deps.now().toISOString()
     const actionId = String(originalRequest?.id || '').trim() || randomUUID()
@@ -251,6 +257,53 @@ export class WechatActionGateway {
         policy.reasonCode || 'POLICY_BLOCKED',
         policy.reason || '该发送动作未通过策略检查'
       )
+    }
+
+    // The desktop adapter verifies the foreground window and target itself.
+    // Only a main-process caller can supply the callback, never serialized action data.
+    if (desktop) {
+      if (
+        request.origin !== 'user_manual' ||
+        request.triggerType !== 'user' ||
+        request.purpose !== 'channel_promotion' ||
+        request.recipient.type !== 'group' ||
+        request.content.type !== 'text'
+      ) {
+        return this.finishBlocked(
+          actionId,
+          request,
+          idempotencyKey,
+          startedAt,
+          'ACTION_NOT_ALLOWED',
+          '桌面推广仅支持用户发布的群文字'
+        )
+      }
+      try {
+        const result = await wechatSendGateway.sendPersonalWith(
+          toPersonalWechatSendRequest(request),
+          desktop
+        )
+        if (result.success)
+          return this.finishSent(actionId, request, idempotencyKey, startedAt, result)
+        return this.finishFailed(
+          actionId,
+          request,
+          idempotencyKey,
+          startedAt,
+          result.uncertain ? 'DELIVERY_UNCERTAIN' : 'SEND_FAILED',
+          result.error || '推广发送失败',
+          result
+        )
+      } catch (error) {
+        return this.finishFailed(
+          actionId,
+          request,
+          idempotencyKey,
+          startedAt,
+          'DELIVERY_UNCERTAIN',
+          error instanceof Error ? error.message : '请核对微信发送记录'
+        )
+      }
     }
 
     const capabilityType = request.content.type
@@ -365,7 +418,7 @@ export class WechatActionGateway {
     request: WechatActionRequest,
     idempotencyKey: string | undefined,
     startedAt: string,
-    sendResult: PersonalWechatSendResult
+    sendResult: Pick<PersonalWechatSendResult, 'success' | 'error'>
   ): WechatActionResult {
     const finishedAt = this.deps.now().toISOString()
     const result: WechatActionResult = {
@@ -387,7 +440,7 @@ export class WechatActionGateway {
     startedAt: string,
     errorCode: WechatActionErrorCode,
     reason: string,
-    sendResult?: PersonalWechatSendResult
+    sendResult?: Pick<PersonalWechatSendResult, 'success' | 'error'>
   ): WechatActionResult {
     const finishedAt = this.deps.now().toISOString()
     const result: WechatActionResult = {

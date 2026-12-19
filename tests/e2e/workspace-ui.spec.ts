@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { launchTestApp } from './support/electron'
+import { PRIMARY_NAV_ITEMS } from '../../src/renderer/src/components/layout/navigation'
 
 test('theme menu synchronizes with appearance settings, system changes and reload', async () => {
   const { page, close } = await launchTestApp()
@@ -12,14 +13,17 @@ test('theme menu synchronizes with appearance settings, system changes and reloa
       page
         .locator('.settings-sidebar-list svg[data-cute-icon]')
         .evaluateAll((icons) => icons.map((icon) => getComputedStyle(icon).color))
+    // Read the settled colors after the previous selection has finished fading.
+    await expect.poll(async () => new Set(await palette()).size).toBe(2)
     const lightPalette = await palette()
-    expect(new Set(lightPalette).size).toBeGreaterThanOrEqual(5)
+    await expect(page.locator('.settings-sidebar-list svg[data-cute-icon] path[fill]')).toHaveCount(0)
     const headerTools = page.locator('.app-desktop-header')
     const guide = headerTools.locator('[data-cute-icon="BookOpen"]')
     const gear = headerTools.locator('[data-cute-icon="Settings"]')
-    expect(await guide.evaluate((icon) => getComputedStyle(icon).color)).not.toBe(
-      await gear.evaluate((icon) => getComputedStyle(icon).color)
-    )
+    for (const icon of [guide, gear]) {
+      await expect(icon).toHaveAttribute('fill', 'none')
+      await expect(icon).toHaveCSS('stroke-width', '1.75px')
+    }
     await trigger.focus()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('menuitemradio', { name: '浅色' })).toBeChecked()
@@ -29,8 +33,8 @@ test('theme menu synchronizes with appearance settings, system changes and reloa
     await page.getByRole('menuitemradio', { name: '深色' }).click()
     const root = page.locator('html')
     await expect(root).toHaveCSS('color-scheme', 'dark')
+    await expect.poll(async () => new Set(await palette()).size).toBe(2)
     const darkPalette = await palette()
-    expect(new Set(darkPalette).size).toBeGreaterThanOrEqual(5)
     expect(darkPalette).not.toEqual(lightPalette)
     await expect(page.getByRole('radio', { name: /^深色/ })).toBeChecked()
     await page.reload()
@@ -47,7 +51,7 @@ test('theme menu synchronizes with appearance settings, system changes and reloa
   }
 })
 
-test('compact workspaces preserve drafts, inspector focus and all ten destinations', async () => {
+test('compact workspaces preserve drafts, inspector focus and all destinations', async () => {
   const { page, close } = await launchTestApp({ uiRedesignDemo: true })
   try {
     const errors: string[] = []
@@ -55,8 +59,8 @@ test('compact workspaces preserve drafts, inspector focus and all ten destinatio
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const nav = page.getByRole('navigation', { name: '一级导航' })
     const destinations = nav.locator('button[data-destination]')
-    await expect(destinations).toHaveCount(10)
-    await expect(destinations.locator('svg[data-cute-icon]')).toHaveCount(10)
+    await expect(destinations).toHaveCount(PRIMARY_NAV_ITEMS.length)
+    await expect(destinations.locator('svg[data-cute-icon]')).toHaveCount(PRIMARY_NAV_ITEMS.length)
     await page.setViewportSize({ width: 1440, height: 900 })
     await nav.getByRole('button', { name: '问问微信' }).click()
     const input = page.getByPlaceholder(/例如：技术交流群/)
@@ -86,7 +90,7 @@ test('compact workspaces preserve drafts, inspector focus and all ten destinatio
       ['导出', '导出预览'],
       ['API', '运行状态']
     ])
-    for (let index = 0; index < 10; index++) {
+    for (let index = 0; index < PRIMARY_NAV_ITEMS.length; index++) {
       const item = destinations.nth(index)
       await item.click()
       await expect(item).toHaveAttribute('aria-current', 'page')

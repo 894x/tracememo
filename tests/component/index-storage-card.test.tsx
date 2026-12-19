@@ -109,6 +109,38 @@ describe('IndexStorageCard', () => {
     expect(api.restartForIndexStorageMigration).not.toHaveBeenCalled()
   })
 
+  it('失败后可直接重试原目标，取消确认时撤销重启计划', async () => {
+    const targetRoot = 'D:\\fixture-indexes\\TraceMemo-Indexes'
+    const migration = {
+      version: 1 as const,
+      phase: 'failed' as const,
+      sourceRoot: summary().root,
+      targetRoot,
+      knowledgeAccounts: [],
+      imageTextAccounts: [],
+      totalBytes: 4096,
+      copiedBytes: 4096,
+      createdAt: 1,
+      updatedAt: 2,
+      cleanup: null,
+      committedInstanceId: 'prior-copy'
+    }
+    api.getIndexStorageSummary.mockResolvedValue(summary({ migration }))
+    api.prepareIndexStorageMigration.mockResolvedValue({
+      ok: true,
+      plan: { ...migration, phase: 'pending', retryInstanceId: 'prior-copy' },
+      freeAfterBytes: 12345678
+    })
+    api.discardIndexStoragePlan.mockResolvedValue({ ok: true })
+    render(<IndexStorageCard onNotice={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: '重试上次迁移' }))
+    expect(api.prepareIndexStorageMigration).toHaveBeenCalledWith(targetRoot)
+    expect(await screen.findByRole('dialog')).toHaveTextContent('TraceMemo-Indexes.failed-1')
+    await userEvent.click(screen.getByRole('button', { name: '暂不迁移' }))
+    await waitFor(() => expect(api.discardIndexStoragePlan).toHaveBeenCalledOnce())
+    expect(api.restartForIndexStorageMigration).not.toHaveBeenCalled()
+  })
+
   it('拒绝危险目录时把原因显示出来，不弹确认', async () => {
     api.chooseIndexStorageDirectory.mockResolvedValue({ ok: true, path: 'C:\\Windows' })
     api.prepareIndexStorageMigration.mockResolvedValue({

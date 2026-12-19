@@ -1690,6 +1690,8 @@ handle('report-template:uninstall', (id, version) => {
   return { success: true }
 })
 handle('api:copyText', () => ({ success: true }))
+handle('wechat-desktop:status', () => ({ running: true, version: '4.2.1.53' }))
+handle('wechat-desktop:focus', () => false)
 handle('app-log:write', (entry) => {
   const safe = JSON.stringify(entry)
     .replace(/\b(?:0x)?[a-f0-9]{64}\b/gi, '***')

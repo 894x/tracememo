@@ -59,13 +59,7 @@ export class IndexStorageService {
   private lastError: string | undefined
 
   constructor(private readonly deps: IndexStorageServiceDeps) {
-    this.migration = new IndexStorageMigration({
-      userDataPath: deps.userDataPath,
-      getConfiguredRoot: deps.getConfiguredRoot,
-      setConfiguredRoot: deps.setConfiguredRoot,
-      log: deps.log,
-      ...(deps.listRunningTasks ? { listRunningTasks: deps.listRunningTasks } : {})
-    })
+    this.migration = new IndexStorageMigration(deps)
   }
 
   getMigration(): IndexStorageMigration {

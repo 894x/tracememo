@@ -270,7 +270,7 @@ const api = {
     userMd5: string,
     startTime?: number,
     endTime?: number,
-    options?: { limit?: number }
+    options?: { limit?: number; channelAccountRoot?: string }
   ) => ipcRenderer.invoke('db:getMessages', userMd5, startTime, endTime, options),
   /**
    * 跳转到证据的锚点读取：按稳定消息 id 在有界时间窗口内精确定位，
@@ -821,6 +821,10 @@ const api = {
   openReaderSkillGithub: () => ipcRenderer.invoke('api:openSkillGithub'),
   testLocalApiRequest: (request) => ipcRenderer.invoke('api:testLocalRequest', request),
   copyLocalApiCurl: (request) => ipcRenderer.invoke('api:copyCurl', request),
+  getWechatDesktopStatus: () => ipcRenderer.invoke('wechat-desktop:status'),
+  publishPromotion: (request: import('../shared/channel-promotion').ChannelPromotionRequest) =>
+    ipcRenderer.invoke('wechat-desktop:publish', request),
+  focusWechatWindow: () => ipcRenderer.invoke('wechat-desktop:focus'),
   copyText: (text: string) => ipcRenderer.invoke('api:copyText', text),
   // ============================================================
   // AI 图片理解基础设施(ImageInsightService)

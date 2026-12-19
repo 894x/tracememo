@@ -13,6 +13,7 @@ export interface ConversationSelectOption {
   countMeasured: boolean
   /** 名称之外可被搜到的文本：备注 / 昵称 / 微信号。 */
   keywords: string
+  groupIdentifier?: string
 }
 
 export type ConversationSortMode = 'messages-desc' | 'messages-asc' | 'recent' | 'name'

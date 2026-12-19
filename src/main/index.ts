@@ -98,6 +98,9 @@ import {
 import { skillResourceService } from './services/skill-resource-service'
 import { buildLocalApiCurlCommand, testLocalApiRequest } from './services/local-api-test-service'
 import { isWechatRunning } from './services/wechat-process-status'
+import { focusWechatWindow } from './services/wechat-desktop-window'
+import { publishPromotion } from './services/channel-promotion'
+import type { ChannelPromotionRequest } from '../shared/channel-promotion'
 import {
   inspectImageDecryptionStatus,
   testImageDecryption
@@ -3369,8 +3372,15 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
       userMd5: string,
       startTime?: number,
       endTime?: number,
-      options?: { limit?: number }
+      options?: { limit?: number; channelAccountRoot?: string }
     ) => {
+      const channelRoot = options?.channelAccountRoot
+      const checkAccount = (): void => {
+        if (channelRoot && (!chat.isReady() || chat.getCurrentAccountRoot() !== channelRoot)) {
+          throw new Error('采集账号已切换或断开')
+        }
+      }
+      checkAccount()
       const requestId = nextGetMessagesRequestId()
       const startedAt = Date.now()
       wcdbDebugLog(
@@ -3384,7 +3394,9 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
           options,
           requestId
         )
-        if (chat.isReady()) {
+        checkAccount()
+        // Background scans use a fresh time range on each pass. Keep them out of the chat page cache.
+        if (!channelRoot && chat.isReady()) {
           saveCachedMessages(chat.getCurrentAccountRoot(), userMd5, startTime, endTime, messages)
         }
         wcdbDebugLog(
@@ -4708,6 +4720,20 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
       return { success: false, error: 'curl 命令复制失败' }
     }
   })
+  ipcMain.handle('wechat-desktop:publish', (event, request: ChannelPromotionRequest) => {
+    const active = (): boolean =>
+      !!primaryWindow &&
+      !primaryWindow.isDestroyed() &&
+      event.sender === primaryWindow.webContents &&
+      event.senderFrame === primaryWindow.webContents.mainFrame
+    if (!active()) throw new Error('请从渠道工作区发布推广')
+    return publishPromotion(request, active)
+  })
+  ipcMain.handle('wechat-desktop:status', async () => {
+    const [running, version] = await Promise.all([isWechatRunning(), detectWechatVersion()])
+    return { running, version }
+  })
+  ipcMain.handle('wechat-desktop:focus', () => focusWechatWindow())
   ipcMain.handle('api:copyText', (_, text: unknown) => {
     if (typeof text !== 'string' || text.length > 1024 * 1024) {
       return { success: false, error: '复制内容无效或过大' }

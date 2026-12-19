@@ -6,10 +6,10 @@ export interface CuteIconProps extends SVGProps<SVGSVGElement> {
   strokeWidth?: number | string
 }
 
-function createCuteIcon(
+function createIcon(
   name: string,
   render: (strokeWidth: number | string) => ReactNode,
-  defaultStrokeWidth = 2.25
+  defaultStrokeWidth = 1.8
 ): (props: CuteIconProps) => ReactElement {
   function CuteIcon({
     size,
@@ -42,61 +42,231 @@ function createCuteIcon(
   return CuteIcon
 }
 
-/* ============================================================
-   BRAND, THEME & NAVIGATION
-   ============================================================ */
+function lineIcon(
+  name: string,
+  path: string,
+  strokeWidth = 1.8
+): (props: CuteIconProps) => ReactElement {
+  return createIcon(name, () => <path d={path} />, strokeWidth)
+}
 
-export const Sun = createCuteIcon('Sun', () => (
-  <>
-    <circle className="icon-detail" cx="12" cy="12" r="4.8" fill="currentColor" fillOpacity="0.8" />
-    <circle cx="12" cy="3" r="1.45" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="21" r="1.45" fill="currentColor" stroke="none" />
-    <circle cx="3" cy="12" r="1.45" fill="currentColor" stroke="none" />
-    <circle cx="21" cy="12" r="1.45" fill="currentColor" stroke="none" />
-    <circle cx="5.6" cy="5.6" r="1.35" fill="currentColor" stroke="none" opacity="0.88" />
-    <circle cx="18.4" cy="5.6" r="1.35" fill="currentColor" stroke="none" opacity="0.88" />
-    <circle cx="5.6" cy="18.4" r="1.35" fill="currentColor" stroke="none" opacity="0.88" />
-    <circle cx="18.4" cy="18.4" r="1.35" fill="currentColor" stroke="none" opacity="0.88" />
-  </>
-))
+export const Sun = lineIcon(
+  'Sun',
+  'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'
+)
+export const Moon = lineIcon('Moon', 'M20.5 14A9 9 0 1 1 10 3.5 7.5 7.5 0 0 0 20.5 14Z')
+export const Monitor = lineIcon(
+  'Monitor',
+  'M4 4h16q1.5 0 1.5 1.5v10Q21.5 17 20 17H4q-1.5 0-1.5-1.5v-10Q2.5 4 4 4ZM12 17v3.5m-4 0h8'
+)
+export const BookOpen = lineIcon(
+  'BookOpen',
+  'M12 6Q8 3 2.5 4.5v14Q8 17 12 20q4-3 9.5-1.5v-14Q16 3 12 6v14'
+)
+export const Fingerprint = lineIcon(
+  'Fingerprint',
+  'M3 9a9.5 9.5 0 0 1 18 0M3 13v3m3 3c1-2 1-4 1-7a5 5 0 0 1 10 0c0 3-.5 7-1.5 9M10 21c1.5-3 2-6 2-9m9 1-.6 4'
+)
+export const Clock = lineIcon('Clock', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6.5V12l3.5 2')
+export const Clock3 = lineIcon('Clock3', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6.5V12h5')
+export const Headset = lineIcon(
+  'Headset',
+  'M3 13v-1a9 9 0 1 1 18 0v5q0 4-4 4h-4M3 12h4v6H5q-2 0-2-2Zm18 0h-4v6h3'
+)
+export const Link2 = lineIcon('Link2', 'M9 7H7a5 5 0 0 0 0 10h2m6 0h2a5 5 0 0 0 0-10h-2M8 12h8')
+export const Ellipsis = lineIcon('Ellipsis', 'M5 12h.25M12 12h.25M19 12h.25', 3)
+export const Menu = lineIcon('Menu', 'M3 6h18M3 12h18M3 18h18')
+export const LogOut = lineIcon(
+  'LogOut',
+  'M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M10 12h11l-4-4m4 4-4 4'
+)
+export const KeyRound = lineIcon(
+  'KeyRound',
+  'M10 10a5.5 5.5 0 1 1 4 4l-2 2H9v3H6v2H3v-4ZM16.5 7.5h.1'
+)
+export const LockKeyhole = lineIcon('LockKeyhole', 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3')
+export const ShieldCheck = lineIcon(
+  'ShieldCheck',
+  'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8.5 11.5 11 14l4.5-5'
+)
+export const UserRound = lineIcon(
+  'UserRound',
+  'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1'
+)
+export const Users = lineIcon(
+  'Users',
+  'M13 7.5a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1m0-16a4 4 0 0 1 0 7m2 3q4 1 4 6'
+)
+export const Ticket = lineIcon(
+  'Ticket',
+  'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v2m0 4v2m0 4v2'
+)
+export const Tickets = lineIcon(
+  'Tickets',
+  'M6 4h15v12M3 8h14v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4ZM12 8v12'
+)
+export const WalletCards = lineIcon(
+  'WalletCards',
+  'M19 8V4H5a2 2 0 0 0 0 4h16v12H5a2 2 0 0 1-2-2V6m18 6h-5a2 2 0 0 0 0 4h5'
+)
+export const CalendarDays = lineIcon(
+  'CalendarDays',
+  'M4 5h16v16H4ZM4 10h16M8 3v4m8-4v4M8 14h.2m3.8 0h.2m3.8 0h.2M8 17.5h.2m3.8 0h.2'
+)
+export const CalendarRange = lineIcon(
+  'CalendarRange',
+  'M4 5h16v16H4ZM4 10h16M8 3v4m8-4v4M7 15.5h10'
+)
+export const LayoutDashboard = lineIcon(
+  'LayoutDashboard',
+  'M3 3h7v10H3zm11 0h7v6h-7zM3 17h7v4H3zm11-4h7v8h-7z'
+)
+export const Gauge = lineIcon('Gauge', 'M4 19a10 10 0 1 1 16 0ZM12 14l5-6')
+export const CheckSquare = lineIcon('CheckSquare', 'M20 12v8H4V4h11M8 11l4 4 9-10')
+export const SlidersHorizontal = lineIcon(
+  'SlidersHorizontal',
+  'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h4m4 0h10M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m-7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0'
+)
+export const Cpu = lineIcon(
+  'Cpu',
+  'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3'
+)
+export const CheckCircle2 = lineIcon(
+  'CheckCircle2',
+  'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6'
+)
+export const XCircle = lineIcon('XCircle', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9l6 6m0-6-6 6')
+export const AlertTriangle = lineIcon('AlertTriangle', 'M12 3 2 20h20ZM12 9v4m0 3.5v.2')
+export const StopCircle = lineIcon('StopCircle', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9h6v6H9Z')
+export const CirclePlay = lineIcon(
+  'CirclePlay',
+  'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M10 8l6 4-6 4Z'
+)
+export const Loader2 = lineIcon('Loader2', 'M21 12a9 9 0 1 1-9-9')
+export const Activity = lineIcon('Activity', 'M2 12h5l3-9 4 18 3-9h5')
+export const Terminal = lineIcon(
+  'Terminal',
+  'M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1ZM7 9l3 3-3 3m6 0h4'
+)
+export const Check = lineIcon('Check', 'M4 12l5 5 11-11')
+export const X = lineIcon('X', 'M6 6l12 12M18 6 6 18')
+export const Plus = lineIcon('Plus', 'M5 12h14M12 5v14')
+export const ArrowLeft = lineIcon('ArrowLeft', 'M20 12H4m7-7-7 7 7 7')
+export const ArrowRight = lineIcon('ArrowRight', 'M4 12h16m-7-7 7 7-7 7')
+export const ArrowUpRight = lineIcon('ArrowUpRight', 'M5 19 19 5M6 5h13v13')
+export const ChevronDown = lineIcon('ChevronDown', 'M6 9l6 6 6-6')
+export const ChevronUp = lineIcon('ChevronUp', 'M6 15l6-6 6 6')
+export const ChevronLeft = lineIcon('ChevronLeft', 'M15 6l-6 6 6 6')
+export const ChevronRight = lineIcon('ChevronRight', 'M9 6l6 6-6 6')
+export const RefreshCw = lineIcon(
+  'RefreshCw',
+  'M21 4v6h-6m6 0a9 9 0 0 0-16-4M3 20v-6h6m-6 0a9 9 0 0 0 16 4'
+)
+export const RotateCcw = lineIcon('RotateCcw', 'M3 4v6h6m-6 0a9 9 0 1 1 2 8')
+export const Search = lineIcon('Search', 'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM16 16l5 5')
+export const Copy = lineIcon('Copy', 'M9 8h11v13H9q-1 0-1-1V9q0-1 1-1ZM4 16V3h11')
+export const Download = lineIcon('Download', 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')
+export const CloudDownload = lineIcon(
+  'CloudDownload',
+  'M6 17a5 5 0 0 1 0-10 6.5 6.5 0 0 1 12.5 2 4 4 0 0 1 0 8M12 11v10m-4-4 4 4 4-4'
+)
+export const CloudUpload = lineIcon(
+  'CloudUpload',
+  'M6 17a5 5 0 0 1 0-10 6.5 6.5 0 0 1 12.5 2 4 4 0 0 1 0 8M12 21V11m-4 4 4-4 4 4'
+)
+export const ExternalLink = lineIcon('ExternalLink', 'M13 3h8v8m0-8L10 14M9 5H4v15h15v-5')
+export const Trash2 = lineIcon('Trash2', 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7')
+export const Eye = lineIcon('Eye', 'M2 12q10-15 20 0-10 15-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0')
+export const Pencil = lineIcon('Pencil', 'M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4')
+export const Settings = lineIcon(
+  'Settings',
+  'M9.5 3h5l.6 2.6 2.2 1.3 2.5-.8 2.3 4-2 1.9v2l1.4 1.5-2.3 4-2.6-.8-2 1.1-.6 2.2h-4l-.6-2.2-2-1.1-2.6.8-2.3-4L4 14v-2l-2-1.9 2.3-4 2.5.8L9 5.6ZM15.5 12.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0'
+)
+export const ChartNoAxesColumn = lineIcon('ChartNoAxesColumn', 'M4 20h17M6 16v-5m6 5V4m6 12V8')
+export const Layers = lineIcon('Layers', 'M12 3 2 8l10 5 10-5ZM2 12l10 5 10-5M2 16l10 5 10-5')
+export const Boxes = lineIcon('Boxes', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zm14 0v7m-3.5-3.5h7')
+export const ListChecks = lineIcon('ListChecks', 'M3 6l2 2 4-4m3 2h9M3 13l2 2 4-4m3 2h9M3 19h18')
+export const ClipboardList = lineIcon('ClipboardList', 'M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h6')
+export const FileText = lineIcon('FileText', 'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h6')
+export const QrCode = lineIcon(
+  'QrCode',
+  'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h4m-7 0v4h3m4 0h-.2m-8-18v6'
+)
+export const ImageUp = lineIcon(
+  'ImageUp',
+  'M19 16v5H3V5h10M3 18l6-6 4 4 2-2m4-2V3m-3.5 3.5L19 3l3.5 3.5M8 9h.2'
+)
+export const Messages = lineIcon(
+  'Messages',
+  'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2ZM7 9h10M7 13h6'
+)
+export const Sparkles = lineIcon('Sparkles', 'M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6')
+export const Robot = lineIcon(
+  'Robot',
+  'M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2ZM12 7V3h-2m-2 9v3m8-3v3'
+)
+export const Bolt = lineIcon('Bolt', 'M13 2 4 14h7v8l9-12h-7Z')
+export const Bell = lineIcon('Bell', 'M4 17h16l-2-3V9a6 6 0 0 0-12 0v5ZM10 20q2 2 4 0M12 2v1')
+export const Send = lineIcon('Send', 'M2.5 10 21 3l-7 18-3-8ZM11 13 21 3')
+export const Home = lineIcon('Home', 'M3 10 12 3l9 7v11h-6v-7H9v7H3z')
+export const EyeOff = lineIcon(
+  'EyeOff',
+  'M3 3l18 18M10 5q7-1 12 7l-3 4M6 7l-4 5q6 10 14 6M9 10a3 3 0 0 0 4 4'
+)
+export const Info = lineIcon('Info', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6m0-10v.2')
+export const Minus = lineIcon('Minus', 'M5 12h14')
+export const Compass = lineIcon(
+  'Compass',
+  'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 8l-2 6-6 2 2-6Z'
+)
+export const CloudOff = lineIcon(
+  'CloudOff',
+  'M3 3l18 18M9 5a6 6 0 0 1 9 5 4 4 0 0 1 2 7M5 9a5 5 0 0 0 1 10h10'
+)
+export const Database = lineIcon(
+  'Database',
+  'M20 6a8 3 0 1 1-16 0 8 3 0 1 1 16 0ZM4 6v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0'
+)
+export const WindowMaximize = lineIcon('WindowMaximize', 'M4 4h16v16H4Z')
+export const WindowRestore = lineIcon('WindowRestore', 'M3 7h14v14H3ZM7 7V3h14v14h-4')
+
 export const SunIcon = Sun
-
-export const Moon = createCuteIcon('Moon', () => (
-  <>
-    <path
-      d="M19.5 14.4A7.6 7.6 0 0 1 9.6 4.5a.7.7 0 0 0-.8-.9A8.5 8.5 0 1 0 20.4 15.2a.7.7 0 0 0-.9-.8Z"
-      fill="currentColor"
-      fillOpacity="0.24"
-    />
-    <path
-      className="icon-detail"
-      d="M17.4 3.6c.35 1.65 1.25 2.55 2.9 2.9-1.65.35-2.55 1.25-2.9 2.9-.35-1.65-1.25-2.55-2.9-2.9 1.65-.35 2.55-1.25 2.9-2.9Z"
-      fill="currentColor"
-      stroke="none"
-    />
-  </>
-))
 export const MoonIcon = Moon
-
-export const Monitor = createCuteIcon('Monitor', () => (
-  <>
-    <rect
-      x="2.8"
-      y="3.8"
-      width="18.4"
-      height="12.6"
-      rx="4"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <circle className="icon-detail" cx="12" cy="13.4" r="1.1" fill="currentColor" stroke="none" />
-    <path d="M12 16.4v3.4" />
-    <path d="M8.2 20h7.6" />
-  </>
-))
 export const MonitorIcon = Monitor
+export const FingerprintIcon = Fingerprint
+export const BookOpenIcon = BookOpen
+export const Clock3Icon = Clock3
+export const KeyRoundIcon = KeyRound
+export const ShieldCheckIcon = ShieldCheck
+export const GaugeIcon = Gauge
+export const CheckSquareIcon = CheckSquare
+export const SlidersHorizontalIcon = SlidersHorizontal
+export const CpuIcon = Cpu
+export const CheckCircle2Icon = CheckCircle2
+export const XCircleIcon = XCircle
+export const AlertTriangleIcon = AlertTriangle
+export const StopCircleIcon = StopCircle
+export const Loader2Icon = Loader2
+export const ActivityIcon = Activity
+export const TerminalIcon = Terminal
+export const CheckIcon = Check
+export const XIcon = X
+export const PlusIcon = Plus
+export const ArrowLeftIcon = ArrowLeft
+export const ArrowRightIcon = ArrowRight
+export const ArrowUpRightIcon = ArrowUpRight
+export const ChevronDownIcon = ChevronDown
+export const ChevronUpIcon = ChevronUp
+export const ChevronLeftIcon = ChevronLeft
+export const ChevronRightIcon = ChevronRight
+export const RotateCcwIcon = RotateCcw
+export const DownloadIcon = Download
+export const CloudDownloadIcon = CloudDownload
+export const CloudUploadIcon = CloudUpload
+export const ExternalLinkIcon = ExternalLink
+export const Trash2Icon = Trash2
 
-export const GitHubIcon = createCuteIcon('GitHub', () => (
+export const GitHubIcon = createIcon('GitHub', () => (
   <>
     <path
       d="M5.6 9.3c-.45-1.8-.2-3.65.8-4.7 1.35.2 2.7.9 3.6 1.75a8.6 8.6 0 0 1 4 0c.9-.85 2.25-1.55 3.6-1.75 1 1.05 1.25 2.9.8 4.7a6.6 6.6 0 0 1 1.6 4.3c0 3.9-3.1 6.4-8 6.4s-8-2.5-8-6.4c0-1.65.58-3.15 1.6-4.3Z"
@@ -109,1017 +279,8 @@ export const GitHubIcon = createCuteIcon('GitHub', () => (
   </>
 ))
 
-export const Fingerprint = createCuteIcon(
-  'Fingerprint',
-  () => (
-    <>
-      <circle cx="12" cy="12" r="9.4" fill="currentColor" fillOpacity="0.13" stroke="none" />
-      <path d="M5.2 9.4a7.7 7.7 0 0 1 14 2.1" />
-      <path d="M6.4 17.5 7.2 12a5 5 0 0 1 9.8.6l-.6 3.3" />
-      <path d="M9.7 13.4a2.4 2.4 0 0 1 4.6.6l-.8 4.5" />
-      <path d="M11.6 14.8 10.7 20" />
-    </>
-  ),
-  2.35
-)
-export const FingerprintIcon = Fingerprint
-
-export const BookOpen = createCuteIcon('BookOpen', () => (
-  <>
-    <path
-      d="M12 6.8c-1.8-1.55-4.35-2.2-7.35-2A1.8 1.8 0 0 0 3 6.6v10.1c0 1 .8 1.8 1.8 1.8 2.8-.1 5.3.5 7.2 2V6.8Z"
-      fill="currentColor"
-      fillOpacity="0.24"
-    />
-    <path
-      className="icon-detail"
-      d="M12 6.8c1.8-1.55 4.35-2.2 7.35-2A1.8 1.8 0 0 1 21 6.6v10.1c0 1-.8 1.8-1.8 1.8-2.8-.1-5.3.5-7.2 2V6.8Z"
-      fill="currentColor"
-      fillOpacity="0.32"
-    />
-  </>
-))
-export const BookOpenIcon = BookOpen
-
-export const Clock = createCuteIcon('Clock', () => (
-  <>
-    <circle cx="12" cy="12" r="8.8" fill="currentColor" fillOpacity="0.2" />
-    <path d="M12 7.6V12l3.1 2.2" />
-    <circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none" />
-  </>
-))
-
-export const Clock3 = createCuteIcon('Clock3', () => (
-  <>
-    <circle cx="12" cy="12" r="8.8" fill="currentColor" fillOpacity="0.2" />
-    <path d="M12 7.4V12h3.8" />
-    <circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none" />
-  </>
-))
-export const Clock3Icon = Clock3
-
-export const Headset = createCuteIcon('Headset', () => (
-  <>
-    <path d="M4.8 13v-1.2a7.2 7.2 0 0 1 14.4 0V13" />
-    <rect
-      x="2.8"
-      y="11.2"
-      width="4.2"
-      height="6.4"
-      rx="2.1"
-      fill="currentColor"
-      fillOpacity="0.26"
-    />
-    <rect
-      x="17"
-      y="11.2"
-      width="4.2"
-      height="6.4"
-      rx="2.1"
-      fill="currentColor"
-      fillOpacity="0.26"
-    />
-    <path d="M19 17.5a3.4 3.4 0 0 1-3.4 3.1h-2.1" />
-    <circle cx="12.6" cy="20.6" r="1.45" fill="currentColor" stroke="none" />
-  </>
-))
-
-export const Link2 = createCuteIcon(
-  'Link2',
-  () => (
-    <>
-      <path d="M9.4 7.6H7.2a4.4 4.4 0 0 0 0 8.8h2.2" />
-      <path d="M14.6 7.6h2.2a4.4 4.4 0 0 1 0 8.8h-2.2" />
-      <rect x="8.2" y="10.7" width="7.6" height="2.6" rx="1.3" fill="currentColor" stroke="none" />
-    </>
-  ),
-  2.4
-)
-
-export const Ellipsis = createCuteIcon('Ellipsis', () => (
-  <>
-    <circle cx="5.6" cy="12" r="2.1" fill="currentColor" stroke="none" opacity="0.72" />
-    <circle cx="12" cy="12" r="2.25" fill="currentColor" stroke="none" />
-    <circle cx="18.4" cy="12" r="2.1" fill="currentColor" stroke="none" opacity="0.72" />
-  </>
-))
-
-export const Menu = createCuteIcon('Menu', () => (
-  <>
-    <rect x="3.5" y="5.2" width="17" height="2.9" rx="1.45" fill="currentColor" stroke="none" />
-    <rect
-      x="3.5"
-      y="10.55"
-      width="13.5"
-      height="2.9"
-      rx="1.45"
-      fill="currentColor"
-      stroke="none"
-      opacity="0.82"
-    />
-    <rect x="3.5" y="15.9" width="17" height="2.9" rx="1.45" fill="currentColor" stroke="none" />
-  </>
-))
-
-export const LogOut = createCuteIcon('LogOut', () => (
-  <>
-    <path
-      d="M11 4.2H7.2a3.2 3.2 0 0 0-3.2 3.2v9.2a3.2 3.2 0 0 0 3.2 3.2H11"
-      fill="currentColor"
-      fillOpacity="0.16"
-    />
-    <path d="M10.5 12h9.2" />
-    <path d="m16.2 8.4 3.8 3.6-3.8 3.6" />
-  </>
-))
-
-/* ============================================================
-   WORKBENCH, AUTH & BILLING
-   ============================================================ */
-
-export const KeyRound = createCuteIcon('KeyRound', () => (
-  <>
-    <circle cx="8.2" cy="15.4" r="4.7" fill="currentColor" fillOpacity="0.24" />
-    <circle cx="7.6" cy="16" r="1.35" fill="currentColor" stroke="none" />
-    <path d="m11.7 11.9 7.1-7.1" />
-    <path d="m15.7 7.9 2.3 2.3" />
-    <path d="m18.3 5.3 2.1 2.1" />
-  </>
-))
-export const KeyRoundIcon = KeyRound
-
-export const LockKeyhole = createCuteIcon('LockKeyhole', () => (
-  <>
-    <path d="M8.3 10.2V7.8a3.7 3.7 0 0 1 7.4 0v2.4" />
-    <rect x="4.5" y="10" width="15" height="10.6" rx="4.2" fill="currentColor" fillOpacity="0.24" />
-    <circle cx="12" cy="14.5" r="1.55" fill="currentColor" stroke="none" />
-    <path d="M12 16v1.7" />
-  </>
-))
-
-export const ShieldCheck = createCuteIcon('ShieldCheck', () => (
-  <>
-    <path
-      d="M12 3.2c2.7 1.55 5.45 2 7.2 2.3.55.1.95.55.95 1.1v4.6c0 5.1-3.35 8.15-7.45 9.55a2.1 2.1 0 0 1-1.4 0C7.2 19.35 3.85 16.3 3.85 11.2V6.6c0-.55.4-1 .95-1.1 1.75-.3 4.5-.75 7.2-2.3Z"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <path d="m8.9 12.1 2.2 2.2 4.2-4.4" />
-  </>
-))
-export const ShieldCheckIcon = ShieldCheck
-
-export const UserRound = createCuteIcon('UserRound', () => (
-  <>
-    <circle cx="12" cy="7.8" r="3.9" fill="currentColor" fillOpacity="0.26" />
-    <path
-      d="M4.8 19.4c0-3.2 3.2-5.2 7.2-5.2s7.2 2 7.2 5.2a1.3 1.3 0 0 1-1.3 1.3H6.1a1.3 1.3 0 0 1-1.3-1.3Z"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-  </>
-))
-
-export const Users = createCuteIcon('Users', () => (
-  <>
-    <circle cx="9.2" cy="8.2" r="3.4" fill="currentColor" fillOpacity="0.26" />
-    <path
-      d="M3.2 19.3c0-2.8 2.65-4.6 6-4.6s6 1.8 6 4.6a1.1 1.1 0 0 1-1.1 1.1H4.3a1.1 1.1 0 0 1-1.1-1.1Z"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-    <circle cx="16.4" cy="9" r="2.5" fill="currentColor" fillOpacity="0.16" />
-    <path d="M16.5 14.8c2.3.3 4.3 1.6 4.3 4.2" />
-  </>
-))
-
-export const Ticket = createCuteIcon('Ticket', () => (
-  <>
-    <path
-      d="M4.8 5.8h14.4a2 2 0 0 1 2 2v2.1a2.1 2.1 0 0 0 0 4.2v2.1a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-2.1a2.1 2.1 0 0 0 0-4.2V7.8a2 2 0 0 1 2-2Z"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <circle cx="14.2" cy="9.7" r="1.15" fill="currentColor" stroke="none" />
-    <circle cx="14.2" cy="14.3" r="1.15" fill="currentColor" stroke="none" />
-  </>
-))
-
-export const Tickets = createCuteIcon('Tickets', () => (
-  <>
-    <path d="M6.4 7.6 15.8 4a2 2 0 0 1 2.55 1.15l.75 1.95" opacity="0.65" />
-    <path
-      d="M4.8 8.2h14.4a2 2 0 0 1 2 2v1.6a1.9 1.9 0 0 0 0 3.8v1.6a2 2 0 0 1-2 2H4.8a2 2 0 0 1-2-2v-1.6a1.9 1.9 0 0 0 0-3.8v-1.6a2 2 0 0 1 2-2Z"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <circle cx="14.4" cy="12" r="1.1" fill="currentColor" stroke="none" />
-    <circle cx="14.4" cy="15.5" r="1.1" fill="currentColor" stroke="none" />
-  </>
-))
-
-export const WalletCards = createCuteIcon('WalletCards', () => (
-  <>
-    <path d="M5.6 7.5 14.8 4.4a2 2 0 0 1 2.55 1.25l.7 1.85" opacity="0.68" />
-    <rect x="3" y="7.5" width="18" height="12.5" rx="4" fill="currentColor" fillOpacity="0.22" />
-    <rect
-      x="14.5"
-      y="11.6"
-      width="6.5"
-      height="4.4"
-      rx="2.2"
-      fill="currentColor"
-      fillOpacity="0.26"
-    />
-    <circle cx="16.9" cy="13.8" r="1.05" fill="currentColor" stroke="none" />
-  </>
-))
-
-export const CalendarDays = createCuteIcon('CalendarDays', () => (
-  <>
-    <rect
-      x="3.2"
-      y="5.2"
-      width="17.6"
-      height="15.4"
-      rx="4"
-      fill="currentColor"
-      fillOpacity="0.18"
-    />
-    <path d="M3.2 10.2h17.6" />
-    <path d="M8.2 3.2v3.6" />
-    <path d="M15.8 3.2v3.6" />
-    <circle cx="8.2" cy="14" r="1.2" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="14" r="1.2" fill="currentColor" stroke="none" />
-    <circle cx="15.8" cy="14" r="1.2" fill="currentColor" stroke="none" />
-    <circle cx="8.2" cy="17.4" r="1.2" fill="currentColor" stroke="none" opacity="0.7" />
-    <circle cx="12" cy="17.4" r="1.2" fill="currentColor" stroke="none" opacity="0.7" />
-  </>
-))
-
-export const CalendarRange = createCuteIcon('CalendarRange', () => (
-  <>
-    <rect
-      x="3.2"
-      y="5.2"
-      width="17.6"
-      height="15.4"
-      rx="4"
-      fill="currentColor"
-      fillOpacity="0.18"
-    />
-    <path d="M3.2 10.2h17.6" />
-    <path d="M8.2 3.2v3.6" />
-    <path d="M15.8 3.2v3.6" />
-    <rect x="6.8" y="12.8" width="10.4" height="2.6" rx="1.3" fill="currentColor" stroke="none" />
-    <circle cx="8.2" cy="17.5" r="1.15" fill="currentColor" stroke="none" opacity="0.72" />
-    <circle cx="12" cy="17.5" r="1.15" fill="currentColor" stroke="none" opacity="0.72" />
-  </>
-))
-
-export const LayoutDashboard = createCuteIcon('LayoutDashboard', () => (
-  <>
-    <rect
-      x="3.2"
-      y="3.2"
-      width="7.6"
-      height="9.4"
-      rx="2.8"
-      fill="currentColor"
-      fillOpacity="0.26"
-    />
-    <rect
-      x="13.2"
-      y="3.2"
-      width="7.6"
-      height="5.8"
-      rx="2.6"
-      fill="currentColor"
-      fillOpacity="0.18"
-    />
-    <rect
-      x="13.2"
-      y="11.4"
-      width="7.6"
-      height="9.4"
-      rx="2.8"
-      fill="currentColor"
-      fillOpacity="0.26"
-    />
-    <rect x="3.2" y="15" width="7.6" height="5.8" rx="2.6" fill="currentColor" fillOpacity="0.18" />
-  </>
-))
-
-export const Gauge = createCuteIcon('Gauge', () => (
-  <>
-    <path
-      d="M4.2 17.8a8.8 8.8 0 1 1 15.6 0 2 2 0 0 1-1.75 1H5.95a2 2 0 0 1-1.75-1Z"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-    <path d="m12 14.2 3.6-4.1" />
-    <circle cx="12" cy="14.5" r="2" fill="currentColor" stroke="none" />
-  </>
-))
-export const GaugeIcon = Gauge
-
-export const CheckSquare = createCuteIcon('CheckSquare', () => (
-  <>
-    <rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="currentColor" fillOpacity="0.22" />
-    <path d="m8.3 12.2 2.5 2.5 5-5.2" />
-  </>
-))
-export const CheckSquareIcon = CheckSquare
-
-export const SlidersHorizontal = createCuteIcon('SlidersHorizontal', () => (
-  <>
-    <path d="M4 7.5h16" opacity="0.55" />
-    <circle cx="9.2" cy="7.5" r="2.5" fill="currentColor" />
-    <path d="M4 16.5h16" opacity="0.55" />
-    <circle className="icon-detail" cx="15" cy="16.5" r="2.5" fill="currentColor" />
-  </>
-))
-export const SlidersHorizontalIcon = SlidersHorizontal
-
-export const Cpu = createCuteIcon('Cpu', () => (
-  <>
-    <rect
-      x="6.2"
-      y="6.2"
-      width="11.6"
-      height="11.6"
-      rx="3.4"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <rect x="9.6" y="9.6" width="4.8" height="4.8" rx="1.5" fill="currentColor" stroke="none" />
-    <path d="M9.6 3.2v2.4M14.4 3.2v2.4M9.6 18.4v2.4M14.4 18.4v2.4M3.2 9.6h2.4M3.2 14.4h2.4M18.4 9.6h2.4M18.4 14.4h2.4" />
-  </>
-))
-export const CpuIcon = Cpu
-
-/* ============================================================
-   STATUS, EXECUTION & TELEMETRY
-   ============================================================ */
-
-export const CheckCircle2 = createCuteIcon('CheckCircle2', () => (
-  <>
-    <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.24" />
-    <path d="m8.6 12.2 2.3 2.3 4.6-4.8" />
-  </>
-))
-export const CheckCircle2Icon = CheckCircle2
-
-export const XCircle = createCuteIcon('XCircle', () => (
-  <>
-    <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.24" />
-    <path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6" />
-  </>
-))
-export const XCircleIcon = XCircle
-
-export const AlertTriangle = createCuteIcon('AlertTriangle', () => (
-  <>
-    <path
-      d="M10.1 4.6 3.5 16.3a2.4 2.4 0 0 0 2.1 3.6h12.8a2.4 2.4 0 0 0 2.1-3.6L13.9 4.6a2.2 2.2 0 0 0-3.8 0Z"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <path d="M12 9.5v3.7" />
-    <circle cx="12" cy="16.4" r="1.25" fill="currentColor" stroke="none" />
-  </>
-))
-export const AlertTriangleIcon = AlertTriangle
-
-export const StopCircle = createCuteIcon('StopCircle', () => (
-  <>
-    <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.22" />
-    <rect x="8.8" y="8.8" width="6.4" height="6.4" rx="2" fill="currentColor" stroke="none" />
-  </>
-))
-export const StopCircleIcon = StopCircle
-
-export const CirclePlay = createCuteIcon('CirclePlay', () => (
-  <>
-    <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity="0.22" />
-    <path
-      d="M10.4 8.8c0-.7.75-1.15 1.38-.8l4.9 2.95a.92.92 0 0 1 0 1.6l-4.9 2.95c-.63.35-1.38-.1-1.38-.8V8.8Z"
-      fill="currentColor"
-      stroke="none"
-    />
-  </>
-))
-
-export const Loader2 = createCuteIcon(
-  'Loader2',
-  () => (
-    <>
-      <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" strokeWidth="2.7" />
-      <circle cx="18.3" cy="17.8" r="1.55" fill="currentColor" stroke="none" opacity="0.62" />
-      <circle cx="12" cy="20.4" r="1.3" fill="currentColor" stroke="none" opacity="0.34" />
-      <circle cx="5.9" cy="17.8" r="1.05" fill="currentColor" stroke="none" opacity="0.18" />
-    </>
-  ),
-  2.6
-)
-export const Loader2Icon = Loader2
-
-export const Activity = createCuteIcon(
-  'Activity',
-  () => (
-    <>
-      <rect
-        x="2.6"
-        y="4.8"
-        width="18.8"
-        height="14.4"
-        rx="4.5"
-        fill="currentColor"
-        fillOpacity="0.14"
-        stroke="none"
-      />
-      <path d="M3.2 12.5h3.5l2.3-5.8 4.2 10.6 2.6-4.8h5" />
-    </>
-  ),
-  2.35
-)
-export const ActivityIcon = Activity
-
-export const Terminal = createCuteIcon('Terminal', () => (
-  <>
-    <rect x="3" y="4.2" width="18" height="15.6" rx="4.4" fill="currentColor" fillOpacity="0.2" />
-    <path d="m7.8 9.6 2.8 2.4-2.8 2.4" />
-    <path d="M12.6 14.6h3.8" />
-  </>
-))
-export const TerminalIcon = Terminal
-
-/* ============================================================
-   ACTIONS, CONTROLS & ARROWS
-   ============================================================ */
-
-export const Check = createCuteIcon('Check', () => <path d="M5 12.8 9.6 17.3 19.2 7.4" />, 2.6)
-export const CheckIcon = Check
-
-export const X = createCuteIcon(
-  'X',
-  () => (
-    <>
-      <path d="M6.5 6.5 17.5 17.5" />
-      <path d="M17.5 6.5 6.5 17.5" />
-    </>
-  ),
-  2.6
-)
-export const XIcon = X
-
-export const Plus = createCuteIcon(
-  'Plus',
-  () => (
-    <>
-      <path d="M12 5.4v13.2" />
-      <path d="M5.4 12h13.2" />
-    </>
-  ),
-  2.6
-)
-export const PlusIcon = Plus
-
-export const ArrowLeft = createCuteIcon(
-  'ArrowLeft',
-  () => (
-    <>
-      <path d="M18.8 12H5.8" />
-      <path d="m10.8 7-5.3 5 5.3 5" />
-    </>
-  ),
-  2.45
-)
-export const ArrowLeftIcon = ArrowLeft
-
-export const ArrowRight = createCuteIcon(
-  'ArrowRight',
-  () => (
-    <>
-      <path d="M5.2 12h13" />
-      <path d="m13.2 7 5.3 5-5.3 5" />
-    </>
-  ),
-  2.45
-)
-export const ArrowRightIcon = ArrowRight
-
-export const ArrowUpRight = createCuteIcon(
-  'ArrowUpRight',
-  () => (
-    <>
-      <path d="M7.2 16.8 16.8 7.2" />
-      <path d="M9.6 6.8h7.6v7.6" />
-    </>
-  ),
-  2.45
-)
-export const ArrowUpRightIcon = ArrowUpRight
-
-export const ChevronDown = createCuteIcon(
-  'ChevronDown',
-  () => <path d="m6.5 9.5 5.5 5.4 5.5-5.4" />,
-  2.5
-)
-export const ChevronDownIcon = ChevronDown
-
-export const ChevronUp = createCuteIcon(
-  'ChevronUp',
-  () => <path d="m6.5 14.5 5.5-5.4 5.5 5.4" />,
-  2.5
-)
-export const ChevronUpIcon = ChevronUp
-
-export const ChevronLeft = createCuteIcon(
-  'ChevronLeft',
-  () => <path d="m14.5 6.5-5.4 5.5 5.4 5.5" />,
-  2.5
-)
-export const ChevronLeftIcon = ChevronLeft
-
-export const ChevronRight = createCuteIcon(
-  'ChevronRight',
-  () => <path d="m9.5 6.5 5.4 5.5-5.4 5.5" />,
-  2.5
-)
-export const ChevronRightIcon = ChevronRight
-
-export const RefreshCw = createCuteIcon(
-  'RefreshCw',
-  () => (
-    <>
-      <path d="M19.2 10.2A7.6 7.6 0 0 0 6 7.4" />
-      <path d="M15.6 10.6h4.2V6.4" />
-      <path d="M4.8 13.8A7.6 7.6 0 0 0 18 16.6" />
-      <path d="M8.4 13.4H4.2v4.2" />
-      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" opacity="0.55" />
-    </>
-  ),
-  2.3
-)
-
-export const RotateCcw = createCuteIcon(
-  'RotateCcw',
-  () => (
-    <>
-      <path d="M4.6 11.4a7.8 7.8 0 1 0 2.3-5.2L4.6 8.4" />
-      <path d="M4.5 4.2v4.4h4.4" />
-      <circle cx="12.2" cy="12.2" r="1.6" fill="currentColor" stroke="none" opacity="0.45" />
-    </>
-  ),
-  2.35
-)
-export const RotateCcwIcon = RotateCcw
-
-export const Search = createCuteIcon('Search', () => (
-  <>
-    <circle cx="10.8" cy="10.8" r="6.6" fill="currentColor" fillOpacity="0.2" />
-    <path d="M8.2 8.4a3.2 3.2 0 0 1 2.8-1.3" strokeWidth="1.8" opacity="0.7" />
-    <path className="icon-detail" d="m15.9 15.9 4.4 4.4" strokeWidth="2.7" />
-  </>
-))
-
-export const Copy = createCuteIcon('Copy', () => (
-  <>
-    <rect x="8.2" y="8.2" width="12" height="12" rx="3.4" fill="currentColor" fillOpacity="0.24" />
-    <path d="M5.6 15.6h-.4A2.2 2.2 0 0 1 3 13.4V6.2A3.2 3.2 0 0 1 6.2 3h7.2a2.2 2.2 0 0 1 2.2 2.2v.4" />
-  </>
-))
-
-export const Download = createCuteIcon(
-  'Download',
-  () => (
-    <>
-      <path d="M12 4.2v10.2" />
-      <path d="m8.2 11 3.8 3.9 3.8-3.9" />
-      <path
-        d="M4.2 16.4v.8a3 3 0 0 0 3 3h9.6a3 3 0 0 0 3-3v-.8"
-        fill="currentColor"
-        fillOpacity="0.16"
-      />
-    </>
-  ),
-  2.35
-)
-export const DownloadIcon = Download
-
-export const CloudDownload = createCuteIcon('CloudDownload', () => (
-  <>
-    <path
-      d="M7.2 16.8H6.4a4.2 4.2 0 0 1-.4-8.35A5.5 5.5 0 0 1 16.7 8.2a4.3 4.3 0 0 1 .1 8.6"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-    <path d="M12 12.2v7.4" />
-    <path d="m9.2 16.9 2.8 2.9 2.8-2.9" />
-  </>
-))
-export const CloudDownloadIcon = CloudDownload
-
-export const CloudUpload = createCuteIcon('CloudUpload', () => (
-  <>
-    <path
-      d="M7.2 16.8H6.4a4.2 4.2 0 0 1-.4-8.35A5.5 5.5 0 0 1 16.7 8.2a4.3 4.3 0 0 1 .1 8.6"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-    <path d="M12 19.6v-7.4" />
-    <path d="m9.2 14.9 2.8-2.9 2.8 2.9" />
-  </>
-))
-export const CloudUploadIcon = CloudUpload
-
-export const ExternalLink = createCuteIcon('ExternalLink', () => (
-  <>
-    <path
-      d="M11 5.4H7.4a3.4 3.4 0 0 0-3.4 3.4v7.8A3.4 3.4 0 0 0 7.4 20h7.8a3.4 3.4 0 0 0 3.4-3.4V13"
-      fill="currentColor"
-      fillOpacity="0.18"
-    />
-    <path d="M13.5 10.5 19.8 4.2" />
-    <path d="M14.4 4.2h5.4v5.4" />
-  </>
-))
-export const ExternalLinkIcon = ExternalLink
-
-export const Trash2 = createCuteIcon('Trash2', () => (
-  <>
-    <path d="M4.2 7.2h15.6" />
-    <path d="M9.4 7.2V5.4a1.8 1.8 0 0 1 1.8-1.8h1.6a1.8 1.8 0 0 1 1.8 1.8v1.8" />
-    <path
-      d="M6.2 7.2h11.6l-.8 10.6a3 3 0 0 1-3 2.8h-4a3 3 0 0 1-3-2.8L6.2 7.2Z"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <path d="M10.2 11.4v5" />
-    <path d="M13.8 11.4v5" />
-  </>
-))
-export const Trash2Icon = Trash2
-
-export const Eye = createCuteIcon('Eye', () => (
-  <>
-    <path
-      d="M2.6 12C5 7.4 8.5 5.5 12 5.5c3.5 0 7 1.9 9.4 6.5-2.4 4.6-5.9 6.5-9.4 6.5-3.5 0-7-1.9-9.4-6.5Z"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-    <circle cx="12" cy="12" r="3.1" fill="currentColor" stroke="none" />
-  </>
-))
-
-export const Pencil = createCuteIcon('Pencil', () => (
-  <>
-    <path
-      d="M15.4 4.4a2.4 2.4 0 0 1 3.4 0l.8.8a2.4 2.4 0 0 1 0 3.4L10 18.2a3.2 3.2 0 0 1-1.6.85l-3.6.75a.8.8 0 0 1-.95-.95l.75-3.6a3.2 3.2 0 0 1 .85-1.6L15.4 4.4Z"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <path d="m13.6 6.2 4.2 4.2" />
-  </>
-))
-
-/* ============================================================
-   ADMIN & CONTENT
-   ============================================================ */
-
-export const Settings = createCuteIcon('Settings', () => (
-  <>
-    <path
-      d="M12 3 C13.29 3 13.85 5.33 15.35 6.2 C16.85 7.06 19.15 6.38 19.79 7.5 C20.44 8.62 18.7 10.27 18.7 12 C18.7 13.73 20.44 15.38 19.79 16.5 C19.15 17.62 16.85 16.94 15.35 17.8 C13.85 18.67 13.29 21 12 21 C10.71 21 10.15 18.67 8.65 17.8 C7.15 16.94 4.85 17.62 4.21 16.5 C3.56 15.38 5.3 13.73 5.3 12 C5.3 10.27 3.56 8.62 4.21 7.5 C4.85 6.38 7.15 7.06 8.65 6.2 C10.15 5.33 10.71 3 12 3Z"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <circle
-      className="icon-detail"
-      cx="12"
-      cy="12"
-      r="2.9"
-      fill="currentColor"
-      fillOpacity="0.85"
-    />
-  </>
-))
-
-export const ChartNoAxesColumn = createCuteIcon('ChartNoAxesColumn', () => (
-  <>
-    <rect
-      x="3.4"
-      y="11"
-      width="4.4"
-      height="9.4"
-      rx="2.2"
-      fill="currentColor"
-      stroke="none"
-      opacity="0.62"
-    />
-    <rect
-      className="icon-detail"
-      x="9.8"
-      y="4.2"
-      width="4.4"
-      height="16.2"
-      rx="2.2"
-      fill="currentColor"
-      stroke="none"
-    />
-    <rect
-      x="16.2"
-      y="8"
-      width="4.4"
-      height="12.4"
-      rx="2.2"
-      fill="currentColor"
-      stroke="none"
-      opacity="0.82"
-    />
-  </>
-))
-
-export const Layers = createCuteIcon('Layers', () => (
-  <>
-    <path
-      d="M10.9 4.1 4.2 7.8a1.2 1.2 0 0 0 0 2.1l6.7 3.7a2.3 2.3 0 0 0 2.2 0l6.7-3.7a1.2 1.2 0 0 0 0-2.1l-6.7-3.7a2.3 2.3 0 0 0-2.2 0Z"
-      fill="currentColor"
-      fillOpacity="0.26"
-    />
-    <path d="m4.2 13.3 6.7 3.5a2.3 2.3 0 0 0 2.2 0l6.7-3.5" opacity="0.82" />
-    <path d="m4.2 17.2 6.7 3.5a2.3 2.3 0 0 0 2.2 0l6.7-3.5" opacity="0.58" />
-  </>
-))
-
-export const Boxes = createCuteIcon('Boxes', () => (
-  <>
-    <rect
-      x="7.8"
-      y="3.2"
-      width="8.4"
-      height="7.8"
-      rx="2.5"
-      fill="currentColor"
-      fillOpacity="0.28"
-    />
-    <rect
-      x="3.2"
-      y="12.8"
-      width="7.8"
-      height="7.8"
-      rx="2.5"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-    <rect
-      className="icon-detail"
-      x="13"
-      y="12.8"
-      width="7.8"
-      height="7.8"
-      rx="2.5"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-  </>
-))
-
-export const ListChecks = createCuteIcon(
-  'ListChecks',
-  () => (
-    <>
-      <path d="m3.8 7.5 1.8 1.8 3.2-3.4" />
-      <rect
-        x="11.2"
-        y="6.1"
-        width="9.2"
-        height="2.8"
-        rx="1.4"
-        fill="currentColor"
-        stroke="none"
-        opacity="0.85"
-      />
-      <path d="m3.8 15.8 1.8 1.8 3.2-3.4" />
-      <rect
-        x="11.2"
-        y="14.4"
-        width="9.2"
-        height="2.8"
-        rx="1.4"
-        fill="currentColor"
-        stroke="none"
-        opacity="0.65"
-      />
-    </>
-  ),
-  2.35
-)
-
-export const ClipboardList = createCuteIcon('ClipboardList', () => (
-  <>
-    <rect
-      x="4.6"
-      y="5.4"
-      width="14.8"
-      height="15.4"
-      rx="3.8"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-    <rect
-      x="8.2"
-      y="3.2"
-      width="7.6"
-      height="4.2"
-      rx="2.1"
-      fill="currentColor"
-      fillOpacity="0.32"
-    />
-    <circle cx="8.8" cy="12" r="1.15" fill="currentColor" stroke="none" />
-    <path d="M12 12h3.8" />
-    <circle cx="8.8" cy="16" r="1.15" fill="currentColor" stroke="none" />
-    <path d="M12 16h3.8" />
-  </>
-))
-
-export const FileText = createCuteIcon('FileText', () => (
-  <>
-    <path
-      d="M7.2 3.2h6.3c.7 0 1.4.28 1.9.78l3.1 3.1c.5.5.78 1.2.78 1.9v8.4a3.4 3.4 0 0 1-3.4 3.4H7.2a3.4 3.4 0 0 1-3.4-3.4V6.6a3.4 3.4 0 0 1 3.4-3.4Z"
-      fill="currentColor"
-      fillOpacity="0.2"
-    />
-    <path className="icon-detail" d="M13.8 3.5v3.2a1.8 1.8 0 0 0 1.8 1.8h3.2" />
-    <path d="M8.2 12.6h7.6" />
-    <path d="M8.2 16.2h5.2" />
-  </>
-))
-
-export const QrCode = createCuteIcon('QrCode', () => (
-  <>
-    <rect
-      x="3.5"
-      y="3.5"
-      width="6.8"
-      height="6.8"
-      rx="2.2"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <circle cx="6.9" cy="6.9" r="1.2" fill="currentColor" stroke="none" />
-    <rect
-      x="13.7"
-      y="3.5"
-      width="6.8"
-      height="6.8"
-      rx="2.2"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <circle cx="17.1" cy="6.9" r="1.2" fill="currentColor" stroke="none" />
-    <rect
-      x="3.5"
-      y="13.7"
-      width="6.8"
-      height="6.8"
-      rx="2.2"
-      fill="currentColor"
-      fillOpacity="0.22"
-    />
-    <circle cx="6.9" cy="17.1" r="1.2" fill="currentColor" stroke="none" />
-    <circle cx="15" cy="15" r="1.45" fill="currentColor" stroke="none" />
-    <circle cx="19.1" cy="15" r="1.45" fill="currentColor" stroke="none" opacity="0.72" />
-    <circle cx="15" cy="19.1" r="1.45" fill="currentColor" stroke="none" opacity="0.72" />
-    <circle cx="19.1" cy="19.1" r="1.45" fill="currentColor" stroke="none" />
-  </>
-))
-
-export const ImageUp = createCuteIcon('ImageUp', () => (
-  <>
-    <rect
-      x="3.4"
-      y="4.2"
-      width="17.2"
-      height="15.6"
-      rx="4"
-      fill="currentColor"
-      fillOpacity="0.18"
-    />
-    <circle className="icon-detail" cx="8.6" cy="9.2" r="1.5" fill="currentColor" stroke="none" />
-    <path d="m4.5 17.6 4.2-4.1a2 2 0 0 1 2.8 0l2.1 2.1" />
-    <path d="M16.4 16.8V11" />
-    <path d="m14.2 13.1 2.2-2.3 2.2 2.3" />
-  </>
-))
-
-// TraceMemo workspace glyphs
-export const Messages = createCuteIcon('Messages', () => (
-  <>
-    <path
-      className="icon-detail"
-      d="M17 14.5h.6c2.5-.1 3.9-1.8 3.9-4.3V8c0-3-2.3-4.5-5.8-4.5H12c-2.8 0-4.6 1.2-5 3.5"
-    />
-    <path
-      d="M2.5 13.6c0-4.4 2.7-6.5 7.4-6.5s7.5 2.3 7.5 6.4c0 4-3 6.2-7.3 6.2l-2.5-.3-3.9 1.3.9-3a5.4 5.4 0 0 1-2.1-4.1Z"
-      fill="currentColor"
-      fillOpacity=".2"
-    />
-    <path d="M7.4 13.5h.1m4.5 0h.1" strokeWidth="2.8" />
-  </>
-))
-export const Sparkles = createCuteIcon('Sparkles', () => (
-  <>
-    <path
-      d="M10 3.6c1.6 5.4 2.5 6.4 7.2 7.9-4.7 1.6-5.6 2.6-7.2 8-1.5-5.4-2.5-6.4-7.2-8C7.5 10 8.5 9 10 3.6Z"
-      fill="currentColor"
-      fillOpacity=".22"
-    />
-    <path className="icon-detail" d="M18.5 2.8v4m-2-2h4M19 16v4m-2-2h4" strokeWidth="2" />
-  </>
-))
-export const Robot = createCuteIcon('Robot', () => (
-  <>
-    <rect x="3.5" y="6.8" width="17" height="13.5" rx="5" fill="currentColor" fillOpacity=".32" />
-    <path d="M12 6.5V3m-3.4 9v1.4m6.8-1.4v1.4m-5.1 3q1.7 1 3.4 0M2 12v3m20-3v3" />
-    <circle className="icon-detail" cx="12" cy="3" r="1.8" fill="currentColor" stroke="none" />
-  </>
-))
-export const Bolt = createCuteIcon('Bolt', () => (
-  <path
-    d="M13.8 3c.5-.6 1.4-.2 1.2.6l-1.5 6.1h5c1 0 1.2.9.6 1.6L10 21c-.6.6-1.4.1-1.2-.6l1.6-6.1h-5c-.9 0-1.3-.8-.7-1.5Z"
-    fill="var(--icon-detail)"
-    fillOpacity=".68"
-  />
-))
-export const Bell = createCuteIcon('Bell', () => (
-  <>
-    <path
-      d="M5.4 10a6.6 6.6 0 0 1 13.2 0c0 4.1 2.3 4.5 2.1 6.1-.3 2.3-17.1 2.3-17.4 0-.2-1.6 2.1-2 2.1-6.1Z"
-      fill="currentColor"
-      fillOpacity=".22"
-    />
-    <path d="M10 20.5q2 1.7 4 0M12 2v1" />
-  </>
-))
-export const Send = createCuteIcon('Send', () => (
-  <>
-    <path
-      d="M3.6 9 19 3.3q2.6-.9 1.7 1.7L15 20.4c-.5 1.3-1.8 1.3-2.4 0L10 14l-6.4-2.6q-2.2-1.2 0-2.4Z"
-      fill="currentColor"
-      fillOpacity=".2"
-    />
-    <path d="m10 14 5-5" />
-  </>
-))
-export const Home = createCuteIcon('Home', () => (
-  <path
-    d="M3.5 11q0-1.5 1.4-2.6l5.4-4.5q1.7-1.5 3.4 0l5.4 4.5q1.4 1.1 1.4 2.6v6q0 4-4 4H15v-5a3 3 0 0 0-6 0v5H7.5q-4 0-4-4Z"
-    fill="currentColor"
-    fillOpacity=".22"
-  />
-))
-export const EyeOff = createCuteIcon('EyeOff', () => (
-  <>
-    <path d="M3 3l18 18M9 6q7-2.6 12.5 6l-2.3 3.1M5.4 8.4 2.5 12q5 9 13.1 5.6" />
-    <path d="M9.3 10.3a3.1 3.1 0 0 0 4.4 4.4" />
-  </>
-))
-export const Info = createCuteIcon('Info', () => (
-  <>
-    <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity=".16" />
-    <path d="M12 7.7v.1M11 11.4h1v4.8h1" />
-  </>
-))
-export const Minus = createCuteIcon('Minus', () => <path d="M5 12h14" />)
-export const Compass = createCuteIcon('Compass', () => (
-  <>
-    <circle cx="12" cy="12" r="9.3" fill="currentColor" fillOpacity=".16" />
-    <path d="m16 8-2.6 5.4L8 16l2.6-5.4Z" />
-  </>
-))
-export const CloudOff = createCuteIcon('CloudOff', () => (
-  <path d="M3 3l18 18M9 5.5A6 6 0 0 1 18 10a4 4 0 0 1 2.5 6.5M6 9a4.6 4.6 0 0 0 0 9h10" />
-))
-export const Database = createCuteIcon('Database', () => (
-  <>
-    <path d="M4 6v12c0 4.6 16 4.6 16 0V6" fill="currentColor" fillOpacity=".14" />
-    <ellipse
-      className="icon-detail"
-      cx="12"
-      cy="6"
-      rx="8"
-      ry="3.4"
-      fill="currentColor"
-      fillOpacity=".25"
-    />
-    <path d="M4 12c0 4.6 16 4.6 16 0" />
-  </>
-))
-
 // Compact TraceMemo mark for the desktop title bar.
-export const TraceMemoMark = createCuteIcon(
+export const TraceMemoMark = createIcon(
   'TraceMemo',
   () => (
     <>
@@ -1138,23 +299,4 @@ export const TraceMemoMark = createCuteIcon(
     </>
   ),
   1.45
-)
-
-export const WindowMaximize = createCuteIcon(
-  'WindowMaximize',
-  () => (
-    <rect fill="currentColor" fillOpacity=".12" x="3.5" y="3.5" width="17" height="17" rx="2.5" />
-  ),
-  1.65
-)
-
-export const WindowRestore = createCuteIcon(
-  'WindowRestore',
-  () => (
-    <>
-      <rect x="3" y="7" width="14" height="14" rx="2" />
-      <path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2" />
-    </>
-  ),
-  1.65
 )

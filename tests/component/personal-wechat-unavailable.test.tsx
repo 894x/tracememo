@@ -213,8 +213,11 @@ describe('personal WeChat unavailable product state', () => {
     render(<PersonalWechatSendPage onNotice={vi.fn()} />)
 
     expect(await screen.findByText('未配置')).toBeVisible()
-    expect(screen.getByText(/请输入端口并检测 macOS 微信发送能力/)).toBeVisible()
-    expect(screen.getByRole('button', { name: '重新检测' })).toBeInTheDocument()
+    expect(screen.getByLabelText('微信发送能力端口')).toHaveAccessibleDescription(
+      /已授权的本机微信发送组件提供的端口/
+    )
+    expect(screen.getByRole('button', { name: '检测' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: '重新检测' })).not.toBeInTheDocument()
   })
 
   it('copies the full device id on the port-based mac settings page', async () => {

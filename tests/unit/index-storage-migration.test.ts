@@ -271,6 +271,67 @@ describe('目标路径安全校验', () => {
 })
 
 describe('无损迁移', () => {
+  it('通过应用服务提交后读取同一身份，回迁到默认位置后也能清理旧副本', async () => {
+    const harness = createHarness()
+    seedIndexes(harness.userData)
+    const service = new IndexStorageService({
+      userDataPath: harness.userData,
+      getConfiguredRoot: () => harness.configuredRoot,
+      getStoredInstanceId: () => harness.configuredInstanceId,
+      setConfiguredRoot: (root, id) => {
+        harness.configuredRoot = root
+        harness.configuredInstanceId = id
+        return { ok: true }
+      },
+      log: () => {}
+    })
+    expect(harness.migration.prepare({ parentDirectory: tempDir('new') }).ok).toBe(true)
+    const result = await service.getMigration().runPendingPlan()
+    expect(result.plan?.phase).toBe('cleanup-pending')
+    expect(service.getSummary().identity).toBe('bound')
+    expect((await service.cleanupSource()).ok).toBe(true)
+    expect(service.prepareRestoreDefault().ok).toBe(true)
+    const restored = await service.getMigration().runPendingPlan()
+    expect(restored.plan?.previousInstanceId).toBe(result.plan?.committedInstanceId)
+    expect((await service.cleanupSource()).ok).toBe(true)
+    expect(service.getSummary().identity).toBe('default')
+  })
+
+  it('原路径重试保留失败副本，复制回退后源库的最新数据', async () => {
+    const harness = createHarness()
+    const source = seedIndexes(harness.userData)
+    const parentDirectory = tempDir('destination')
+    const migration = harness.migration
+    expect(migration.prepare({ parentDirectory }).ok).toBe(true)
+    const broken = new IndexStorageMigration({
+      userDataPath: harness.userData,
+      getConfiguredRoot: () => harness.configuredRoot,
+      setConfiguredRoot: (root) => {
+        harness.configuredRoot = root
+        return { ok: true }
+      },
+      log: () => {}
+    })
+    const failed = await broken.runPendingPlan()
+    expect(failed.error).toContain('配置里的存储身份')
+    const target = failed.plan!.targetRoot
+    const current = new DatabaseSync(source.knowledgeDb)
+    try {
+      current.exec("INSERT INTO knowledge_chunks(text) VALUES ('回退后新增')")
+    } finally {
+      current.close()
+    }
+    expect(migration.prepare({ parentDirectory: target }).ok).toBe(true)
+    expect(migration.discardPendingPlan().ok).toBe(true)
+    expect(migration.prepare({ parentDirectory }).ok).toBe(true)
+    const result = await migration.runPendingPlan()
+    expect(result.error).toBeUndefined()
+    const dbIn = (root: string): string => path.join(root, 'knowledge', ACCOUNT_A, 'knowledge.sqlite')
+    expect(countRows(dbIn(target), 'knowledge_chunks')).toBe(6)
+    expect(countRows(dbIn(target + '.failed-' + result.plan!.createdAt), 'knowledge_chunks')).toBe(5)
+    expect(countRows(source.knowledgeDb, 'knowledge_chunks')).toBe(6)
+  })
+
   it('从默认位置迁到新盘：数据量一致、WAL 未丢、配置提交后才可清理', async () => {
     const harness = createHarness()
     const { handles } = seedIndexes(harness.userData, { rows: 7, keepOpen: true })

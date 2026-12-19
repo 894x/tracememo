@@ -40,7 +40,7 @@ interface ConversationMultiSelectProps {
   /** 触发器上的说明文案，两个页面语义不同，必须各自写清楚。 */
   triggerLabel?: string
   /** 摘要展示口径：`messages` 显示消息条数；`breakdown` 显示群聊/联系人数量分布。 */
-  summaryMode?: 'messages' | 'breakdown'
+  summaryMode?: 'messages' | 'breakdown' | 'groups'
   /** 是否在文档流内展开下拉面板（避免浮层遮挡下方提示与保存按钮）。 */
   inlinePanel?: boolean
 }
@@ -58,7 +58,10 @@ export function ConversationMultiSelect({
 }: ConversationMultiSelectProps): React.ReactElement {
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState('')
-  const [sortMode, setSortMode] = React.useState<ConversationSortMode>('messages-desc')
+  const groupsOnly = summaryMode === 'groups'
+  const [sortMode, setSortMode] = React.useState<ConversationSortMode>(
+    groupsOnly ? 'name' : 'messages-desc'
+  )
   const [typeFilter, setTypeFilter] = React.useState<ConversationTypeFilter>('all')
   const [onlySelected, setOnlySelected] = React.useState(false)
   const triggerRef = React.useRef<HTMLButtonElement>(null)
@@ -132,13 +135,17 @@ export function ConversationMultiSelect({
     overscan: 8
   })
 
-  const triggerText = summary.conversations ? `已选 ${summary.conversations} 个会话` : triggerLabel
+  const triggerText = summary.conversations
+    ? `已选 ${summary.conversations} 个${groupsOnly ? '群聊' : '会话'}`
+    : triggerLabel
 
   const triggerMetaText = !summary.conversations
     ? '未选择'
-    : summaryMode === 'breakdown'
-      ? `${breakdown.groups} 个群聊 · ${breakdown.users} 个联系人`
-      : `${summary.unknownCount ? '至少 ' : ''}${summary.messages.toLocaleString()} 条消息`
+    : groupsOnly
+      ? '查看已选群聊'
+      : summaryMode === 'breakdown'
+        ? `${breakdown.groups} 个群聊 · ${breakdown.users} 个联系人`
+        : `${summary.unknownCount ? '至少 ' : ''}${summary.messages.toLocaleString()} 条消息`
 
   const trigger = (
     <button
@@ -167,35 +174,37 @@ export function ConversationMultiSelect({
           className="cms-search"
           type="search"
           value={query}
-          placeholder="搜索群名、备注、昵称或微信号"
+          placeholder={groupsOnly ? '搜索群名、备注或群 ID' : '搜索群名、备注、昵称或微信号'}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <Select
-          icon={<ChartNoAxesColumn size={16} />}
-          value={sortMode}
-          onValueChange={(value) => setSortMode(value as ConversationSortMode)}
-        >
-          <SelectTrigger aria-label="排序方式" className="w-32 shrink-0 text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(Object.keys(CONVERSATION_SORT_LABELS) as ConversationSortMode[]).map((mode) => (
-              <SelectItem
-                key={mode}
-                value={mode}
-                icon={
-                  mode === 'recent' ? (
-                    <Clock size={16} />
-                  ) : mode === 'name' ? (
-                    <UserRound size={16} />
-                  ) : undefined
-                }
-              >
-                {CONVERSATION_SORT_LABELS[mode]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {!groupsOnly && (
+          <Select
+            icon={<ChartNoAxesColumn size={16} />}
+            value={sortMode}
+            onValueChange={(value) => setSortMode(value as ConversationSortMode)}
+          >
+            <SelectTrigger aria-label="排序方式" className="w-32 shrink-0 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(CONVERSATION_SORT_LABELS) as ConversationSortMode[]).map((mode) => (
+                <SelectItem
+                  key={mode}
+                  value={mode}
+                  icon={
+                    mode === 'recent' ? (
+                      <Clock size={16} />
+                    ) : mode === 'name' ? (
+                      <UserRound size={16} />
+                    ) : undefined
+                  }
+                >
+                  {CONVERSATION_SORT_LABELS[mode]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       <div className="cms-filters">
@@ -206,26 +215,29 @@ export function ConversationMultiSelect({
             ['user', '仅单聊'],
             ['selected', '仅已选']
           ] as const
-        ).map(([value, label]) => {
-          const active = value === 'selected' ? onlySelected : !onlySelected && typeFilter === value
-          return (
-            <button
-              key={value}
-              type="button"
-              className={cn('cms-filter', active && 'is-active')}
-              onClick={() => {
-                if (value === 'selected') {
-                  setOnlySelected(true)
-                  return
-                }
-                setOnlySelected(false)
-                setTypeFilter(value)
-              }}
-            >
-              {label}
-            </button>
-          )
-        })}
+        )
+          .filter(([value]) => !groupsOnly || value === 'all' || value === 'selected')
+          .map(([value, label]) => {
+            const active =
+              value === 'selected' ? onlySelected : !onlySelected && typeFilter === value
+            return (
+              <button
+                key={value}
+                type="button"
+                className={cn('cms-filter', active && 'is-active')}
+                onClick={() => {
+                  if (value === 'selected') {
+                    setOnlySelected(true)
+                    return
+                  }
+                  setOnlySelected(false)
+                  setTypeFilter(value)
+                }}
+              >
+                {label}
+              </button>
+            )
+          })}
         <span className="cms-filter-spacer" />
         <button
           type="button"
@@ -300,7 +312,9 @@ export function ConversationMultiSelect({
 
       <div className="cms-footer">
         <span>
-          {summaryMode === 'breakdown' ? (
+          {groupsOnly ? (
+            `已选 ${summary.conversations} 个群聊`
+          ) : summaryMode === 'breakdown' ? (
             <>
               已选 {summary.conversations} 个会话（{breakdown.groups} 个群聊 · {breakdown.users}{' '}
               个联系人）
@@ -370,9 +384,12 @@ function ConversationRow({
         onCheckedChange={() => onToggle(option.conversationId)}
       />
       <span className="cms-row-main">
-        <span className="cms-row-name">{option.name}</span>
+        <span className="cms-row-name" title={option.name}>
+          {option.name}
+        </span>
         <span className="cms-row-meta">
-          {option.type === 'group' ? '群聊' : '单聊'} · {countText} 条
+          {option.groupIdentifier ||
+            `${option.type === 'group' ? '群聊' : '单聊'} · ${countText} 条`}
           {option.messageCount !== null && option.approximate ? '（估算）' : ''}
         </span>
       </span>
