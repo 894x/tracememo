@@ -12,13 +12,22 @@ export function PromotionModePicker({
   onChange: (mode: PromotionMode) => void
   disabled?: boolean
 }): ReactElement {
-  const [cloud, setCloud] = useState(false)
+  const [ocr, setOcr] = useState('')
   useEffect(() => {
     let active = true
     void window.api
-      .getQwenOcrStatus?.()
+      .getOcrStatus?.()
       .then((s) => {
-        if (active) setCloud(s.enabled)
+        if (active)
+          setOcr(
+            s.error
+              ? 'OCR 配置异常'
+              : s.active === 'system'
+                ? ''
+                : s.active === 'qwen'
+                  ? '千问 OCR'
+                  : '自定义 OCR'
+          )
       })
       .catch(() => {})
     return () => {
@@ -34,7 +43,7 @@ export function PromotionModePicker({
     >
       <SegmentedControlItem value="assisted" className="gap-2">
         <Monitor size={16} />
-        {cloud ? '本地自动发送 · 千问 OCR' : '本地自动发送'}
+        {ocr ? '本地自动发送 · ' + ocr : '本地自动发送'}
       </SegmentedControlItem>
       <SegmentedControlItem value="external" className="gap-2">
         <Send size={16} />

@@ -99,7 +99,7 @@ import type {
   ImageCandidateQuery,
   ImageInsight
 } from '../shared/image-insight'
-import type { QwenOcrInput, QwenOcrPreview, QwenOcrStatus } from '../shared/qwen-ocr'
+import type { OcrInput, OcrPreview, OcrStatus, OcrChange } from '../shared/ocr-provider'
 import type { SystemOcrCapability, SystemOcrRequest, SystemOcrResult } from '../shared/system-ocr'
 import type {
   ImageTextIndexCountResult,
@@ -853,9 +853,9 @@ declare global {
         sessionId: string,
         limit?: number
       ) => Promise<{ success: boolean; insights: ImageInsight[] }>
-      getQwenOcrStatus: () => Promise<QwenOcrStatus>
-      saveQwenOcr: (input: QwenOcrInput | null) => Promise<QwenOcrStatus>
-      previewQwenOcr: (input: QwenOcrInput, image: string) => Promise<QwenOcrPreview>
+      getOcrStatus: () => Promise<OcrStatus>
+      changeOcr: (input: OcrChange) => Promise<OcrStatus>
+      previewOcr: (input: OcrInput, image: string) => Promise<OcrPreview>
       // 本地图片文字识别（System OCR，本地 Runtime，非 AI Provider）
       getSystemOcrCapability: () => Promise<SystemOcrCapability>
       recognizeLocalImageText: (request: SystemOcrRequest) => Promise<SystemOcrResult>

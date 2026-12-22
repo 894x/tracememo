@@ -1,15 +1,4 @@
-import { app, nativeImage, safeStorage } from 'electron'
-import { existsSync, readFileSync, writeFileSync, renameSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
-import {
-  defaultOcrConfig,
-  ocrModels,
-  ocrRegions,
-  type QwenOcrInput,
-  type QwenOcrConfig,
-  type QwenOcrStatus,
-  type QwenOcrPreview
-} from '../../shared/qwen-ocr'
+import { ocrModels, ocrRegions, type QwenOcrConfig } from '../../shared/ocr-provider'
 import type { SystemOcrLine } from '../../shared/system-ocr'
 
 const endpoint = '/api/v1/services/aigc/multimodal-generation/generation'
@@ -19,7 +8,6 @@ export function qwenEndpoint(config: QwenOcrConfig): string {
     typeof region !== 'string' ||
     !Object.hasOwn(ocrRegions, region) ||
     !ocrModels.includes(model) ||
-    typeof config.enabled !== 'boolean' ||
     typeof workspace !== 'string' ||
     (workspace && !/^[a-z0-9][a-z0-9-]{0,62}$/i.test(workspace))
   )
@@ -33,58 +21,6 @@ export function qwenEndpoint(config: QwenOcrConfig): string {
   return 'https://' + host + endpoint
 }
 type Secret = QwenOcrConfig & { apiKey: string }
-const file = (): string => join(app.getPath('userData'), 'qwen-ocr.bin')
-function read(): Secret {
-  if (!existsSync(file())) return { ...defaultOcrConfig, apiKey: '' }
-  try {
-    const value = JSON.parse(safeStorage.decryptString(readFileSync(file())))
-    qwenEndpoint(value)
-    if (typeof value.apiKey !== 'string' || !value.apiKey) throw Error()
-    return value
-  } catch {
-    throw new Error('无法读取千问 OCR 配置，请重新配置或清除密钥')
-  }
-}
-export function qwenStatus(): QwenOcrStatus {
-  try {
-    const { region, workspace, enabled, model, apiKey } = read()
-    return { region, workspace, enabled, model, hasKey: !!apiKey }
-  } catch {
-    return {
-      ...defaultOcrConfig,
-      hasKey: false,
-      error: '千问 OCR 配置不可读，请重新配置或清除密钥'
-    }
-  }
-}
-function resolve(input: QwenOcrInput): Secret {
-  qwenEndpoint(input)
-  const { workspace, region, enabled, model } = input
-  const key = input.apiKey?.trim() || read().apiKey
-  if (!key || key.length > 1024 || !/^\S+$/.test(key)) throw new Error('请填写百炼 API Key')
-  return { workspace, region, enabled, model, apiKey: key }
-}
-export function saveQwen(input: QwenOcrInput | null): QwenOcrStatus {
-  try {
-    if (input === null) {
-      rmSync(file(), { force: true })
-      rmSync(file() + '.tmp', { force: true })
-      return qwenStatus()
-    }
-    if (
-      !safeStorage.isEncryptionAvailable() ||
-      (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
-    )
-      return { ...qwenStatus(), error: '系统安全存储不可用，配置未保存' }
-    const config = resolve(input)
-    const buffer = safeStorage.encryptString(JSON.stringify(config))
-    writeFileSync(file() + '.tmp', buffer, { mode: 0o600 })
-    renameSync(file() + '.tmp', file())
-    return qwenStatus()
-  } catch {
-    return { ...qwenStatus(), error: '无法保存，请检查 API Key、地域、业务空间 ID 和系统安全存储' }
-  }
-}
 type Word = { text?: string; location?: number[]; rotate_rect?: number[] }
 type Part = { text?: string; ocr_result?: { processed_text?: string; words_info?: Word[] } }
 type Reply = { output?: { choices?: { finish_reason?: string; message?: { content?: Part[] } }[] } }
@@ -193,54 +129,5 @@ export async function callQwen(
   } catch (err) {
     if (err instanceof Error && err.message.startsWith('千问 OCR')) throw err
     throw new Error('千问 OCR 返回格式异常或读取超时')
-  }
-}
-
-// An active desktop task must never silently change providers midway.
-export function desktopQwen():
-  | ((image: Electron.NativeImage) => Promise<SystemOcrLine[]>)
-  | undefined {
-  const config = read()
-  if (!config.enabled) return
-  return async (image) => {
-    const current = read()
-    if (JSON.stringify(current) !== JSON.stringify(config))
-      throw new Error('OCR 配置已改变，请重新发起推广')
-    const { width, height } = image.getSize()
-    const result = await callQwen(
-      config,
-      'data:image/png;base64,' + image.toPNG().toString('base64'),
-      width,
-      height,
-      true
-    )
-    if (JSON.stringify(read()) !== JSON.stringify(config))
-      throw new Error('OCR 配置已改变，请重新核对')
-    return result.lines
-  }
-}
-export async function previewQwen(input: QwenOcrInput, image: string): Promise<QwenOcrPreview> {
-  const start = Date.now()
-  try {
-    if (
-      typeof image !== 'string' ||
-      image.length > 14 * 1024 * 1024 ||
-      !image.startsWith('data:image/')
-    )
-      throw new Error('请选择 10 MB 以内的图片')
-    const config = resolve(input)
-    const { width, height } = nativeImage.createFromDataURL(image).getSize()
-    const result = await callQwen(config, image, width, height, false)
-    return { text: result.text, durationMs: Date.now() - start, lineCount: result.lines.length }
-  } catch (e) {
-    return {
-      error:
-        e instanceof Error && /^(千问 OCR|请|美国地域|无法)/.test(e.message)
-          ? e.message
-          : '千问 OCR 测试失败，请检查配置和图片',
-      text: '',
-      lineCount: 0,
-      durationMs: Date.now() - start
-    }
   }
 }

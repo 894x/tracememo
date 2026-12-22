@@ -41,6 +41,8 @@ import { PromotionModePicker } from './WechatDesktop'
 import { isWindows } from '../../utils/runtime-environment'
 import type { Book } from './channelData'
 import type { Change } from './useChannelBook'
+import { DeliveryPanel } from './DeliveryPanel'
+import { limitsFor, usage } from './delivery'
 import { Campaigns } from './Campaigns'
 import { quoteIssue } from './pricing'
 import type { Quote } from './quotes'
@@ -114,9 +116,13 @@ export function PromotionWorkspace({
   )
   const selected = useMemo(() => people.filter((c) => ids.has(c.md5)), [ids, people])
   const missing = ids.size - selected.length
+  const eligiblePeople = useMemo(() => {
+    const excluded = new Set(book.excludedRecipients)
+    return selected.filter((c) => !excluded.has(c.md5))
+  }, [selected, book.excludedRecipients])
   const plan = useMemo(
-    () => planPromotion(selected, text, book.tasks),
-    [selected, text, book.tasks]
+    () => planPromotion(eligiblePeople, text, book.tasks),
+    [eligiblePeople, text, book.tasks]
   )
   const problem = sources ? quoteIssue(sources, quotes, comparisons, book.rule.validityDays) : ''
   const [ack, confirm] = useState('')
@@ -234,6 +240,18 @@ export function PromotionWorkspace({
   const reviewPeople =
     review?.map((t) => index.get(t.groupId)).filter((c): c is Contact => !!c) ?? []
   const busy = saving || !!progress
+  const limits = limitsFor(book.sendLimits)
+  const remaining = Math.max(0, limits.daily - usage(book.deliveries ?? [], Date.now()).used)
+  const summary =
+    '间隔 ' +
+    limits.seconds +
+    ' 秒 · 每 ' +
+    limits.batch +
+    ' 个会话休息 ' +
+    limits.restMinutes +
+    ' 分钟后自动继续 · 今日剩余 ' +
+    remaining +
+    ' 次'
   const modeLabel = mode === 'external' ? '外部发送接口' : '本地自动发送'
   const hint =
     mode === 'external' ? '将通过已配置的外部接口逐个发送。' : '发送时将切换至微信，请勿操作键鼠。'
@@ -245,16 +263,16 @@ export function PromotionWorkspace({
           name="推广页面"
           value={tab}
           set={go}
-          items={['新建推广', '分组管理', '推广任务']}
+          items={['新建推广', '分组管理', '推广任务', '发送管理']}
         />
         <span className="ml-auto" />
         {progress ? (
           <>
-            <span role="status" className="truncate">
+            <span role="status" className="truncate" title={progress}>
               {progress}
             </span>
             <Button size="sm" onClick={stop}>
-              发完当前后暂停
+              {progress.startsWith('正在发送') ? '发完当前后暂停' : '立即暂停'}
             </Button>
           </>
         ) : (
@@ -297,9 +315,22 @@ export function PromotionWorkspace({
           />
         </div>
       )}
+      {tab === '发送管理' && (
+        <DeliveryPanel
+          people={people}
+          book={book}
+          busy={busy}
+          save={save}
+          openTask={(id) => {
+            select(id)
+            show('推广任务')
+          }}
+        />
+      )}
       {tab === '推广任务' && (
         <Campaigns
           tasks={book.tasks}
+          summary={summary}
           batchId={batchId}
           select={select}
           connected={connected}
@@ -417,8 +448,8 @@ export function PromotionWorkspace({
               ) : (
                 <b>{modeLabel}</b>
               )}
-              <Button size="sm" variant="link" onClick={settings}>
-                发送设置
+              <Button size="sm" variant="link" onClick={() => go('发送管理')}>
+                间隔 {limits.seconds} 秒
               </Button>
             </div>
             {(plan.skipped > 0 || already) && (
@@ -509,7 +540,11 @@ export function PromotionWorkspace({
                 清空已选
               </Button>
             </div>
-            {missing > 0 && <small role="alert">已跳过 {missing} 个不可用会话</small>}
+            {(missing > 0 || eligiblePeople.length < selected.length) && (
+              <small role="alert">
+                已跳过 {missing} 个不可用会话、{selected.length - eligiblePeople.length} 个拒收会话
+              </small>
+            )}
             <Recipients
               key={choice.groups.join(':')}
               initial={choice.groups.length && selected.length ? '已选' : '全部'}
@@ -585,9 +620,10 @@ export function PromotionWorkspace({
               </div>
               <Recipients label="核对名单" people={reviewPeople} review />
             </div>
-            <small>{hint} 群聊仅发到群内，不逐一私信群成员。</small>
+            <b>{summary} · 超出每日上限保留待办</b>
+            <small>{hint} 请确认好友同意接收、群内允许推广。自动发送可能导致账号受限。</small>
             {already && (
-              <span role="alert">{plan.repeated} 个会话曾发过相同文案，确认后会再次发送。</span>
+              <span role="alert">{plan.repeated} 个会话曾发过相同文案，今日已发的会跳过。</span>
             )}
             {(!ready || error) && (
               <span role="alert">{error || problem || '请返回核对名单和连接状态'}</span>
@@ -601,7 +637,10 @@ export function PromotionWorkspace({
               >
                 返回修改
               </Button>
-              <Button disabled={!ready} onClick={() => void submit(review, true)}>
+              <Button
+                disabled={!ready || remaining === 0}
+                onClick={() => void submit(review, true)}
+              >
                 <CheckCircle2 size={16} />
                 确认发送 ({review.length})
               </Button>

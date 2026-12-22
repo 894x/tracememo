@@ -18,6 +18,7 @@ const unresolved = (t: Task): boolean => t.state === 'uncertain' || t.state === 
 const pending = (t: Task): boolean => t.state === 'queued' || t.state === 'failed'
 const batchKey = (t: Task): string => t.batchId ?? t.id
 export function Campaigns({
+  summary,
   tasks,
   batchId,
   select,
@@ -28,6 +29,7 @@ export function Campaigns({
   publish,
   reuse
 }: {
+  summary: string
   tasks: Task[]
   batchId: string
   select: (id: string) => void
@@ -101,8 +103,9 @@ export function Campaigns({
             ? (items[0].mode === 'external'
                 ? '通过外部接口逐个发送。'
                 : '发送时将切换到微信，请勿操作键鼠。') +
-              '请确认文案和名单，避免重复发送。' +
-              (duplicates ? '其中 ' + duplicates + ' 个会话已发过相同文案。' : '')
+              summary +
+              '。超出每日上限的部分保留待办。请确认收件人同意接收。' +
+              (duplicates ? '其中 ' + duplicates + ' 个会话已发过相同文案，今日已发的会跳过。' : '')
             : remove
               ? '仅移除本次未发送的任务，不撤回已发消息。'
               : action === '标记'

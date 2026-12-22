@@ -24,7 +24,11 @@ import { makeComparator } from './comparison'
 import { eligible } from './pricing'
 import { useToast } from '../../components/ui'
 import { parseLargePage } from './parsePage'
+import { readDeliveries, recordDeliveries } from './delivery'
 export type Change = {
+  deliveries?: Book['deliveries']
+  excludedRecipients?: string[]
+  sendLimits?: Book['sendLimits']
   audiences?: Book['audiences']
   textTemplates?: string[]
   removeTasks?: string[]
@@ -67,9 +71,17 @@ function openBook(account: string, onBlocked: () => void): Promise<IDBDatabase> 
 function readBook(db: IDBDatabase): Promise<Book> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(['listings', 'people', 'settings', 'tasks'])
-    const extra = ['logs', 'templates', 'backupDays', 'backupAt', 'audiences', 'textTemplates'].map(
-      (k) => tx.objectStore('settings').get(k)
-    )
+    const extra = [
+      'logs',
+      'templates',
+      'backupDays',
+      'backupAt',
+      'audiences',
+      'textTemplates',
+      'sendLimits',
+      'deliveries',
+      'excludedRecipients'
+    ].map((k) => tx.objectStore('settings').get(k))
     const tasks = tx.objectStore('tasks').getAll()
     const listings = tx.objectStore('listings').getAll()
     const people = tx.objectStore('people').getAll()
@@ -86,6 +98,9 @@ function readBook(db: IDBDatabase): Promise<Book> {
         backupAt: extra[3].result ?? 0,
         audiences: extra[4].result ?? [],
         textTemplates: extra[5].result ?? [],
+        sendLimits: extra[6].result,
+        deliveries: readDeliveries(tasks.result, extra[7].result),
+        excludedRecipients: extra[8].result ?? [],
         history: offerHistory(listings.result),
         tasks: (tasks.result as PromotionTask[])
           .map(
@@ -120,6 +135,9 @@ function commit(db: IDBDatabase, change: Change): Promise<void> {
         audiences: row.audiences ?? [],
         textTemplates: row.textTemplates ?? [],
         tasks: row.tasks,
+        sendLimits: row.sendLimits,
+        deliveries: row.deliveries,
+        excludedRecipients: row.excludedRecipients,
         logs: row.logs
       }
     }
@@ -129,7 +147,10 @@ function commit(db: IDBDatabase, change: Change): Promise<void> {
       'backupDays',
       'backupAt',
       'audiences',
-      'textTemplates'
+      'textTemplates',
+      'sendLimits',
+      'deliveries',
+      'excludedRecipients'
     ] as const)
       if (change[k] !== undefined) tx.objectStore('settings').put(change[k], k)
     for (const task of change.tasks || []) {
@@ -156,6 +177,9 @@ function apply(book: Book, change: Change): Book {
   if (change.replace) return change.replace
   const next = {
     ...book,
+    sendLimits: change.sendLimits ?? book.sendLimits,
+    deliveries: change.deliveries ?? book.deliveries,
+    excludedRecipients: change.excludedRecipients ?? book.excludedRecipients,
     logs: change.logs ?? book.logs,
     templates: change.templates ?? book.templates,
     audiences: change.audiences ?? book.audiences,
@@ -187,6 +211,7 @@ function apply(book: Book, change: Change): Book {
 }
 
 interface ChannelBookController {
+  currentBook: () => Book | null
   book: Book | null
   save: (change: Change) => Promise<boolean>
   error: string
@@ -275,6 +300,22 @@ export function useChannelBook(
       setStatus('')
     }
     try {
+      const current = latest.current
+      if (change.replace && current) {
+        // Restoring a channel backup must not reset local sending limits and usage.
+        change = {
+          ...change,
+          replace: {
+            ...change.replace,
+            sendLimits: current.sendLimits,
+            excludedRecipients: current.excludedRecipients,
+            deliveries: current.deliveries
+          }
+        }
+      } else if (change.tasks && current && !change.deliveries) {
+        const deliveries = recordDeliveries(current.deliveries ?? [], change.tasks)
+        if (deliveries !== current.deliveries) change = { ...change, deliveries }
+      }
       await commit(connection, change)
       if (db.current !== connection || !latest.current) return false
       latest.current = apply(latest.current, change)
@@ -612,6 +653,7 @@ export function useChannelBook(
   }, [auto, connected, hasGroups, monitor, catalog])
   return {
     book,
+    currentBook: () => latest.current,
     save,
     error,
     retry: () => retry((n) => n + 1),

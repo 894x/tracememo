@@ -1,7 +1,7 @@
 import { clipboard, nativeImage } from 'electron'
 import { setTimeout as wait } from 'node:timers/promises'
 import { windowsWechatProcessIds } from './wechat-process-status'
-import { desktopQwen } from './qwen-ocr'
+import { desktopOcr } from './ocr-provider'
 import { systemOcrService } from './system-ocr-service'
 
 type WindowsApi = Record<
@@ -280,8 +280,8 @@ export interface WechatWindow {
 export async function openWechatWindow(checkAccount: () => void): Promise<WechatWindow> {
   if (process.platform !== 'win32' || process.arch !== 'x64')
     throw new Error('桌面自动发送需要 Windows x64')
-  const cloud = desktopQwen()
-  if (!cloud && !(await systemOcrService.getCapability()).available)
+  const providerOcr = desktopOcr()
+  if (!providerOcr && !(await systemOcrService.getCapability()).available)
     throw new Error('本机文字识别不可用，请检查 Windows 中文语言包')
   const api = (bindings ??= await windowsApi())
   checkAccount()
@@ -381,8 +381,8 @@ export async function openWechatWindow(checkAccount: () => void): Promise<Wechat
         .crop({ x, y: 0, width: right - x, height })
         .resize({ height: Math.round(80 * zoom), quality: 'best' })
       let lines
-      if (cloud) {
-        lines = await cloud(image)
+      if (providerOcr) {
+        lines = await providerOcr(image)
         guard()
         if (region === 'title') {
           const current = readHeader(api, handle)
@@ -394,7 +394,7 @@ export async function openWechatWindow(checkAccount: () => void): Promise<Wechat
               .toBitmap()
               .equals(header.crop({ x, y: 0, width: right - x, height }).toBitmap())
           )
-            throw new Error('云端识别期间微信标题发生变化，已停止发送')
+            throw new Error('OCR 识别期间微信标题发生变化，已停止发送')
         }
       } else {
         const result = await systemOcrService.recognize({ imageDataUrl: image.toDataURL() })
@@ -403,7 +403,7 @@ export async function openWechatWindow(checkAccount: () => void): Promise<Wechat
           throw new Error(result.error || '微信窗口文字识别失败')
         lines = result.lines
       }
-      const title = region === 'title' && !cloud ? frame(image) : undefined
+      const title = region === 'title' && !providerOcr ? frame(image) : undefined
       return lines.map((line) => ({
         text: title ? groupTitleText(line.text, line.boundingBox, title) : line.text,
         left: (x + line.boundingBox.x * (right - x)) / scale

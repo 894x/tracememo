@@ -73,8 +73,8 @@ import { apiTokenStore } from './api-token-store'
 import { ImageKeyConfigService } from './services/image-key-config-service'
 import { AIProviderService } from './services/ai-provider-service'
 import { imageInsightService } from './services/image-insight-service'
-import { qwenStatus, saveQwen, previewQwen } from './services/qwen-ocr'
-import type { QwenOcrInput } from '../shared/qwen-ocr'
+import { ocrStatus, changeOcr, previewOcr } from './services/ocr-provider'
+import type { OcrChange, OcrInput } from '../shared/ocr-provider'
 import { systemOcrService } from './services/system-ocr-service'
 import type {
   ImageAnalysisRequest,
@@ -4466,17 +4466,17 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
     )
       throw new Error('请在主窗口设置 OCR')
   }
-  ipcMain.handle('qwen-ocr:status', (event) => {
+  ipcMain.handle('ocr-provider:status', (event) => {
     checkOcrWindow(event)
-    return qwenStatus()
+    return ocrStatus()
   })
-  ipcMain.handle('qwen-ocr:save', (event, input: QwenOcrInput | null) => {
+  ipcMain.handle('ocr-provider:save', (event, input: OcrChange) => {
     checkOcrWindow(event)
-    return saveQwen(input)
+    return changeOcr(input)
   })
-  ipcMain.handle('qwen-ocr:preview', (event, input: QwenOcrInput, image: string) => {
+  ipcMain.handle('ocr-provider:preview', (event, input: OcrInput, image: string) => {
     checkOcrWindow(event)
-    return previewQwen(input, image)
+    return previewOcr(input, image)
   })
 
   // 本地图片文字识别（System OCR Runtime：Windows 系统 OCR / macOS 系统 OCR）

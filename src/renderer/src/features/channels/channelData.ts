@@ -4,6 +4,7 @@ import { offerHistory, scanRanges } from './quotes'
 import type { Audience, PromotionTask } from './promotions'
 import { validate } from './comparison'
 import { normalizeScope } from './modelScope'
+import type { Delivery, SendLimits } from './delivery'
 export interface ScanLog {
   at: number
   kind: string
@@ -23,6 +24,9 @@ export interface ScanLog {
   }[]
 }
 export interface Book {
+  excludedRecipients?: string[]
+  sendLimits?: SendLimits
+  deliveries?: Delivery[]
   audiences?: Audience[]
   textTemplates?: string[]
   resources: Resource[]

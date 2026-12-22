@@ -1202,7 +1202,8 @@ export function PromotionForm({
           )}
           {!!plan.skipped && <p role="status">已跳过 {plan.skipped} 个群的重复待办。</p>}
           <small className="text-muted-foreground">
-            发布后会切换到微信，逐群自动发送。请确认登录账号和回车发送设置，期间请勿操作键鼠。
+            发布后会切换到微信，按「推广 →
+            发送管理」的间隔逐群发送，轮间休息后自动继续。请核对账号和回车发送设置，期间请勿操作键鼠。
           </small>
           {content.length > 2000 && (
             <p role="alert" className="text-destructive">

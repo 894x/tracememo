@@ -435,3 +435,20 @@
     }
   }
 }
+
+.pr-work .pr-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  > div {
+    display: grid;
+    gap: 3px;
+    background: var(--tm-panel);
+    border-radius: 12px;
+    padding: 10px clamp(8px, 1vw, 16px);
+  }
+  strong {
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+}

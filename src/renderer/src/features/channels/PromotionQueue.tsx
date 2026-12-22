@@ -163,7 +163,7 @@ export function PromotionQueue({
                 {progress}
               </span>
               <Button size="sm" variant="outline" onClick={stop}>
-                发完当前会话后停止
+                {progress.startsWith('正在发送') ? '发完当前会话后停止' : '立即暂停'}
               </Button>
             </>
           )}

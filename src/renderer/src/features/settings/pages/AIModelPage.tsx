@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui'
 import { AIProviderCard } from '../ai-model/AIProviderCard'
 import { AIProviderEditor } from '../ai-model/AIProviderEditor'
 import { AIImageUnderstandingTest } from '../ai-model/AIImageUnderstandingTest'
-import { QwenOcrProvider } from '../ai-model/QwenOcrProvider'
+import { OcrProviders } from '../ai-model/OcrProviders'
 import { useAIModelSettingsController } from '../ai-model/useAIModelSettingsController'
 
 export function AIModelPage({
@@ -60,7 +60,7 @@ export function AIModelPage({
               {runtime?.configured ? '可用' : '未配置'}
             </span>
           </section>
-          <QwenOcrProvider />
+          <OcrProviders />
           <AIImageUnderstandingTest
             runtime={runtime}
             provider={defaultProvider}

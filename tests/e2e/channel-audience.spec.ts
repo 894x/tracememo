@@ -118,7 +118,11 @@ test('百人混合分组、临时排除、重载与逐会话确认', async () =>
     await search.fill('折叠群聊样本')
     await user('折叠群聊样本').click()
     await btn('预览并确认 (3)').click()
+    await page.clock.install()
     await btn('确认发送 (3)').click()
+    await expect(btn('立即暂停')).toBeVisible()
+    await page.clock.fastForward(2100)
+    await expect(page.getByText(/请先在微信核对发送结果/)).toBeVisible()
     await expect(page.getByText('已发送 1 / 3', { exact: true })).toBeVisible()
     await expect(btn('发送本批剩余 (1)')).toBeDisabled()
     await resize(960, 640)
@@ -128,7 +132,13 @@ test('百人混合分组、临时排除、重载与逐会话确认', async () =>
     await btn('确认已发送').click()
     await btn('发送本批剩余 (1)').click()
     await btn('确认发送').click()
+    // Manual verification may already have taken longer than the short interval.
     await expect(page.getByText('已发送 3 / 3', { exact: true })).toBeVisible()
+    await radio('发送管理').click()
+    await expect(page.getByText('今日已尝试 3 / 30')).toBeVisible()
+    await expect(page.getByText('人工核对', { exact: true })).toBeVisible()
+    await image('delivery')
+    await fits()
     const calls = await app.evaluate(({ ipcMain }) => {
       const event = { returnValue: [] as string[] }
       ipcMain.emit('fixture:calls', event)
@@ -220,6 +230,13 @@ test('多个分组重叠、编辑及删除，草稿和模板分离，外部接�
     await radio('外部发送接口').click()
     await button('仅存待办').click()
     await button('发送本批剩余 (2)').click()
+    await page.clock.install()
+    await button('确认发送').click()
+    await expect(button('立即暂停')).toBeVisible()
+    await button('立即暂停').click()
+    await page.clock.fastForward(2100)
+    await expect(page.getByText('已发送 1 / 2', { exact: true })).toBeVisible()
+    await button('发送本批剩余 (1)').click()
     await button('确认发送').click()
     await expect(page.getByText('已发送 2 / 2', { exact: true })).toBeVisible()
     await radio('新建推广').click()
@@ -263,6 +280,143 @@ test('渠道核价可带入推广，覆盖已有草稿需确认，文案变化�
     await btn('仅存待办').click()
     await expect(btn('发送本批剩余 (1)')).toBeEnabled()
     await expect(page.getByText('实际报价 8.5折', { exact: true }).first()).toBeVisible()
+  } finally {
+    await f.close()
+  }
+})
+
+test('混合名单一次确认，默认间隔两秒，十个会话后自动休息三分钟并继续', async () => {
+  const f = await launchTestApp({ largeContacts: 13 })
+  const { page, app } = f
+  const button = (name: string): Locator => page.getByRole('button', { name, exact: true })
+  try {
+    await app.evaluate(({ ipcMain, BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].webContents.setBackgroundThrottling(false)
+      ipcMain.handle('wechat-desktop:publish', () => ({ state: 'sent' }))
+    })
+    await button('推广').click()
+    await page.getByRole('radio', { name: '发送管理' }).click()
+    await expect(page.getByLabel('发送间隔（秒）')).toHaveValue('2')
+    await expect(page.getByLabel('每轮会话数')).toHaveValue('10')
+    await expect(page.getByLabel('轮间休息（分钟）')).toHaveValue('3')
+    await page.screenshot({
+      path: 'artifacts/promotion-round-settings.png',
+      animations: 'disabled'
+    })
+    await page.getByRole('radio', { name: '新建推广' }).click()
+    await page.getByLabel('推广文案', { exact: true }).fill('已订阅的更新通知')
+    await page.getByRole('searchbox', { name: '搜索联系人、备注、群名或微信号' }).fill('性能样本')
+    await button('全选结果').click()
+    await expect(button('预览并确认 (10)')).toBeEnabled()
+    await page.getByRole('searchbox', { name: '搜索联系人、备注、群名或微信号' }).fill('产品测试群')
+    await page.getByRole('checkbox', { name: '产品测试群', exact: true }).click()
+    await button('预览并确认 (11)').click()
+    await page.clock.install({ time: new Date(2026, 10, 1, 12, 0, 0) })
+    await button('确认发送 (11)').click()
+    for (let n = 1; n <= 9; n++) {
+      await expect(page.getByText('已发送 ' + n + ' / 11', { exact: true })).toBeVisible()
+      await expect(page.getByText(/^等待 \d+ 秒 ·/)).toBeVisible()
+      await page.clock.fastForward(2100)
+    }
+    await expect(page.getByText('已发送 10 / 11', { exact: true })).toBeVisible()
+    await expect(page.getByText(/^轮间休息 .*后自动继续/)).toBeVisible()
+    await page.screenshot({ path: 'artifacts/promotion-round-wait.png', animations: 'disabled' })
+    await page.clock.fastForward(170000)
+    await expect(page.getByText('已发送 10 / 11', { exact: true })).toBeVisible()
+    await page.clock.fastForward(11000)
+    await expect(page.getByText('已发送 11 / 11', { exact: true })).toBeVisible()
+    await expect(button('立即暂停')).toHaveCount(0)
+  } finally {
+    await f.close()
+  }
+})
+
+test('发送设置在重载后生效，跨批次等待，达到每日上限保留待办', async () => {
+  const f = await launchTestApp({ largeContacts: 12 })
+  const { app, page } = f
+  const btn = (name: string): Locator => page.getByRole('button', { name, exact: true })
+  const tab = (name: string): Locator => page.getByRole('radio', { name, exact: true })
+  try {
+    await app.evaluate(({ ipcMain, BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0].webContents.setBackgroundThrottling(false)
+      let count = 0
+      ipcMain.handle('wechat-desktop:publish', () => ({ state: ++count === 2 ? 'failed' : 'sent' }))
+      ipcMain.on('fixture:attempts', (e) => {
+        e.returnValue = count
+      })
+    })
+    await btn('推广').click()
+    await tab('发送管理').click()
+    const seconds = page.getByLabel('发送间隔（秒）')
+    await seconds.fill('0')
+    await expect(btn('保存发送设置')).toBeDisabled()
+    await seconds.fill('45')
+    await page.getByLabel('每轮会话数').fill('1')
+    await page.getByLabel('轮间休息（分钟）').fill('2')
+    await page.getByLabel('每日尝试上限').fill('2')
+    await btn('保存发送设置').click()
+    await expect(page.getByText('今日已尝试 0 / 2')).toBeVisible()
+    await tab('新建推广').click()
+    await page.getByLabel('推广文案', { exact: true }).fill('已订阅的服务通知')
+    const search = page.getByRole('searchbox', { name: '搜索联系人、备注、群名或微信号' })
+    for (const name of ['产品测试群', '折叠群聊样本']) {
+      await search.fill(name)
+      await page.getByRole('checkbox', { name, exact: true }).click()
+    }
+    await page.clock.install()
+    await btn('预览并确认 (2)').click()
+    await btn('确认发送 (2)').click()
+    await expect(page.getByText(/轮间休息 .*后自动继续/)).toBeVisible()
+    await btn('立即暂停').click()
+    await expect(btn('发送本批剩余 (1)')).toBeEnabled()
+    await page.reload()
+    await btn('推广').click()
+    await tab('发送管理').click()
+    await expect(seconds).toHaveValue('45')
+    await expect(page.getByLabel('轮间休息（分钟）')).toHaveValue('2')
+    await expect(page.getByText('今日已尝试 1 / 2')).toBeVisible()
+    const changeOptOut = async (): Promise<void> => {
+      for (const name of ['产品测试群', '折叠群聊样本']) {
+        await search.fill(name)
+        await page.getByRole('checkbox', { name, exact: true }).click()
+      }
+      await btn('保存拒收名单').click()
+    }
+    await btn('拒收名单 (0)').click()
+    await changeOptOut()
+    await tab('推广任务').click()
+    await btn('发送本批剩余 (1)').click()
+    await btn('确认发送').click()
+    await expect(page.getByText(/已跳过拒收名单/).first()).toBeVisible()
+    await page.reload()
+    await btn('推广').click()
+    await search.fill('产品测试群')
+    await page.getByRole('checkbox', { name: '产品测试群', exact: true }).click()
+    await expect(page.getByText(/1 个拒收会话/)).toBeVisible()
+    await expect(btn('预览并确认 (0)')).toBeDisabled()
+    await tab('发送管理').click()
+    await btn('拒收名单 (2)').click()
+    await changeOptOut()
+    await tab('推广任务').click()
+    await btn('发送本批剩余 (1)').click()
+    await btn('确认发送').click()
+    await expect(btn('立即暂停')).toBeVisible()
+    await page.clock.fastForward(46000)
+    await expect(btn('立即暂停')).toBeVisible()
+    await page.clock.fastForward(75000)
+    await expect(btn('重试')).toBeEnabled()
+    await btn('重试').click()
+    await btn('确认发送').click()
+    await expect(page.getByText(/已达今日尝试上限/).first()).toBeVisible()
+    await tab('发送管理').click()
+    await expect(page.getByText('今日已尝试 2 / 2')).toBeVisible()
+    expect(
+      await app.evaluate(({ ipcMain }) => {
+        const e = { returnValue: 0 }
+        ipcMain.emit('fixture:attempts', e)
+        return e.returnValue
+      })
+    ).toBe(2)
   } finally {
     await f.close()
   }

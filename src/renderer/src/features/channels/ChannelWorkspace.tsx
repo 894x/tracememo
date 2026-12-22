@@ -44,6 +44,15 @@ import { groupReport } from './channelData'
 import { eligible, stateOf, quoteIssue, revision } from './pricing'
 import type { PromotionDraft } from './ChannelForms'
 import { useChannelBook } from './useChannelBook'
+import {
+  dayStart as deliveryDay,
+  deliveryCountdown,
+  nextDelivery,
+  duplicateToday,
+  limitsFor,
+  usage,
+  waitForDelivery
+} from './delivery'
 import { PromotionWorkspace } from './PromotionWorkspace'
 import { usePromotionDraft } from './usePromotionDraft'
 import { PromotionQueue } from './PromotionQueue'
@@ -132,12 +141,8 @@ export function ChannelWorkspace({
   onSendSettings
 }: Props): ReactElement | null {
   const groups = useMemo(() => contacts.filter((c) => c.type === 'group'), [contacts])
-  const { book, save, error, retry, scan, stop, status, busy, scanProgress } = useChannelBook(
-    account,
-    connected,
-    groups,
-    owner
-  )
+  const { book, currentBook, save, error, retry, scan, stop, status, busy, scanProgress } =
+    useChannelBook(account, connected, groups, owner)
   const campaign = usePromotionDraft(account)
   const [tool, openTool] = useState<'' | 'scan' | 'backup' | 'batch'>('')
   const [collapsed, collapse] = useState(false)
@@ -178,14 +183,69 @@ export function ChannelWorkspace({
     if (!connected) batch.current?.abort()
     return () => batch.current?.abort()
   }, [account, connected])
+  useEffect(() => () => batch.current?.abort(), [active, desk, promotion])
   const publish = async (tasks: PromotionTask[]): Promise<void> => {
     if (batch.current || !connected || !tasks.length) return
     const controller = new AbortController()
     batch.current = controller
+    const start = Date.now()
+    const limits = limitsFor(currentBook()?.sendLimits)
+    const pause = (title: string): void => {
+      toast({ title })
+    }
+    let blocked = 0
+    let attempts = 0,
+      skipped = 0
     try {
       for (const [index, task] of tasks.entries()) {
-        if (controller.signal.aborted) break
-        setProgress('正在发送 ' + (index + 1) + ' / ' + tasks.length + ' · ' + task.groupName)
+        const snapshot = currentBook()
+        if (!snapshot || controller.signal.aborted) break
+        const stored = snapshot.tasks.find((t) => t.id === task.id)
+        if (
+          !stored ||
+          stored.state !== task.state ||
+          stored.content !== task.content ||
+          stored.username !== task.username ||
+          ['sending', 'sent'].includes(stored.state)
+        ) {
+          pause('任务已变化，请重新核对')
+          break
+        }
+        if (snapshot.excludedRecipients?.includes(task.groupId)) {
+          blocked++
+          continue
+        }
+        if (duplicateToday(task, snapshot.tasks, Date.now())) {
+          skipped++
+          continue
+        }
+        const { used, last } = usage(snapshot.deliveries ?? [], Date.now())
+        if (used >= limits.daily) {
+          pause('已达今日尝试上限，剩余任务保留在待发送列表')
+          break
+        }
+        const { due, resting } = nextDelivery(task, snapshot.tasks, last, limits)
+        const info = index + 1 + ' / ' + tasks.length + ' · ' + task.groupName
+        if (deliveryDay(start) !== deliveryDay(Math.max(due, Date.now()))) {
+          pause('已暂停跨日任务，请重新确认')
+          break
+        }
+        if (due > Date.now()) {
+          const ready = await waitForDelivery(due, controller.signal, (seconds) =>
+            setProgress(deliveryCountdown(seconds, resting) + ' · ' + info)
+          )
+          if (!ready || controller.signal.aborted) break
+          if (deliveryDay(start) !== deliveryDay(Date.now()) || Date.now() - due > 15000) {
+            pause('等待期间任务已超时，请重新确认发送')
+            break
+          }
+        }
+        const issue = validateTask.current(task)
+        if (issue) {
+          pause(issue)
+          break
+        }
+        setProgress('正在发送 ' + info)
         const sending: PromotionTask = {
           ...task,
           state: 'sending',
@@ -195,15 +255,10 @@ export function ChannelWorkspace({
         }
         if (!(await save({ tasks: [sending] }))) break
         if (controller.signal.aborted) {
-          await save({ tasks: [task] })
+          await save({ tasks: [task], deliveries: snapshot.deliveries ?? [] })
           break
         }
-        const issue = validateTask.current(task)
-        if (issue) {
-          await save({ tasks: [{ ...sending, state: 'failed', error: issue }] })
-          toast({ title: issue })
-          break
-        }
+        attempts++
         let result: ChannelPromotionResult
         try {
           result = await window.api.publishPromotion({
@@ -221,13 +276,15 @@ export function ChannelWorkspace({
         }
         if (!(await save({ tasks: [{ ...sending, ...result, updatedAt: Date.now() }] }))) break
         if (result.state !== 'sent') {
-          if (!promotion) toast({ title: result.error || '推广已暂停' })
+          pause(result.error || '推广已暂停，请核对发送记录')
           break
         }
         if (!promotion && index + 1 === tasks.length)
-          toast({ title: '已发送至 ' + tasks.length + ' 个会话', variant: 'success' })
+          toast({ title: '已发送至 ' + attempts + ' 个会话', variant: 'success' })
       }
     } finally {
+      if (blocked) pause('已跳过拒收名单中的 ' + blocked + ' 个会话，可在推广任务中取消对应待办')
+      if (skipped) pause('已跳过 ' + skipped + ' 个今日已发或待核对的同文案会话，任务保留在待办中')
       batch.current = null
       setProgress('')
     }
