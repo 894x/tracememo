@@ -1,3 +1,4 @@
+import { groupExitMonitoring } from '../../../../shared/desktop-features'
 import React from 'react'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import {
@@ -14,6 +15,7 @@ import {
 import {
   Messages,
   WalletCards,
+  Send,
   Search,
   FileText,
   Users,
@@ -49,8 +51,10 @@ interface PrimaryNavigationProps {
 }
 
 const pageIcons = {
+  desk: Compass,
   archive: Messages,
   channels: WalletCards,
+  promotion: Send,
   search: Search,
   report: FileText,
   'exit-monitor': Users,
@@ -163,7 +167,7 @@ export function PrimaryNavigation({
 
   React.useEffect(() => {
     const api = typeof window !== 'undefined' ? window.api : undefined
-    if (!api || typeof api.getGroupExitMonitorState !== 'function') return
+    if (!groupExitMonitoring || !api || typeof api.getGroupExitMonitorState !== 'function') return
     let disposed = false
     const update = (state: GroupExitMonitorState): void => {
       if (disposed) return
@@ -182,7 +186,7 @@ export function PrimaryNavigation({
   }, [activePage])
 
   React.useEffect(() => {
-    if (activePage !== 'exit-monitor') return
+    if (!groupExitMonitoring || activePage !== 'exit-monitor') return
     const api = typeof window !== 'undefined' ? window.api : undefined
     if (!api || typeof api.markGroupExitMonitorRead !== 'function') return
     setUnreadExitCount(0)
@@ -192,6 +196,29 @@ export function PrimaryNavigation({
   const pages = React.useRef<HTMLDivElement>(null)
   const previousPage = React.useRef<AppPage | null>(null)
   const narrow = useMediaQuery('(max-width: 1100px)')
+  const [hidden, setHidden] = React.useState<string[]>(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('tracememo.hiddenPages') || '[]')
+      return Array.isArray(stored) ? stored : []
+    } catch {
+      return []
+    }
+  })
+  const secondary = PRIMARY_NAV_ITEMS.filter(
+    (item) => !['settings', 'desk', 'archive', 'channels', 'promotion'].includes(item.id)
+  )
+  const togglePage = (id: string): void => {
+    const next = hidden.includes(id) ? hidden.filter((k) => k !== id) : [...hidden, id]
+    setHidden(next)
+    localStorage.setItem('tracememo.hiddenPages', JSON.stringify(next))
+  }
+  const [start, startAt] = React.useState(() => {
+    try {
+      return localStorage.getItem('tracememo.startPage') || 'archive'
+    } catch {
+      return 'archive'
+    }
+  })
   const pinLimit = narrow ? 2 : 4
   const visiblePins =
     pinnedExtensions.length > pinLimit ? pinnedExtensions.slice(0, pinLimit - 1) : pinnedExtensions
@@ -323,7 +350,59 @@ export function PrimaryNavigation({
   return (
     <nav className="primary-navigation" aria-label="一级导航">
       <div ref={pages} className="primary-nav-pages">
-        {PRIMARY_NAV_ITEMS.filter((item) => item.id !== 'settings').map(renderBuiltInItem)}
+        {PRIMARY_NAV_ITEMS.filter(
+          (item) => item.id !== 'settings' && (!hidden.includes(item.id) || activePage === item.id)
+        ).map(renderBuiltInItem)}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              title="更多与自定义导航"
+              aria-label="更多与自定义导航"
+            >
+              <Ellipsis size={16} />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-48 max-h-[82vh] overflow-auto">
+            <div className="px-2 py-1 text-xs text-muted-foreground">启动后打开</div>
+            {PRIMARY_NAV_ITEMS.filter((i) =>
+              ['archive', 'desk', 'channels', 'promotion'].includes(i.id)
+            ).map((i) => (
+              <DropdownMenuItem
+                key={i.id}
+                onSelect={() => {
+                  localStorage.setItem('tracememo.startPage', i.id)
+                  startAt(i.id)
+                }}
+              >
+                {i.id === start ? '✓ ' : ''}
+                {i.label}
+              </DropdownMenuItem>
+            ))}
+            {secondary
+              .filter((item) => hidden.includes(item.id))
+              .map((item) => (
+                <DropdownMenuItem key={item.id} onSelect={() => onPageChange(item.id)}>
+                  {item.label}
+                </DropdownMenuItem>
+              ))}
+            <div className="px-2 py-1 text-xs text-muted-foreground">
+              自定义顶栏 · 点击固定或收起
+            </div>
+            {secondary.map((item) => (
+              <DropdownMenuItem
+                key={item.id}
+                onSelect={(e) => {
+                  e.preventDefault()
+                  togglePage(item.id)
+                }}
+              >
+                {hidden.includes(item.id) ? '＋ 固定' : '✓ 已固定'} {item.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <div className="app-header-spacer" aria-hidden />
       <div className="primary-nav-tools">

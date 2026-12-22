@@ -130,7 +130,7 @@ export class IndexStorageService {
         ok: false,
         code: 'TARGET_UNAVAILABLE',
         error: `${reason}：${layout.root}`,
-        hint: '请在「设置 → 本地索引 → 索引存储位置」重新连接磁盘或恢复默认位置。索引不会被写回系统盘。'
+        hint: '请在「设置 → 本地数据与存储 → 索引存储位置」重新连接磁盘或恢复默认位置。索引不会被写回系统盘。'
       }
     }
     const identity = this.getIdentity(layout)

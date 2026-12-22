@@ -1,3 +1,4 @@
+import { groupExitMonitoring } from '../../shared/desktop-features'
 import { app, BrowserWindow } from 'electron'
 import fs from 'fs-extra'
 import path from 'path'
@@ -118,7 +119,11 @@ class GroupExitMonitorService {
   private scopeGeneration = 0
   private legacyFallbackLogged = false
 
-  constructor(deps: GroupExitMonitorServiceDependencies = {}) {
+  constructor(
+    deps: GroupExitMonitorServiceDependencies = {},
+    private readonly available = true
+  ) {
+    this.enabled = available
     this.onGroupExit = deps.onGroupExit
   }
 
@@ -157,6 +162,7 @@ class GroupExitMonitorService {
   }
 
   async start(nativeMonitorActive: boolean): Promise<void> {
+    if (!this.available) return
     this.ensureLoaded()
     const currentRoot = chat.getCurrentAccountRoot()
     if (!currentRoot) {
@@ -215,6 +221,7 @@ class GroupExitMonitorService {
    * 所以群变动后不会过期，上层也不必维护第二份群清单。
    */
   setNoticeEnabled(enabled: boolean): void {
+    if (!this.available) return
     this.ensureLoaded()
     const next = enabled === true
     if (this.noticeEnabled === next) return
@@ -280,6 +287,7 @@ class GroupExitMonitorService {
   }
 
   stop(): void {
+    if (!this.available) return
     this.active = false
     this.nativeMonitorActive = false
     this.eventSequence += 1
@@ -337,6 +345,7 @@ class GroupExitMonitorService {
     enabled?: boolean
   }): Promise<GroupExitMonitorState> {
     this.ensureLoaded()
+    if (!this.available) throw new Error('此版本已停用退群监控')
     const hasScope = configuration.monitoredRoomIds !== undefined
     const hasEnabled = configuration.enabled !== undefined
     if (!hasScope && !hasEnabled) return this.getState()
@@ -761,9 +770,7 @@ class GroupExitMonitorService {
     const handler = this.onGroupExit
     if (!handler) return
     try {
-      void Promise.resolve(
-        handler(toGroupMemberExitedEvent(event))
-      ).catch((error) => {
+      void Promise.resolve(handler(toGroupMemberExitedEvent(event))).catch((error) => {
         console.warn(
           `[GroupMonitor] 退群通知处理失败 eventId=${event.id}: ${
             error instanceof Error ? error.message : String(error)
@@ -845,7 +852,7 @@ class GroupExitMonitorService {
     this.loaded = true
     try {
       const stored = fs.readJsonSync(this.filePath()) as StoredState
-      this.enabled = stored.enabled !== false
+      this.enabled = this.available && stored.enabled !== false
       // 事件从 append-only 文件读；状态文件不再承载它们。
       const fromDisk = this.readEventsFromDisk()
       const legacy = normalizeEvents(stored.events)
@@ -872,7 +879,7 @@ class GroupExitMonitorService {
       // 首次启动或状态文件损坏时从空记录开始 —— 但事件在独立文件里，
       // 不该被状态文件的问题连累，仍然读回来。
       this.events = sortEventsNewestFirst(normalizeEvents(this.readEventsFromDisk()))
-      this.enabled = true
+      this.enabled = this.available
       this.lastReadAt = 0
       this.monitorSelectionConfigured = true
       this.monitoredRoomIds.clear()
@@ -1125,6 +1132,6 @@ function isContactEvent(rawPayload: string): boolean {
   }
 }
 
-export const groupExitMonitorService = new GroupExitMonitorService()
+export const groupExitMonitorService = new GroupExitMonitorService({}, groupExitMonitoring)
 
 export { GroupExitMonitorService }

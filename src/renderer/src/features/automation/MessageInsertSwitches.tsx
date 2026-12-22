@@ -31,7 +31,9 @@ const BLOCKED_RETRY_INTERVAL_MS = 2000
 /** 运行期刷新的低频兜底间隔。开销说明见 `refreshQuietly`：指纹没变时只是一次本地读。 */
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000
 
-export function MessageInsertSwitches(): React.JSX.Element {
+export function MessageInsertSwitches({
+  showExitMonitor = true
+}: { showExitMonitor?: boolean } = {}): React.JSX.Element {
   const { toast } = useToast()
   const [snapshot, setSnapshot] = React.useState<MsgInsertSwitchesSnapshot | null>(null)
   const [pending, setPending] = React.useState<MsgInsertSwitchName | null>(null)
@@ -213,9 +215,10 @@ export function MessageInsertSwitches(): React.JSX.Element {
     return blockedReason ?? null
   })()
 
-  const anyEnabled = MSG_INSERT_SWITCH_LABELS.some(
-    ({ name }) => snapshot?.switches?.[name]?.desiredEnabled === true
+  const visible = MSG_INSERT_SWITCH_LABELS.filter(
+    (s) => showExitMonitor || s.name !== 'group_exit_notice'
   )
+  const anyEnabled = visible.some(({ name }) => snapshot?.switches?.[name]?.desiredEnabled === true)
   /* 顶部只给「想开但开不了」的场景一条总提示，避免每个开关重复一遍 */
   const capabilityNotice = noticeForEnable && !anyEnabled ? noticeForEnable : null
 
@@ -227,7 +230,7 @@ export function MessageInsertSwitches(): React.JSX.Element {
         </p>
       ) : null}
       {loading ? <Spinner /> : null}
-      {MSG_INSERT_SWITCH_LABELS.map(({ name, label, hint }) => {
+      {visible.map(({ name, label, hint }) => {
         const status: MsgInsertSwitchStatus | undefined = snapshot?.switches?.[name]
         const busy = pending === name
         const desired = status?.desiredEnabled === true

@@ -139,6 +139,17 @@ describe('GroupExitMonitorService', () => {
    * 退群监控不再持有模板，所以这里没有任何模板可测。
    */
 
+  it('停用版本忽略旧开关、保留历史并拒绝重新启用',async()=>{
+    writeBaseline([{roomId:'room@chatroom',groupName:'样本',members:[member]}])
+    writePersistedEvents([Date.now()])
+    const service=new GroupExitMonitorService({},false)
+    await service.start(true)
+    service.setNoticeEnabled(true)
+    await expect(service.setEnabled(true)).rejects.toThrow('已停用')
+    expect(await service.checkNow()).toMatchObject({running:false,enabled:false,totalEventCount:1})
+    expect(mocks.chat.getGroupMemberIdsBatchAsync).not.toHaveBeenCalled()
+  })
+
   it('persists OFF without checking contact changes or deleting configuration', async () => {
     vi.useFakeTimers()
     installGroupDb()

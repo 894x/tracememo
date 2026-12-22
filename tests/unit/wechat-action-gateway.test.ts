@@ -45,6 +45,25 @@ describe('WechatActionGateway', () => {
     while (directories.length) rmSync(directories.pop()!, { recursive: true, force: true })
   })
 
+  it('桌面推广仅接受手动文字，好友和群聊均保留收件人类型', async () => {
+    const gateway = createGateway()
+    for (const type of ['contact', 'group'] as const) {
+      const deliver = vi.fn().mockResolvedValue({ success: true })
+      const input: WechatActionRequest = {
+        origin: 'user_manual',
+        triggerType: 'user',
+        purpose: 'channel_promotion',
+        recipient: { type, id: type === 'group' ? 'test@chatroom' : 'wxid_demo' },
+        content: { type: 'text', text: '测试' }
+      }
+      expect((await gateway.execute(input, deliver)).status).toBe('sent')
+      expect((await gateway.execute({ ...input, triggerType: 'automation' }, deliver)).status).toBe(
+        'blocked'
+      )
+      expect(deliver).toHaveBeenCalledTimes(1)
+    }
+    expect(mocks.sender.send).not.toHaveBeenCalled()
+  })
   function createGateway(): WechatActionGateway {
     const userData = mkdtempSync(join(tmpdir(), 'tracememo-wechat-action-'))
     directories.push(userData)
@@ -295,7 +314,7 @@ describe('WechatActionGateway', () => {
       sentAt.push({ to: request.to, at: Date.now() })
       return { success: true, status: {} }
     })
-    const action = (id: string) =>
+    const action = (id: string): Promise<WechatActionResult> =>
       gateway.execute({
         idempotencyKey: `scheduled:${id}`,
         origin: 'scheduled_report',
@@ -317,11 +336,7 @@ describe('WechatActionGateway', () => {
     await vi.advanceTimersByTimeAsync(AUTOMATION_SEND_INTERVAL_MS)
     await Promise.all(pending)
 
-    expect(sentAt.map((item) => item.to)).toEqual([
-      'A@chatroom',
-      'B@chatroom',
-      'C@chatroom'
-    ])
+    expect(sentAt.map((item) => item.to)).toEqual(['A@chatroom', 'B@chatroom', 'C@chatroom'])
     expect(sentAt[1].at - sentAt[0].at).toBe(AUTOMATION_SEND_INTERVAL_MS)
     expect(sentAt[2].at - sentAt[1].at).toBe(AUTOMATION_SEND_INTERVAL_MS)
     vi.useRealTimers()
@@ -340,7 +355,11 @@ describe('WechatActionGateway', () => {
     const first = leaveNotificationAction(gateway)
     await vi.advanceTimersByTimeAsync(0)
     // 第二条用不同的 eventId → 不同的幂等键，才会真的进队列。
-    const second = leaveNotificationAction(gateway, { type: 'group', id: 'room@chatroom' }, 'event-2')
+    const second = leaveNotificationAction(
+      gateway,
+      { type: 'group', id: 'room@chatroom' },
+      'event-2'
+    )
 
     await vi.advanceTimersByTimeAsync(AUTOMATION_SEND_INTERVAL_MS)
     const results = await Promise.all([first, second])
@@ -408,7 +427,7 @@ describe('WechatActionGateway', () => {
       sent.push({ to: request.to, at: Date.now() })
       return { success: true, status: {} }
     })
-    const automaticAction = (id: string) =>
+    const automaticAction = (id: string): Promise<WechatActionResult> =>
       gateway.execute({
         idempotencyKey: `scheduled:${id}`,
         origin: 'scheduled_report',

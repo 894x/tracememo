@@ -75,7 +75,14 @@ nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
-  createDesktopShortcut: always
+  # Preserve a user's decision to remove shortcuts on subsequent upgrades.
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+  displayLanguageSelector: false
+  installerLanguages:
+    - zh_CN
+    - en_US
 npmRebuild: false
 electronLanguages:
   - zh-CN

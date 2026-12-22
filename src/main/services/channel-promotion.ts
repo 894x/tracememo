@@ -4,7 +4,7 @@ import type {
   ChannelPromotionRequest,
   ChannelPromotionResult
 } from '../../shared/channel-promotion'
-import { displayContactName } from '../../shared/contact-name'
+import { promotionName, isPromotionContact } from '../../shared/channel-promotion'
 import type { Contact, Message } from '../../shared/types'
 import { openWechatWindow, type WechatWindow } from './wechat-desktop-window'
 import { wechatActionGateway } from './wechat-action-gateway'
@@ -18,31 +18,38 @@ export function checkPromotionGroup(request: ChannelPromotionRequest, contacts: 
   const target = contacts.find((contact) => contact.md5 === request.groupId)
   if (
     !target ||
-    target.type !== 'group' ||
+    target.type !== (request.recipientType ?? 'group') ||
+    !isPromotionContact(target) ||
     target.m_nsUsrName !== request.username ||
-    !target.m_nsUsrName.endsWith('@chatroom') ||
-    displayContactName(target) !== request.groupName
+    promotionName(target) !== request.groupName
   )
-    throw new Error('群聊信息已变更，请重新选择目标群')
+    throw new Error('会话信息已变更，请重新选择发送对象')
+  if (request.mode === 'external') return
   const name = normalize(request.groupName)
-  if (!name || name.endsWith('@chatroom') || /[\r\n]/.test(request.groupName))
-    throw new Error('请在微信为此群设置可搜索的唯一群名')
+  if (
+    !name ||
+    name.endsWith('@chatroom') ||
+    (target.type === 'user' && /\(\d+\)$/.test(name)) ||
+    /[\r\n]/.test(request.groupName)
+  )
+    throw new Error('请在微信设置唯一可搜索的备注或群名')
   if (
     contacts.some(
       (contact) =>
         contact.md5 !== target.md5 &&
-        [contact.m_nsNickName, contact.remark, contact.wechatNickname].some(
+        [promotionName(contact), contact.m_nsNickName, contact.remark, contact.wechatNickname].some(
           (label) => label && normalize(label) === name
         )
     )
   )
-    throw new Error('存在同名会话，请在微信设置不同的群名后再发布')
+    throw new Error('存在同名会话，请在微信设置唯一的备注或群名后再发布')
 }
 
 async function verifyHeader(
   desktop: WechatWindow,
   region: 'search' | 'title',
-  name: string
+  name: string,
+  personal = false
 ): Promise<void> {
   const expected = normalize(name)
   // Re-read the rendered surface at different scales. Never replay the keystrokes.
@@ -60,14 +67,21 @@ async function verifyHeader(
     // Keep the full name when OCR splits it. Matching only the last fragment
     // could accept another group whose name ends with the target name.
     const parts = title.map((line) => normalize(line.text)).filter(Boolean)
-    if (parts[0] === '+' && !expected.startsWith('+')) parts.shift()
+    if (!personal && parts[0] === '+' && !expected.startsWith('+')) parts.shift()
     const heading = parts.join('')
-    if (/^\(\d+\)$/.test(heading.slice(expected.length)) && heading.startsWith(expected)) return
+    if (
+      personal
+        ? heading === expected
+        : /^\(\d+\)$/.test(heading.slice(expected.length)) && heading.startsWith(expected)
+    )
+      return
   }
   throw new Error(
     region === 'search'
-      ? '未识别到搜索框中的完整群名，请确认微信处于聊天页，搜索框可见'
-      : '未能核对群标题和人数，请放大微信窗口，确认群名完整可见'
+      ? '未识别到搜索框中的完整名称，请确认微信处于聊天页，搜索框可见'
+      : personal
+        ? '未能核对好友会话完整标题，请检查微信备注和同名会话'
+        : '未能核对群标题和人数，请放大微信窗口，确认群名完整可见'
   )
 }
 
@@ -92,7 +106,7 @@ export async function publishInWindow(
     if (selection !== 'search-selected') await verifyHeader(desktop, 'search', request.groupName)
     desktop.key('enter')
     await wait(750)
-    await verifyHeader(desktop, 'title', request.groupName)
+    await verifyHeader(desktop, 'title', request.groupName, request.recipientType === 'user')
     const from = Math.floor(Date.now() / 1000) - 3
     const existing = await recent(from)
     const before = new Set(existing.map((row) => row.id))
@@ -100,7 +114,7 @@ export async function publishInWindow(
     desktop.paste(request.content)
     await wait(250)
     await desktop.verifyInput(request.content)
-    await verifyHeader(desktop, 'title', request.groupName)
+    await verifyHeader(desktop, 'title', request.groupName, request.recipientType === 'user')
     submitted = true
     desktop.key('enter')
     for (let i = 0; i < 12; i++) {
@@ -126,7 +140,7 @@ export async function publishInWindow(
     return {
       success: false,
       uncertain: true,
-      error: '已按回车，未查到本群新发记录。请核对微信及发送快捷键，避免重复发送。'
+      error: '已按回车，未查到此会话的新发记录。请核对微信及发送快捷键，避免重复发送。'
     }
   } catch (reason) {
     return {
@@ -140,6 +154,9 @@ export async function publishInWindow(
 }
 
 let busy = false
+export function promotionInFlight(): boolean {
+  return busy
+}
 export async function publishPromotion(
   request: ChannelPromotionRequest,
   stillActive: () => boolean
@@ -151,6 +168,8 @@ export async function publishPromotion(
       const value = request[key as keyof ChannelPromotionRequest]
       return typeof value === 'string' && value.trim() && value.length < 4096
     }) ||
+    (request.mode !== undefined && !['assisted', 'external'].includes(request.mode)) ||
+    (request.recipientType !== undefined && !['user', 'group'].includes(request.recipientType)) ||
     request.content.length > 2000 ||
     request.content !== request.content.trim()
   )
@@ -160,45 +179,69 @@ export async function publishPromotion(
       throw new Error('推广账号已切换或连接已断开')
   }
   busy = true
+  let started = false
   try {
+    guard()
+    const contacts = await chat.listContactsAsync()
+    guard()
+    checkPromotionGroup(request, contacts)
+    if (request.recipientType === 'user') {
+      const self = await chat.getSelfAccountInfoAsync()
+      guard()
+      if (self?.wxid === request.username) throw new Error('不能向当前账号发送推广')
+    }
     const key = createHash('sha256')
       .update(JSON.stringify([request.account, request.username, request.attempt]))
       .digest('hex')
+    started = true
     const result = await wechatActionGateway.execute(
       {
         origin: 'user_manual',
         purpose: 'channel_promotion',
         triggerType: 'user',
         idempotencyKey: 'promotion:' + key,
-        recipient: { type: 'group', id: request.username, name: request.groupName },
+        recipient: {
+          type: request.recipientType === 'user' ? 'contact' : 'group',
+          id: request.username,
+          name: request.groupName
+        },
         content: { type: 'text', text: request.content }
       },
-      async () => {
-        try {
-          guard()
-          checkPromotionGroup(request, await chat.listContactsAsync())
-          guard()
-          const desktop = await openWechatWindow(guard)
-          return publishInWindow(desktop, request, async (from) => {
-            guard()
-            const rows = await chat.listMessagesAsync(request.groupId, from, undefined, {
-              limit: 100
-            })
-            guard()
-            return rows
-          })
-        } catch (reason) {
-          return {
-            success: false,
-            error: reason instanceof Error ? reason.message : '微信窗口不可用'
+      request.mode === 'external'
+        ? undefined
+        : async () => {
+            try {
+              guard()
+              const desktop = await openWechatWindow(guard)
+              return publishInWindow(desktop, request, async (from) => {
+                guard()
+                const rows = await chat.listMessagesAsync(request.groupId, from, undefined, {
+                  limit: 100
+                })
+                guard()
+                return rows
+              })
+            } catch (reason) {
+              return {
+                success: false,
+                error: reason instanceof Error ? reason.message : '微信窗口不可用'
+              }
+            }
           }
-        }
-      }
     )
     if (result.status === 'sent') return { state: 'sent' }
     return {
-      state: result.errorCode === 'DELIVERY_UNCERTAIN' ? 'uncertain' : 'failed',
+      state:
+        result.errorCode === 'DELIVERY_UNCERTAIN' ||
+        (request.mode === 'external' && result.errorCode === 'SEND_FAILED')
+          ? 'uncertain'
+          : 'failed',
       error: result.reason
+    }
+  } catch (error) {
+    return {
+      state: started ? 'uncertain' : 'failed',
+      error: error instanceof Error ? error.message : '无法确认收件人'
     }
   } finally {
     busy = false

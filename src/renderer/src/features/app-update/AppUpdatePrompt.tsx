@@ -91,6 +91,7 @@ export function AppUpdatePrompt({
               : update.delivery === 'release-page'
                 ? '有新版本可用，前往 GitHub 下载最新版本。'
                 : '是否立即下载？'}
+            使用模型渠道时，建议先在「渠道 → 数据管理」导出备份，并等待正在发送的推广结束。
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

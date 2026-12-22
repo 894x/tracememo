@@ -17,6 +17,7 @@ function timestamp(time: number): string {
 }
 
 export function PromotionQueue({
+  issue,
   tasks,
   connected,
   progress,
@@ -27,6 +28,7 @@ export function PromotionQueue({
   error,
   back
 }: {
+  issue: (task: PromotionTask) => string
   tasks: PromotionTask[]
   connected: boolean
   progress: string
@@ -60,7 +62,7 @@ export function PromotionQueue({
     rows.find((task) => task.id === selection) ??
     rows[0]
   const publishOne = async (task: PromotionTask): Promise<void> => {
-    if (busy || !connected) return
+    if (busy || !connected || issue(task)) return
     if (
       (task.state === 'uncertain' || task.state === 'copied' || task.state === 'sending') &&
       !(await confirm({
@@ -75,14 +77,14 @@ export function PromotionQueue({
   }
 
   const copy = async (task: PromotionTask, groupOnly: boolean): Promise<void> => {
-    if (busy) return
+    if (busy || (!groupOnly && issue(task))) return
     setBusy(true)
     setNotice('')
     try {
       const result = await window.api.copyText(groupOnly ? task.groupName : task.content)
       if (!result.success) throw new Error('复制失败')
       if (groupOnly) {
-        setNotice('已复制群名，请在微信中搜索。发送前请重新复制文案。')
+        setNotice('已复制会话名称，请在微信中搜索。发送前请重新复制文案。')
         return
       }
       if (
@@ -97,10 +99,12 @@ export function PromotionQueue({
       setNotice(
         focused
           ? '已复制文案。发送后请标记已发送。'
-          : '文案已复制，请手动切换到微信，核对目标群后粘贴发送。'
+          : '文案已复制，请手动切换到微信，核对会话后粘贴发送。'
       )
     } catch {
-      const message = groupOnly ? '群名复制失败，请手动搜索。' : '文案复制失败，请重试或手动复制。'
+      const message = groupOnly
+        ? '会话名称复制失败，请手动搜索。'
+        : '文案复制失败，请重试或手动复制。'
       setNotice(message)
       if (!groupOnly && (task.state === 'queued' || task.state === 'failed')) {
         await save({ tasks: [{ ...task, state: 'failed', updatedAt: Date.now(), error: message }] })
@@ -159,7 +163,7 @@ export function PromotionQueue({
                 {progress}
               </span>
               <Button size="sm" variant="outline" onClick={stop}>
-                发完当前群后停止
+                {progress.startsWith('正在发送') ? '发完当前会话后停止' : '立即暂停'}
               </Button>
             </>
           )}
@@ -183,7 +187,7 @@ export function PromotionQueue({
             <Search size={16} className="absolute left-3 top-2" />
             <Input
               aria-label="搜索推广任务"
-              placeholder="搜索群名或文案"
+              placeholder="搜索好友、群名或文案"
               type="search"
               className="pl-9"
               disabled={busy}
@@ -204,7 +208,7 @@ export function PromotionQueue({
         )}
         <div className="channel-list" key={filter + search}>
           <div className="channel-header promotion-columns">
-            <span>目标群 / 文案</span>
+            <span>发送对象 / 文案</span>
             <span>状态</span>
             <span>{filter === 'pending' ? '创建时间' : '确认时间'}</span>
           </div>
@@ -260,7 +264,7 @@ export function PromotionQueue({
         {selected ? (
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h2>目标群</h2>
+              <h2>{selected.recipientType === 'user' ? '联系人' : '目标群'}</h2>
               <em data-state={selected.state}>{taskLabels[selected.state]}</em>
             </div>
             <div className="channel-name">
@@ -276,7 +280,7 @@ export function PromotionQueue({
                   disabled={busy}
                   onClick={() => void copy(selected, true)}
                 >
-                  复制群名
+                  {selected.recipientType === 'user' ? '复制联系人名称' : '复制群名'}
                 </Button>
               )}
             </div>
@@ -285,8 +289,14 @@ export function PromotionQueue({
             </div>
             {selected.state === 'sent' ? (
               <small>
-                {selected.automatic ? '已匹配本群发出记录' : '手动确认'} ·{' '}
-                {timestamp(selected.updatedAt)}
+                {selected.automatic
+                  ? selected.mode === 'external'
+                    ? '接口发送成功'
+                    : selected.recipientType === 'user'
+                      ? '已匹配本会话发出记录'
+                      : '已匹配本群发出记录'
+                  : '手动确认'}{' '}
+                · {timestamp(selected.updatedAt)}
               </small>
             ) : (
               <>
@@ -300,13 +310,27 @@ export function PromotionQueue({
                     {notice || selected.error}
                   </p>
                 )}
-                <Button disabled={busy || !connected} onClick={() => void publishOne(selected)}>
+                {issue(selected) && (
+                  <p role="alert" className="channel-warning">
+                    {issue(selected)}
+                  </p>
+                )}
+                <Button
+                  disabled={busy || !connected || !!issue(selected)}
+                  onClick={() => void publishOne(selected)}
+                >
                   <Send size={16} />
-                  {progress ? '正在发布…' : '自动发送到此群'}
+                  {progress
+                    ? '正在发布…'
+                    : selected.mode === 'external'
+                      ? '通过外部接口发送'
+                      : selected.recipientType === 'user'
+                        ? '自动发送给此好友'
+                        : '自动发送到此群'}
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={busy}
+                  disabled={busy || !!issue(selected)}
                   onClick={() => void copy(selected, false)}
                 >
                   <Copy size={16} />

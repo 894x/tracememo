@@ -99,6 +99,7 @@ import type {
   ImageCandidateQuery,
   ImageInsight
 } from '../shared/image-insight'
+import type { OcrInput, OcrPreview, OcrStatus, OcrChange } from '../shared/ocr-provider'
 import type { SystemOcrCapability, SystemOcrRequest, SystemOcrResult } from '../shared/system-ocr'
 import type {
   ImageTextIndexCountResult,
@@ -307,6 +308,12 @@ declare global {
       getCacheSummary: () => Promise<CacheSummary>
       clearCache: (scope: CacheClearScope) => Promise<CacheSummary>
       openKnowledgeDirectory: () => Promise<{ success: boolean; error?: string }>
+      getProfileStorage: () => Promise<import('../shared/profile-storage').ProfileSummary>
+      prepareProfileStorage: (
+        request: import('../shared/profile-storage').ProfileRequest
+      ) => Promise<import('../shared/profile-storage').ProfilePreview | null>
+      confirmProfileStorage: (token: string) => Promise<void>
+      openProfileStorage: (id?: string) => Promise<void>
       getIndexStorageSummary: () => Promise<IndexStorageSummary>
       chooseIndexStorageDirectory: () => Promise<IndexStorageSelectDirectoryResult>
       prepareIndexStorageMigration: (
@@ -699,6 +706,9 @@ declare global {
       ) => Promise<{ success: boolean; key?: string; error?: string }>
       saveDbKey: (accountRoot: string, key: string) => Promise<DatabaseKeyStorageResult>
       clearSavedDbKey: (accountRoot: string) => Promise<{ success: boolean; error?: string }>
+      channelBackup: (id: string, raw?: string) => Promise<boolean>
+      channelClock: (interval: number) => Promise<boolean>
+      onChannelPulse: (callback: () => void) => () => void
       onWcdbChange: (callback: (payload: { type: string; json: string }) => void) => () => void
       onDbKeyStatus: (callback: (payload: { message: string }) => void) => () => void
       onImageKeyStatus: (callback: (payload: { message: string }) => void) => () => void
@@ -849,6 +859,9 @@ declare global {
         sessionId: string,
         limit?: number
       ) => Promise<{ success: boolean; insights: ImageInsight[] }>
+      getOcrStatus: () => Promise<OcrStatus>
+      changeOcr: (input: OcrChange) => Promise<OcrStatus>
+      previewOcr: (input: OcrInput, image: string) => Promise<OcrPreview>
       // 本地图片文字识别（System OCR，本地 Runtime，非 AI Provider）
       getSystemOcrCapability: () => Promise<SystemOcrCapability>
       recognizeLocalImageText: (request: SystemOcrRequest) => Promise<SystemOcrResult>

@@ -1,6 +1,9 @@
+import { groupExitMonitoring } from '../../../../shared/desktop-features'
 export type AppPage =
+  | 'desk'
   | 'archive'
   | 'channels'
+  | 'promotion'
   | 'search'
   | 'report'
   | 'exit-monitor'
@@ -17,11 +20,13 @@ export interface NavigationItem {
 }
 
 export const PRIMARY_NAV_ITEMS: NavigationItem[] = [
+  { id: 'desk', label: '工作台' },
   { id: 'archive', label: '档案' },
   { id: 'channels', label: '渠道' },
+  { id: 'promotion', label: '推广' },
   { id: 'search', label: '问问微信' },
   { id: 'report', label: '日报' },
-  { id: 'exit-monitor', label: '退群监控' },
+  ...(groupExitMonitoring ? [{ id: 'exit-monitor' as const, label: '退群监控' }] : []),
   { id: 'automation', label: '自动化' },
   { id: 'extensions', label: '扩展' },
   { id: 'agent-hub', label: 'Agent' },

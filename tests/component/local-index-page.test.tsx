@@ -86,7 +86,7 @@ describe('LocalIndexPage · 信息层级', () => {
   it('页面标题与两处索引卡片都在', async () => {
     renderPage()
 
-    expect(screen.getByRole('heading', { name: '本地索引' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /本地索引|本地数据与存储/ })).toBeTruthy()
     await waitFor(() => expect(screen.getByRole('heading', { name: '聊天记录索引' })).toBeTruthy())
     expect(screen.getByRole('heading', { name: '图片文字索引' })).toBeTruthy()
   })

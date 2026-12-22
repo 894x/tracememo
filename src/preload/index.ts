@@ -37,6 +37,7 @@ import type {
   ImageCandidateQuery,
   ImageInsight
 } from '../shared/image-insight'
+import type { OcrInput, OcrPreview, OcrStatus, OcrChange } from '../shared/ocr-provider'
 import type { SystemOcrCapability, SystemOcrRequest, SystemOcrResult } from '../shared/system-ocr'
 import type {
   ImageTextIndexCountResult,
@@ -234,6 +235,14 @@ const api = {
   openKnowledgeDirectory: (): Promise<{ success: boolean; error?: string }> =>
     ipcRenderer.invoke('cache:openKnowledgeDirectory'),
   // ---- 本地索引存储位置（Issue #86）----
+  getProfileStorage: (): Promise<import('../shared/profile-storage').ProfileSummary> =>
+    ipcRenderer.invoke('profile:summary'),
+  prepareProfileStorage: (
+    request: import('../shared/profile-storage').ProfileRequest
+  ): Promise<import('../shared/profile-storage').ProfilePreview | null> =>
+    ipcRenderer.invoke('profile:prepare', request),
+  confirmProfileStorage: (token: string): Promise<void> => ipcRenderer.invoke('profile:confirm', token),
+  openProfileStorage: (id?: string): Promise<void> => ipcRenderer.invoke('profile:open', id),
   getIndexStorageSummary: (): Promise<IndexStorageSummary> =>
     ipcRenderer.invoke('index-storage:getSummary'),
   chooseIndexStorageDirectory: (): Promise<IndexStorageSelectDirectoryResult> =>
@@ -777,6 +786,15 @@ const api = {
   saveDbKey: (accountRoot: string, key: string) =>
     ipcRenderer.invoke('key:saveDbKey', accountRoot, key),
   clearSavedDbKey: (accountRoot: string) => ipcRenderer.invoke('key:clearSavedDbKey', accountRoot),
+  channelBackup: (id: string, raw?: string): Promise<boolean> =>
+    ipcRenderer.invoke('channels:backup', id, raw),
+  channelClock: (interval: number): Promise<boolean> =>
+    ipcRenderer.invoke('channels:clock', interval),
+  onChannelPulse: (callback: () => void) => {
+    const listener = (): void => callback()
+    ipcRenderer.on('channels:pulse', listener)
+    return () => ipcRenderer.removeListener('channels:pulse', listener)
+  },
   onWcdbChange: (callback: (payload: { type: string; json: string }) => void) => {
     const listener = (
       _event: Electron.IpcRendererEvent,
@@ -845,6 +863,12 @@ const api = {
     limit?: number
   ): Promise<{ success: boolean; insights: ImageInsight[] }> =>
     ipcRenderer.invoke('image:listInsights', sessionId, limit),
+  // 云端测试和微信窗口识别使用独立的千问配置。
+  getOcrStatus: (): Promise<OcrStatus> => ipcRenderer.invoke('ocr-provider:status'),
+  changeOcr: (input: OcrChange): Promise<OcrStatus> =>
+    ipcRenderer.invoke('ocr-provider:save', input),
+  previewOcr: (input: OcrInput, image: string): Promise<OcrPreview> =>
+    ipcRenderer.invoke('ocr-provider:preview', input, image),
   // 本地图片文字识别（System OCR，本地 Runtime，非 AI Provider）
   getSystemOcrCapability: (): Promise<SystemOcrCapability> =>
     ipcRenderer.invoke('system-ocr:getCapability'),

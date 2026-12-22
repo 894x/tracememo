@@ -77,6 +77,7 @@ async function safeLoad<T>(loader: () => Promise<T> | undefined, fallback: T): P
 }
 
 export interface AutomationWorkspaceProps {
+  showExitMonitor?: boolean
   dbReady: boolean
   /** 发送能力不可用时，引导用户去设置页。 */
   onOpenSendSettings?: () => void
@@ -100,6 +101,7 @@ interface EditorState {
 }
 
 export function AutomationWorkspace({
+  showExitMonitor = true,
   dbReady,
   onOpenSendSettings,
   onOpenExitMonitorGroups,
@@ -203,8 +205,8 @@ export function AutomationWorkspace({
       automationApi.listExecutions(100),
       // 「指定好友」候选、已监控群聊数量与清单：都来自既有能力，不在自动化里另存一份。
       automationApi.listSendableContacts(),
-      automationApi.getMonitoredGroupCount(),
-      automationApi.getMonitoredGroups()
+      showExitMonitor ? automationApi.getMonitoredGroupCount() : 0,
+      showExitMonitor ? automationApi.getMonitoredGroups() : []
     ])
     // 扩展状态是「模板能不能用」的唯一依据：不自己维护第二份。
     // 扩展 API 在旧版宿主或测试环境里可能整体缺失，缺失时按空列表处理，
@@ -216,13 +218,17 @@ export function AutomationWorkspace({
     setExtensionTemplates(nextTemplates)
     setInstalledExtensions(nextExtensions)
     setStatus(nextStatus)
-    setRules(nextRules)
+    setRules(
+      showExitMonitor
+        ? nextRules
+        : nextRules.filter((rule) => rule.ruleType !== 'leave_notification')
+    )
     setGroups(nextGroups)
     setExecutions(nextExecutions)
     setSendableContacts(nextContacts)
     setMonitoredGroupCount(nextMonitored)
     setMonitoredGroups(nextMonitoredGroups)
-  }, [])
+  }, [showExitMonitor])
 
   React.useEffect(() => {
     let disposed = false
@@ -250,10 +256,11 @@ export function AutomationWorkspace({
    * 所以依赖整个对象；requestId 变化就代表又点了一次。
    */
   React.useEffect(() => {
-    if (!openRuleRequest) return
+    if (!openRuleRequest || (!showExitMonitor && openRuleRequest.ruleType === 'leave_notification'))
+      return
     setTab('rules')
     setEditor({ mode: 'edit', rule: null, ruleType: openRuleRequest.ruleType })
-  }, [openRuleRequest])
+  }, [openRuleRequest, showExitMonitor])
 
   /**
    * 当前编辑目标（日报）—— **UI 显示与保存共用这一个**。
@@ -567,7 +574,7 @@ export function AutomationWorkspace({
         </div>
         <div className="automation-page-header-actions">
           {/* 微信消息插入开关：控制 TraceMemo 能在微信会话里插入哪些消息 */}
-          <MessageInsertSwitches />
+          <MessageInsertSwitches showExitMonitor={showExitMonitor} />
           {tab === 'rules' && !showEditor ? (
             <Button
               onClick={() => {
@@ -648,6 +655,7 @@ export function AutomationWorkspace({
             现在切换时**显式重算编辑目标**，并把当前目标名显示出来。
           */}
           <AutomationRuleTypeTabs
+            showExitMonitor={showExitMonitor}
             value={editor.ruleType}
             onValueChange={(next) => {
               if (next === editor.ruleType) return

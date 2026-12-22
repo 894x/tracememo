@@ -1,3 +1,4 @@
+import { groupExitMonitoring } from '../../src/shared/desktop-features'
 import { expect, test } from '@playwright/test'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'fs'
 import { tmpdir } from 'os'
@@ -127,7 +128,7 @@ test('KEY-03 changing one key does not invalidate archive data or unrelated sett
 
 test('NAV-01 NAV-02 every top-level page is unique and switchable', async () => {
   const fixture = await launchTestApp()
-  const labels = ['档案', '问问微信', '日报', '退群监控', 'Agent', '导出', 'API', '设置']
+  const labels = ['档案', '渠道', '问问微信', '日报', ...(groupExitMonitoring ? ['退群监控'] : []), 'Agent', '导出', 'API', '设置']
   try {
     const navigation = fixture.page.getByRole('navigation', { name: '一级导航' })
     await expect(navigation).toBeVisible()
@@ -169,6 +170,7 @@ test('LOGS-01 shows Action Gateway audit details and filters by date', async () 
 })
 
 test('NAV-03 exit monitor page shows a member departure event and stays within the viewport', async () => {
+  test.skip(!groupExitMonitoring, '此版本已停用退群监控')
   const fixture = await launchTestApp()
   const pageErrors: Error[] = []
   fixture.page.on('pageerror', (error) => pageErrors.push(error))
@@ -190,6 +192,7 @@ test('NAV-03 exit monitor page shows a member departure event and stays within t
 })
 
 test('NAV-04 exit monitor management can save an empty scope and show the setup state', async () => {
+  test.skip(!groupExitMonitoring, '此版本已停用退群监控')
   const fixture = await launchTestApp()
   try {
     await fixture.page.getByRole('button', { name: '退群监控' }).click()
@@ -212,6 +215,7 @@ test('NAV-04 exit monitor management can save an empty scope and show the setup 
  * 「监测哪些群」。这条用例锁住新家：模板可编辑、可保存，且真的落库。
  */
 test('NAV-05 leave notification template is editable in the automation workspace', async () => {
+  test.skip(!groupExitMonitoring, '此版本已停用退群监控')
   const fixture = await launchTestApp()
   const pageErrors: Error[] = []
   fixture.page.on('pageerror', (error) => pageErrors.push(error))

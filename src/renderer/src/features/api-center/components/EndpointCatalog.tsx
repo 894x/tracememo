@@ -1,3 +1,4 @@
+import { groupExitMonitoring } from '../../../../../shared/desktop-features'
 import { API_ENDPOINTS } from '../model/apiEndpoints'
 import { type ReactElement } from 'react'
 import { Button } from '../../../components/ui'
@@ -24,7 +25,9 @@ export function EndpointCatalog({
           <span>说明</span>
           <span>操作</span>
         </div>
-        {API_ENDPOINTS.map((endpoint) => (
+        {API_ENDPOINTS.filter(
+          (item) => groupExitMonitoring || !item.id.startsWith('group-exit-')
+        ).map((endpoint) => (
           <div
             className={`api-endpoint-row ${activeEndpointId === endpoint.id ? 'active' : ''}`}
             key={endpoint.id}

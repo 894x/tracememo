@@ -1,11 +1,14 @@
-import path from 'node:path'
-import { isWcdbDebugEnabled } from './wcdb-debug'
 import {
+  profileStorage,
   isLegacyMigrationHelper,
   isUserDataIsolated,
   roots as appDataRoots
 } from './app-data-bootstrap'
 import './preload-env'
+import { registerChannelRuntime } from './services/channel-runtime'
+import path from 'node:path'
+import { isWcdbDebugEnabled } from './wcdb-debug'
+import { registerProfileStorage } from './profile-storage-ipc'
 import {
   app,
   shell,
@@ -72,6 +75,8 @@ import { apiTokenStore } from './api-token-store'
 import { ImageKeyConfigService } from './services/image-key-config-service'
 import { AIProviderService } from './services/ai-provider-service'
 import { imageInsightService } from './services/image-insight-service'
+import { ocrStatus, changeOcr, previewOcr } from './services/ocr-provider'
+import type { OcrChange, OcrInput } from '../shared/ocr-provider'
 import { systemOcrService } from './services/system-ocr-service'
 import type {
   ImageAnalysisRequest,
@@ -99,7 +104,7 @@ import { skillResourceService } from './services/skill-resource-service'
 import { buildLocalApiCurlCommand, testLocalApiRequest } from './services/local-api-test-service'
 import { isWechatRunning } from './services/wechat-process-status'
 import { focusWechatWindow } from './services/wechat-desktop-window'
-import { publishPromotion } from './services/channel-promotion'
+import { publishPromotion, promotionInFlight } from './services/channel-promotion'
 import type { ChannelPromotionRequest } from '../shared/channel-promotion'
 import {
   inspectImageDecryptionStatus,
@@ -2097,6 +2102,31 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
   })
 
   // ------------------------------------------------ 索引存储位置（Issue #86）
+  registerProfileStorage({
+    store: profileStorage,
+    window: () => primaryWindow,
+    settings: loadSettings,
+    busy: () => {
+      const phase = getIndexStorageService().getMigration().readPlan()?.phase
+      if (phase && ['pending', 'copying', 'verifying', 'committing'].includes(phase))
+        return '请先完成或取消索引迁移'
+      if (
+        appShutdownRequested ||
+        promotionInFlight() ||
+        knowledgeSearchService?.isIndexing() ||
+        imageTextIndexService?.isRunning()
+      )
+        return '请先等待发送和索引任务结束'
+      return ''
+    },
+    restart: async () => {
+      await runQuitCleanup({ dbDrainTimeoutMs: 2000, totalTimeoutMs: 4000 })
+      setTimeout(() => {
+        app.relaunch()
+        app.exit(0)
+      }, 100)
+    }
+  })
   ipcMain.handle('index-storage:getSummary', () => getIndexStorageService().getSummary())
   /**
    * 原生目录选择框。
@@ -3365,6 +3395,7 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
     }
   )
 
+  registerChannelRuntime()
   ipcMain.handle(
     'db:getMessages',
     async (
@@ -4452,6 +4483,29 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
   )
 
   // ============================================================
+  // 千问服务单独授权，仅主窗口可以配置和发起测试。
+  const checkOcrWindow = (event: Electron.IpcMainInvokeEvent): void => {
+    if (
+      !primaryWindow ||
+      primaryWindow.isDestroyed() ||
+      event.sender !== primaryWindow.webContents ||
+      event.senderFrame !== primaryWindow.webContents.mainFrame
+    )
+      throw new Error('请在主窗口设置 OCR')
+  }
+  ipcMain.handle('ocr-provider:status', (event) => {
+    checkOcrWindow(event)
+    return ocrStatus()
+  })
+  ipcMain.handle('ocr-provider:save', (event, input: OcrChange) => {
+    checkOcrWindow(event)
+    return changeOcr(input)
+  })
+  ipcMain.handle('ocr-provider:preview', (event, input: OcrInput, image: string) => {
+    checkOcrWindow(event)
+    return previewOcr(input, image)
+  })
+
   // 本地图片文字识别（System OCR Runtime：Windows 系统 OCR / macOS 系统 OCR）
   // ============================================================
   // 这是本地 Runtime，不是 AI Vision Provider：
@@ -4722,6 +4776,7 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
   })
   ipcMain.handle('wechat-desktop:publish', (event, request: ChannelPromotionRequest) => {
     const active = (): boolean =>
+      !appShutdownRequested &&
       !!primaryWindow &&
       !primaryWindow.isDestroyed() &&
       event.sender === primaryWindow.webContents &&

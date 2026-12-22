@@ -1,3 +1,4 @@
+import { groupExitMonitoring } from '../../shared/desktop-features'
 import { InspectorSheet } from './components/layout/InspectorSheet'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import React, { useState } from 'react'
@@ -273,7 +274,16 @@ function App(): React.ReactElement {
   const [connectionGuideStep, setConnectionGuideStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1)
   const [databaseEnvironment, setDatabaseEnvironment] = useState<DatabaseKeyEnvironment>()
   const connectionOperationRef = React.useRef(0)
-  const [activePage, setActivePage] = useState<AppPage>('archive')
+  const [activePage, setActivePage] = useState<AppPage>(() => {
+    try {
+      const preferred = localStorage.getItem('tracememo.startPage')
+      return preferred === 'desk' || preferred === 'channels' || preferred === 'promotion'
+        ? preferred
+        : 'archive'
+    } catch {
+      return 'archive'
+    }
+  })
   /** 从其它页面跳到扩展中心时的定位目标；扩展中心消费后清空。 */
   const [extensionDeepLink, setExtensionDeepLink] = useState<ExtensionDeepLink | null>(null)
   /** 通过一级导航固定入口直接打开的扩展页面，复用同一个 ExtensionPageHost 容器。 */
@@ -1712,6 +1722,7 @@ function App(): React.ReactElement {
 
   /** 「自动化 → 退群通知 → 管理监控群聊 / 查看群聊」：回到退群监控的管理群聊页。 */
   const openExitMonitorGroups = (): void => {
+    if (!groupExitMonitoring) return
     setExitMonitorOpenViewRequest({ view: 'manage', requestId: Date.now() })
     setActivePage('exit-monitor')
   }
@@ -2138,11 +2149,16 @@ function App(): React.ReactElement {
     switch (activePage) {
       case 'archive':
         return renderArchiveWorkspace()
+      case 'desk':
+      case 'promotion':
       case 'channels':
-        return selfInfo?.accountRoot ? null : <div className="m-auto">等待识别微信账号后即可管理渠道</div>
+        return selfInfo?.accountRoot ? null : (
+          <div className="m-auto">等待识别微信账号后即可管理渠道和推广</div>
+        )
       case 'report':
         return renderReportWorkspace()
       case 'exit-monitor':
+        if (!groupExitMonitoring) return null
         return (
           <GroupExitMonitorWorkspace
             dbReady={isDatabaseConnected}
@@ -2156,6 +2172,7 @@ function App(): React.ReactElement {
       case 'automation':
         return (
           <AutomationWorkspace
+            showExitMonitor={groupExitMonitoring}
             dbReady={isDatabaseConnected}
             onOpenSendSettings={openWechatSendSettings}
             onOpenExitMonitorGroups={openExitMonitorGroups}
@@ -2459,6 +2476,10 @@ function App(): React.ReactElement {
       {showFirstUseWelcome && (
         <FirstUseWelcome
           onDismiss={dismissFirstUseWelcome}
+          onOpenChannels={() => {
+            dismissFirstUseWelcome()
+            handlePageChange('channels')
+          }}
           onOpenSearch={openFirstUseSearch}
           onOpenReport={openFirstUseReport}
           onOpenAISettings={openFirstUseAISettings}
@@ -2469,7 +2490,16 @@ function App(): React.ReactElement {
         <ChannelWorkspace
           key={selfInfo.accountRoot}
           account={selfInfo.accountRoot}
-          active={activePage === 'channels' && !pinnedExtensionPage}
+          owner={selfInfo.wxid || selfInfo.accountRoot}
+          desk={activePage === 'desk'}
+          promotion={activePage === 'promotion'}
+          accountName={selfInfo.nickname || selfInfo.wxid || '当前账号'}
+          onOpenPromotion={() => handlePageChange('promotion')}
+          onOpenChannels={() => handlePageChange('channels')}
+          active={
+            (activePage === 'channels' || activePage === 'desk' || activePage === 'promotion') &&
+            !pinnedExtensionPage
+          }
           connected={isDatabaseConnected}
           contacts={contacts}
           onLocate={(item, contact) => {

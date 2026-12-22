@@ -91,7 +91,10 @@ export function ReaderSkillOverview({
           <p className="api-inline-error">{skill?.error || 'Skill 文件不可用'}</p>
         )}
         <div className="api-trust-bar">
-          <span>服务{skill?.available ? '已就绪' : '待修复'}</span>
+          <span>
+            Reader 组件{skill?.available ? '已就绪' : '待修复'} · 本地 API{' '}
+            {service?.running ? '运行中' : '已停止'}
+          </span>
           <i /> <span>本地 HTTP API</span>
           <i /> <span>聊天数据不经此 API 自动上传</span>
         </div>
