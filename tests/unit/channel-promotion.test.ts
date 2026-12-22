@@ -185,3 +185,52 @@ describe('微信桌面推广', () => {
     expect(vi.mocked(desktop.key).mock.calls).toEqual([['search'], ['enter'], ['enter']])
   })
 })
+
+describe('好友推广目标核验', () => {
+  const user = {
+    md5: 'person',
+    m_nsUsrName: 'wxid_friend',
+    m_nsNickName: '林',
+    remark: '客户林',
+    type: 'user' as const
+  }
+  const direct = {
+    ...request,
+    recipientType: 'user' as const,
+    groupId: user.md5,
+    username: user.m_nsUsrName,
+    groupName: user.remark
+  }
+  it('使用唯一备注，拒绝同名、公众号、类型错误和旧标识', () => {
+    expect(() => checkPromotionGroup(direct, [user])).not.toThrow()
+    expect(() => checkPromotionGroup(direct, [user, { ...user, md5: 'other' }])).toThrow(/同名/)
+    expect(() =>
+      checkPromotionGroup({ ...direct, mode: 'external' }, [
+        user,
+        { ...user, md5: 'other', m_nsUsrName: 'x' }
+      ])
+    ).not.toThrow()
+    for (const c of [
+      { ...user, isOfficialAccount: true },
+      { ...user, remark: '新备注' },
+      { ...user, md5: 'other' }
+    ])
+      expect(() => checkPromotionGroup(direct, [c])).toThrow()
+    expect(() => checkPromotionGroup({ ...direct, recipientType: 'group' }, [user])).toThrow()
+  })
+  it('好友标题必须完整匹配两次，不能把同名群当好友', async () => {
+    for (const heading of ['客户林(42)', '林', '客户林']) {
+      const desktop = windowFixture()
+      desktop.verifyInput = vi.fn().mockResolvedValueOnce('search-selected')
+      desktop.header = vi.fn().mockResolvedValue([{ left: 330, text: heading }])
+      const recent = vi
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([{ ...receipt, sessionId: user.m_nsUsrName }])
+      const result = await publishInWindow(desktop, direct, recent)
+      expect(result.success).toBe(heading === '客户林')
+      expect(desktop.paste).toHaveBeenCalledTimes(result.success ? 2 : 1)
+      if (result.success) expect(desktop.header).toHaveBeenCalledTimes(2)
+    }
+  })
+})

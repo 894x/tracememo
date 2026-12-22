@@ -13,6 +13,7 @@ import {
   words,
   type Resource
 } from './catalog'
+import { pricePattern, normalizedPrice, priceUnit, resolution } from './unitPrice'
 import { normalizeScope, selection, dictionaryNames, modelMatcher } from './modelScope'
 
 export interface Offer {
@@ -113,9 +114,8 @@ export function multiplier(raw: string): number | null {
 
 const channelPattern =
   /海外版?|国内版?|国外版?|火山(?:引擎)?|阿里云|腾讯云|原厂|官转|官方(?:资源|直连)?|自部署|中转|号池|代理|直连|专线|独享|共享|Azure|AWS|Vertex/gi
-const pricePattern = /(?<![\d.])(?:\d+(?:\.\d+)?\s*(?:折|倍率|倍|[%％])|面议|价格私聊|私聊报价)/g
 const versionPattern =
-  /^\s*[-_:：]?\s*((?:(?:sonnet|opus|haiku|coder)\s*[- ]?)?[vrmk]?\d+(?:[.-]\d+)*(?:\s*[- ]?(?:flash|pro|plus|max|lite|turbo|mini|nano|opus|sonnet|haiku|thinking|fast|o|chat|instruct|reasoner|coder|preview|terminus|exp|speciale|distill)(?:[- ]?\d+)?)*(?:\s*系列)?|(?:chat|reasoner|coder|pro|flash|lite|mini|thinking|turbo|plus|max)(?![a-z]))/i
+  /^\s*[-_:：]?\s*((?:(?:sonnet|opus|haiku|coder)\s*[- ]?)?[vrmkh]?\d+(?:[.-]\d+)*(?:\s*[- ]?(?:flash|pro|plus|max|lite|turbo|mini|nano|opus|sonnet|haiku|thinking|fast|o|chat|instruct|reasoner|coder|preview|terminus|exp|speciale|distill|astra)(?:[- ]?\d+)?)*(?:\s*系列)?|(?:chat|reasoner|coder|pro|flash|lite|mini|thinking|turbo|plus|max)(?![a-z]))/i
 
 function compileBrands(
   customBrands: string,
@@ -152,7 +152,7 @@ function compileBrands(
   return {
     names,
     channel,
-    pattern: new RegExp('(?<![a-z])(' + pattern + ')(?=[vrmk]\\d|(?![a-z]))', 'gi')
+    pattern: new RegExp('(?<![a-z])(' + pattern + ')(?=[vrmkh]\\d|(?![a-z]))', 'gi')
   }
 }
 
@@ -174,7 +174,7 @@ function parseOffers(
     .replace(/\b(?:deep[\s_-]+seek|seed[\s_-]+dance|mini[\s_-]+max)(?![a-z](?!\d))/gi, (name) =>
       name.replace(/[\s_-]+/g, '')
     )
-    .replace(/\b(deepseek|kimi|ds|wan|sd|seedance|minimax|qwen|glm)[_-](?=[vrkm]?\d)/gi, '$1 ')
+    .replace(/\b(deepseek|kimi|ds|wan|sd|seedance|minimax|qwen|glm)[_-](?=[vrkmh]?\d)/gi, '$1 ')
     .replace(
       /([零一二三四五六七八九十两])点?([零一二三四五六七八九])?(?=\s*折)/g,
       (_, n, d) =>
@@ -185,6 +185,7 @@ function parseOffers(
   let brand = ''
   let model = ''
   let channel = ''
+  let unitChannel = ''
   let tierBase: Offer | undefined
   for (const line of text.replace(/\\[ \t]*$/gm, '').split(/\r?\n/)) {
     if (!line.trim()) continue
@@ -207,6 +208,7 @@ function parseOffers(
       continue
     }
     let start = 0
+    let tier = ''
     // Later versions can inherit the brand, but not another version's platform.
     for (let i = 0; i <= prices.length; i++) {
       const price = prices[i]
@@ -218,15 +220,41 @@ function parseOffers(
         tierBase = undefined
         brand = names.get(seen[0].toLowerCase())!
       }
-      const version = tail.match(versionPattern)?.[1]?.trim()
+      const size = Array.from(tail.matchAll(resolution)).pop()
+      const modelTail = size ? tail.slice(0, size.index) : tail
+      const version = modelTail.match(versionPattern)?.[1]?.trim()
       if (seen || (price && version && brand)) {
         model = [brand, version].filter(Boolean).join(' ')
         channel = ''
+        unitChannel = ''
+        tier = ''
       }
+      if (size) tier = size[0].toUpperCase()
       if (model) channel += (segment.match(channels) || []).join('')
       if (!price) break
       start = (price.index ?? 0) + price[0].length
-      if (!model) continue
+      const discount = normalizedPrice(price[0])
+      if (!model || !discount) continue
+      const unit = priceUnit(discount)
+      if (unit) {
+        // A price line may continue a model heading. Don't link a separate
+        // unnamed product to the last price in an advertisement.
+        if (
+          !seen &&
+          !version &&
+          !/^(?:[\s|,，:：;；、/·-]|\d{3,4}p|[248]k|按[秒张条次帧]|低至|单价|每[秒张条次帧]|起价|报价|仅需)*$/i.test(
+            segment.replace(channels, '')
+          )
+        ) {
+          model = ''
+          brand = ''
+          channel = ''
+          unitChannel = ''
+          continue
+        }
+        if (channel) unitChannel = channel
+        channel = unitChannel
+      } else unitChannel = ''
       if (seen && /均|同价|都是|统一/.test(tail)) {
         for (const match of namesInLine) {
           const suffix = segment.slice((match.index ?? 0) + match[0].length)
@@ -239,12 +267,12 @@ function parseOffers(
           offers.push({
             model: sharedModel,
             channel,
-            discount: price[0].replace(/\s/g, ''),
-            tier: ''
+            discount,
+            tier
           })
         }
       }
-      tierBase = { model, channel, discount: price[0].replace(/\s/g, ''), tier: '' }
+      tierBase = { model, channel, discount, tier }
       offers.push(tierBase)
       channel = ''
     }
@@ -252,12 +280,21 @@ function parseOffers(
   return offers
 }
 
+export interface ScanCounts {
+  filtered: number
+  noPrice: number
+  nonText: number
+  skipped: number
+}
+export function emptyCounts(): ScanCounts {
+  return { filtered: 0, noPrice: 0, nonText: 0, skipped: 0 }
+}
 export function buildCollector(
   rule: Rule,
   resources: Resource[] = [],
   explain?: (message: Message, reason: string) => void,
   previous?: (id: string) => Listing | undefined
-): (group: Contact, messages: Message[]) => Listing[] {
+): (group: Contact, messages: Message[], counts?: ScanCounts) => Listing[] {
   const settings = normalizeScope(rule, resources)
   const matches =
     settings.scope === allModels
@@ -274,10 +311,13 @@ export function buildCollector(
   const include = words(rule.include.toLowerCase())
   const exclude = words(rule.exclude.toLowerCase())
   const dictionary = compileBrands(dictionaryNames(rule), resources)
-  return (group: Contact, messages: Message[]): Listing[] => {
+  return (group: Contact, messages: Message[], counts?: ScanCounts): Listing[] => {
     const found: Listing[] = []
     for (const message of messages) {
-      const reject = (reason: string): void => explain?.(message, reason)
+      const reject = (reason: string, kind: keyof ScanCounts = 'skipped'): void => {
+        if (counts) counts[kind]++
+        explain?.(message, reason)
+      }
       if (message.isSender || !message.id) {
         reject(message.isSender ? '自己发布' : '缺少消息标识')
         continue
@@ -295,7 +335,7 @@ export function buildCollector(
         (!['普通文本', '文本', '文字', 'text', '1'].includes(message.type) &&
           message.contentData?.type !== 'text')
       ) {
-        reject('非文字消息')
+        reject('非文字消息', 'nonText')
         continue
       }
       const text = message.content
@@ -319,7 +359,8 @@ export function buildCollector(
               ? '型号或资源类型不匹配 · ' + parsed.map((o) => o.model).join('、')
               : hasExcluded
                 ? '命中排除词'
-                : '未识别到型号与价格'
+                : '未识别到型号与价格',
+          !included || parsed.length || hasExcluded ? 'filtered' : 'noPrice'
         )
         if (!changed) continue
       }
@@ -350,8 +391,12 @@ export function collect(
   return buildCollector(rule, resources)(group, messages)
 }
 
+function quoteTier(o: Offer): string {
+  const unit = priceUnit(o.discount)
+  return norm(o.tier) + (unit ? '|' + unit : '')
+}
 function offerKey(o: Offer): string {
-  return JSON.stringify([modelKey(o.model), norm(o.channel), norm(o.tier), o.discount])
+  return JSON.stringify([modelKey(o.model), norm(o.channel), quoteTier(o), o.discount])
 }
 
 // Before alias support, seen keys used the literal abbreviation. Canonicalize
@@ -369,7 +414,7 @@ function normalizeSeen(value: string): string {
   return value
 }
 function variant(o: Offer): string {
-  return JSON.stringify([modelKey(o.model), norm(o.channel), norm(o.tier)])
+  return JSON.stringify([modelKey(o.model), norm(o.channel), quoteTier(o)])
 }
 
 // The message ID stays stable when a group message changes. Match price changes
@@ -424,7 +469,11 @@ export function mergeScan(old: Listing | undefined, incoming: Listing): Listing 
     // A single unambiguous channel correction can also be applied in place.
     if (changed && index === undefined && remaining.size === 1 && incoming.offers.length === 1) {
       const [i] = remaining
-      if (modelKey(old.offers[i].model) === modelKey(offer.model)) index = i
+      if (
+        modelKey(old.offers[i].model) === modelKey(offer.model) &&
+        quoteTier(old.offers[i]) === quoteTier(offer)
+      )
+        index = i
     }
     if (index !== undefined) {
       remaining.delete(index)
@@ -451,7 +500,7 @@ export function mergeScan(old: Listing | undefined, incoming: Listing): Listing 
       const removed = fingerprints?.some(
         (k) => k.startsWith(slot.slice(0, -1) + ',') && !old.offers.some((o) => offerKey(o) === k)
       )
-      if (removed || (!old.seen && !changed)) continue
+      if (removed || (!old.seen && !changed && !priceUnit(offer.discount))) continue
       offers.push(offer)
     }
     seen.add(key)
@@ -481,7 +530,7 @@ function historyKey(source: Listing, offer: Offer): string {
     supplierId(source),
     modelKey(offer.model),
     norm(offer.channel),
-    norm(offer.tier),
+    quoteTier(offer),
     norm(offer.basis)
   ])
 }

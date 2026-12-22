@@ -6,6 +6,7 @@ import { normalizeScope } from './modelScope'
 import { scanWindows, reviewSize } from './monitor'
 import {
   buildCollector,
+  emptyCounts,
   offerHistory,
   updateHistory,
   mergeScan,
@@ -24,6 +25,9 @@ import { eligible } from './pricing'
 import { useToast } from '../../components/ui'
 import { parseLargePage } from './parsePage'
 export type Change = {
+  audiences?: Book['audiences']
+  textTemplates?: string[]
+  removeTasks?: string[]
   templates?: string[]
   logs?: ScanLog[]
   backupDays?: number
@@ -63,8 +67,8 @@ function openBook(account: string, onBlocked: () => void): Promise<IDBDatabase> 
 function readBook(db: IDBDatabase): Promise<Book> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(['listings', 'people', 'settings', 'tasks'])
-    const extra = ['logs', 'templates', 'backupDays', 'backupAt'].map((k) =>
-      tx.objectStore('settings').get(k)
+    const extra = ['logs', 'templates', 'backupDays', 'backupAt', 'audiences', 'textTemplates'].map(
+      (k) => tx.objectStore('settings').get(k)
     )
     const tasks = tx.objectStore('tasks').getAll()
     const listings = tx.objectStore('listings').getAll()
@@ -80,6 +84,8 @@ function readBook(db: IDBDatabase): Promise<Book> {
         templates: extra[1].result ?? [],
         backupDays: extra[2].result ?? 0,
         backupAt: extra[3].result ?? 0,
+        audiences: extra[4].result ?? [],
+        textTemplates: extra[5].result ?? [],
         history: offerHistory(listings.result),
         tasks: (tasks.result as PromotionTask[])
           .map(
@@ -111,11 +117,20 @@ function commit(db: IDBDatabase, change: Change): Promise<void> {
         resources: row.resources,
         rule: row.rule,
         templates: row.templates,
+        audiences: row.audiences ?? [],
+        textTemplates: row.textTemplates ?? [],
         tasks: row.tasks,
         logs: row.logs
       }
     }
-    for (const k of ['logs', 'templates', 'backupDays', 'backupAt'] as const)
+    for (const k of [
+      'logs',
+      'templates',
+      'backupDays',
+      'backupAt',
+      'audiences',
+      'textTemplates'
+    ] as const)
       if (change[k] !== undefined) tx.objectStore('settings').put(change[k], k)
     for (const task of change.tasks || []) {
       // Completed tasks have no index entry, so a later campaign can reuse the same copy.
@@ -124,6 +139,7 @@ function commit(db: IDBDatabase, change: Change): Promise<void> {
         pendingGroup: task.state === 'sent' ? undefined : task.groupId
       })
     }
+    for (const id of change.removeTasks ?? []) tx.objectStore('tasks').delete(id)
     if (change.removeTask) tx.objectStore('tasks').delete(change.removeTask)
     for (const item of change.listings || []) tx.objectStore('listings').put(item)
     if (change.follow) tx.objectStore('people').put(change.follow)
@@ -142,6 +158,8 @@ function apply(book: Book, change: Change): Book {
     ...book,
     logs: change.logs ?? book.logs,
     templates: change.templates ?? book.templates,
+    audiences: change.audiences ?? book.audiences,
+    textTemplates: change.textTemplates ?? book.textTemplates,
     backupDays: change.backupDays ?? book.backupDays,
     backupAt: change.backupAt ?? book.backupAt,
     resources: change.resources ?? book.resources,
@@ -155,11 +173,14 @@ function apply(book: Book, change: Change): Book {
     for (const row of change.listings || []) next.listings.set(row.id, row)
   }
   if (change.follow) next.people = new Map(book.people).set(change.follow.id, change.follow.value)
-  if (change.tasks || change.removeTask) {
+  if (change.tasks || change.removeTask || change.removeTasks) {
+    const removed = new Set(change.removeTasks)
     const updates = new Map(change.tasks?.map((task) => [task.id, task]))
     next.tasks = [
       ...updates.values(),
-      ...book.tasks.filter((task) => task.id !== change.removeTask && !updates.has(task.id))
+      ...book.tasks.filter(
+        (task) => !removed.has(task.id) && task.id !== change.removeTask && !updates.has(task.id)
+      )
     ].sort((a, b) => b.createdAt - a.createdAt)
   }
   return next
@@ -273,7 +294,7 @@ export function useChannelBook(
   }, [])
 
   const scan = useCallback(
-    async (hours?: number, reviewBefore?: number, subset?: string[]) => {
+    async (hours?: number, reviewBefore?: number, subset?: string[], checkRecent = false) => {
       const current = latest.current
       if (
         !connected ||
@@ -315,7 +336,11 @@ export function useChannelBook(
           if (signal.aborted) break
           advance({ current: index, total: ids.length })
           const group = targets.get(id)
+          const counts = emptyCounts()
           const record: ScanLog['groups'][number] = {
+            counts,
+            latest: 0,
+            hits: 0,
             id,
             name: group ? displayContactName(group) : '已不可用的群聊',
             count: 0,
@@ -332,7 +357,7 @@ export function useChannelBook(
           try {
             // Split saturated time windows rather than dropping messages at a page boundary.
             const checkpoint = rule.continuous ? checkpoints[id] || 0 : current.lastScan
-            const windows = scanWindows(rule, end, checkpoint, hours, reviewBefore)
+            const windows = scanWindows(rule, end, checkpoint, hours, reviewBefore, checkRecent)
             while (windows.length && !signal.aborted) {
               const [from, to] = windows.pop()!
               const messages = await window.api.getMessages(id, from, to, {
@@ -342,13 +367,15 @@ export function useChannelBook(
               if (signal.aborted) break
               if (messages.length >= 500 && to > from) {
                 const mid = Math.floor((from + to) / 2)
-                windows.push([mid + 1, to], [from, mid])
+                windows.push([from, mid], [mid + 1, to])
                 continue
               }
               log.count += messages.length
               record.count += messages.length
+              for (const m of messages)
+                record.latest = Math.max(record.latest || 0, m.createTime || 0)
               const fresh = new Map<string, Listing>()
-              const rows =
+              const page =
                 messages.length >= 100
                   ? await parseLargePage(
                       rule,
@@ -357,10 +384,18 @@ export function useChannelBook(
                       messages,
                       latest.current!.listings,
                       signal
-                    ).catch(() => collect(group, messages))
-                  : collect(group, messages)
+                    ).catch(() => null)
+                  : null
               if (signal.aborted) break
+              if (page) {
+                counts.filtered += page.counts.filtered
+                counts.skipped += page.counts.skipped
+                counts.nonText += page.counts.nonText
+                counts.noPrice += page.counts.noPrice
+              }
+              const rows = page?.rows ?? collect(group, messages, counts)
               for (const row of rows) {
+                record.hits = (record.hits || 0) + row.offers.length
                 const merged = mergeScan(
                   fresh.get(row.id) ?? latest.current?.listings.get(row.id),
                   row
@@ -502,6 +537,7 @@ export function useChannelBook(
     if (!auto || !hasGroups) return
     const changedGroups = new Set<string>()
     let pendingAll = false
+    let checkRecent = false
     let pending = false
     let full = !!monitor
     let review = false
@@ -528,7 +564,8 @@ export function useChannelBook(
       pending = false
       full = false
       review = false
-      void scanRef.current(hours, before, subset)
+      void scanRef.current(hours, before, subset, checkRecent)
+      checkRecent = false
     }
     const unsubscribe = window.api.onWcdbChange(({ json }) => {
       if (!isRelevantMessageMonitorEvent(json, monitor?.groups)) return
@@ -546,6 +583,7 @@ export function useChannelBook(
     const tick = (): void => {
       const now = Date.now()
       if (now - last >= 60000) {
+        checkRecent = true
         pendingAll = true
         last = now
         if (monitor && now - lastReview >= (monitor.reviewMinutes || 1) * 60000) {

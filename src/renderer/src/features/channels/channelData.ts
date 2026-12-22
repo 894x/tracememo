@@ -1,7 +1,7 @@
 import type { Resource } from './catalog'
-import type { Listing, Rule, FollowUp, Quote } from './quotes'
+import type { Listing, Rule, FollowUp, Quote, ScanCounts } from './quotes'
 import { offerHistory, scanRanges } from './quotes'
-import type { PromotionTask } from './promotions'
+import type { Audience, PromotionTask } from './promotions'
 import { validate } from './comparison'
 import { normalizeScope } from './modelScope'
 export interface ScanLog {
@@ -14,12 +14,17 @@ export interface ScanLog {
     id: string
     name: string
     error?: string
+    latest?: number
+    hits?: number
+    counts?: ScanCounts
     count: number
     added: number
     updated: number
   }[]
 }
 export interface Book {
+  audiences?: Audience[]
+  textTemplates?: string[]
   resources: Resource[]
   listings: Map<string, Listing>
   history: Map<string, Quote[]>
@@ -45,6 +50,8 @@ export function exportBook(book: Book, account: string): string {
     tasks: book.tasks,
     rule: book.rule,
     templates: book.templates,
+    audiences: book.audiences ?? [],
+    textTemplates: book.textTemplates ?? [],
     logs: book.logs
   })
 }
@@ -76,6 +83,15 @@ export function restoreBook(raw: string, account: string): Book {
     templates: string[]
     logs: ScanLog[]
   }
+  const audiences: Audience[] = data.audiences ?? []
+  const textTemplates: string[] = data.textTemplates ?? []
+  checkIds(audiences)
+  check(
+    audiences.every(
+      (g) =>
+        string(g.name) && g.name.trim() && strings(g.ids) && new Set(g.ids).size === g.ids.length
+    ) && strings(textTemplates)
+  )
   checkIds(resources)
   checkIds(listings)
   checkIds(tasks)
@@ -110,6 +126,10 @@ export function restoreBook(raw: string, account: string): Book {
   for (const t of tasks)
     check(
       strings([t.groupId, t.groupName, t.username, t.content]) &&
+        optString(t.batchId) &&
+        [undefined, 'custom', 'quote'].includes(t.kind) &&
+        [undefined, 'external', 'assisted'].includes(t.mode) &&
+        [undefined, 'group', 'user'].includes(t.recipientType) &&
         Number.isFinite(t.createdAt) &&
         Number.isFinite(t.updatedAt) &&
         ['sent', 'queued', 'sending', 'copied', 'uncertain', 'failed'].includes(t.state)
@@ -140,6 +160,13 @@ export function restoreBook(raw: string, account: string): Book {
           (g) =>
             strings([g.id, g.name]) &&
             optString(g.error) &&
+            (g.latest === undefined || Number.isFinite(g.latest)) &&
+            (g.hits === undefined || Number.isFinite(g.hits)) &&
+            (g.counts === undefined ||
+              (!!g.counts &&
+                [g.counts.noPrice, g.counts.filtered, g.counts.nonText, g.counts.skipped].every(
+                  Number.isFinite
+                ))) &&
             [g.count, g.added, g.updated].every(Number.isFinite)
         )
     )
@@ -151,6 +178,8 @@ export function restoreBook(raw: string, account: string): Book {
     history: offerHistory(listings),
     people,
     templates,
+    audiences,
+    textTemplates,
     logs: logs.slice(0, 100),
     rule: { ...normalizeScope(rule, resources), auto: false, continuous: false, alerts: false },
     lastScan: 0,
@@ -169,13 +198,20 @@ export function scanSignature(resources: Resource[]): string {
   return JSON.stringify(resources.map((r) => [r.model, r.aliases, r.channel, r.enabled, r.track]))
 }
 
-export function groupReport(
-  book: Book
-): { id: string; record: ScanLog['groups'][number] | undefined; at: number }[] {
+export function groupReport(book: Book): {
+  id: string
+  record: ScanLog['groups'][number] | undefined
+  at: number
+  latestMessage: number
+}[] {
   return book.rule.groups.map((id) => {
     const latest = book.logs.find((log) => log.groups.some((g) => g.id === id))
     const record = latest?.groups.find((g) => g.id === id)
     const success = book.logs.find((log) => log.groups.some((g) => g.id === id && !g.error))
-    return { id, record, at: success?.at || book.checkpoints[id] || 0 }
+    const latestMessage = book.logs.reduce(
+      (max, log) => Math.max(max, log.groups.find((g) => g.id === id)?.latest || 0),
+      0
+    )
+    return { id, record, at: success?.at || book.checkpoints[id] || 0, latestMessage }
   })
 }

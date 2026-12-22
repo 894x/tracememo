@@ -266,7 +266,7 @@ export class WechatActionGateway {
         request.origin !== 'user_manual' ||
         request.triggerType !== 'user' ||
         request.purpose !== 'channel_promotion' ||
-        request.recipient.type !== 'group' ||
+        (request.recipient.type !== 'group' && request.recipient.type !== 'contact') ||
         request.content.type !== 'text'
       ) {
         return this.finishBlocked(
@@ -275,7 +275,7 @@ export class WechatActionGateway {
           idempotencyKey,
           startedAt,
           'ACTION_NOT_ALLOWED',
-          '桌面推广仅支持用户发布的群文字'
+          '桌面推广仅支持用户手动发布文字'
         )
       }
       try {

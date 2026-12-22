@@ -171,7 +171,9 @@ export function RuleEditor({
           lines.push(
             displayContactName(group) +
               ' · 命中 ' +
-              row.offers.map((o) => o.model + ' ' + o.channel + ' ' + o.discount).join('，')
+              row.offers
+                .map((o) => [o.model, o.tier, o.channel, o.discount].filter(Boolean).join(' '))
+                .join('，')
           )
         }
       } catch {
@@ -488,8 +490,8 @@ export function RuleEditor({
                 />
               </div>
               <p className="text-xs text-muted-foreground col-span-2">
-                先补采所选群，约每 2
-                秒检查变动，每分钟补查新消息。历史分段回查会更新报价，保留人工核价。应用退出后停止，重连后补采。
+                先补采所选群，约每 2 秒检查变动，每分钟补查近 15
+                分钟消息。历史分段回查会更新报价，保留人工核价。应用退出后停止，重连后补采。
               </p>
             </div>
           )}
@@ -587,7 +589,7 @@ export function OfferFields({
             <small
               className={normalPrice(offer.discount) ? 'text-muted-foreground' : 'text-destructive'}
             >
-              {normalPrice(offer.discount) || '请输入折数或面议'}
+              {normalPrice(offer.discount) || '填写折数、单价或面议'}
             </small>
           )}
         </label>
@@ -802,7 +804,7 @@ export function PasteForm({
         <span className="ml-auto text-xs text-muted-foreground">{offers.length} 条报价</span>
       </div>
       {aiError && <p role="alert">{aiError}</p>}
-      {parsed && !offers.length && <p>未识别到模型和折扣，可手动添加一行。</p>}
+      {parsed && !offers.length && <p>未识别到模型和报价，可手动添加一行。</p>}
       {offers.map((offer, i) => (
         <div key={i} className="grid grid-cols-[1fr_auto] gap-1 items-end">
           <OfferFields
@@ -908,7 +910,8 @@ export function PromotionForm({
   groups,
   tasks,
   enqueue,
-  onSendSettings
+  onSendSettings,
+  openPromotion
 }: {
   prices: Map<string, Comparison>
   issue: string
@@ -919,6 +922,7 @@ export function PromotionForm({
   tasks: PromotionTask[]
   enqueue: (items: PromotionTask[], publish: boolean) => Promise<void>
   groups: Contact[]
+  openPromotion: (text: string, targets: string[], mode: PromotionDraft['mode']) => void
   onSendSettings: (draft: PromotionDraft) => void
 }): ReactElement {
   const [mode, setMode] = useState(initial?.mode ?? defaultPromotionMode)
@@ -1262,6 +1266,13 @@ export function PromotionForm({
           }}
         >
           复制文案
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!valid || !content || sending}
+          onClick={() => openPromotion(content, assisted ? targets : target ? [target] : [], mode)}
+        >
+          转到推广页选好友和分组
         </Button>
         {assisted ? (
           <>

@@ -15,6 +15,7 @@ import {
 import {
   Messages,
   WalletCards,
+  Send,
   Search,
   FileText,
   Users,
@@ -53,6 +54,7 @@ const pageIcons = {
   desk: Compass,
   archive: Messages,
   channels: WalletCards,
+  promotion: Send,
   search: Search,
   report: FileText,
   'exit-monitor': Users,
@@ -203,7 +205,7 @@ export function PrimaryNavigation({
     }
   })
   const secondary = PRIMARY_NAV_ITEMS.filter(
-    (item) => !['settings', 'desk', 'archive', 'channels'].includes(item.id)
+    (item) => !['settings', 'desk', 'archive', 'channels', 'promotion'].includes(item.id)
   )
   const togglePage = (id: string): void => {
     const next = hidden.includes(id) ? hidden.filter((k) => k !== id) : [...hidden, id]
@@ -364,20 +366,20 @@ export function PrimaryNavigation({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48 max-h-[82vh] overflow-auto">
             <div className="px-2 py-1 text-xs text-muted-foreground">启动后打开</div>
-            {PRIMARY_NAV_ITEMS.filter((i) => ['archive', 'desk', 'channels'].includes(i.id)).map(
-              (i) => (
-                <DropdownMenuItem
-                  key={i.id}
-                  onSelect={() => {
-                    localStorage.setItem('tracememo.startPage', i.id)
-                    startAt(i.id)
-                  }}
-                >
-                  {i.id === start ? '✓ ' : ''}
-                  {i.label}
-                </DropdownMenuItem>
-              )
-            )}
+            {PRIMARY_NAV_ITEMS.filter((i) =>
+              ['archive', 'desk', 'channels', 'promotion'].includes(i.id)
+            ).map((i) => (
+              <DropdownMenuItem
+                key={i.id}
+                onSelect={() => {
+                  localStorage.setItem('tracememo.startPage', i.id)
+                  startAt(i.id)
+                }}
+              >
+                {i.id === start ? '✓ ' : ''}
+                {i.label}
+              </DropdownMenuItem>
+            ))}
             {secondary
               .filter((item) => hidden.includes(item.id))
               .map((item) => (

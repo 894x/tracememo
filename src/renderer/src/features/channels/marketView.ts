@@ -1,5 +1,6 @@
 import { multiplier, type Quote } from './quotes'
 import type { Comparison } from './comparison'
+import { unitAmount, priceUnit } from './unitPrice'
 import { stateOf } from './pricing'
 export interface ViewOptions {
   columns: number[]
@@ -24,14 +25,15 @@ export function orderRows(
   days?: number
 ): void {
   if (view.sort < 0) return
+  const mixed = view.sort === 4 && new Set(rows.map((r) => priceUnit(r.discount))).size > 1
   const value = (q: Quote): string | number | undefined => {
     const c = compare(q)
     return [
       q.model,
       q.channel,
-      multiplier(c.base?.discount || '') ?? undefined,
-      multiplier(q.discount) ?? undefined,
-      c.gap,
+      unitAmount(c.base?.discount || '') ?? multiplier(c.base?.discount || '') ?? undefined,
+      unitAmount(q.discount) ?? multiplier(q.discount) ?? undefined,
+      mixed ? c.saving : c.gap,
       q.source.sender,
       stateOf(q, days),
       q.source.time

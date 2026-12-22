@@ -24,6 +24,18 @@ describe('时刻监控', () => {
     expect(scanWindows(defaultRule, end, 0)).toEqual([[end - 90, end]])
     expect(scanWindows(defaultRule, end, 0, 1)).toEqual([[end - 3600, end]])
   })
+  it('每分钟回看近 15 分钟延迟消息，保留更早的断线检查点', () => {
+    const end = 100000
+    expect(scanWindows(rule, end, end - 20, undefined, undefined, true)).toEqual([[end - 900, end]])
+    expect(scanWindows(rule, end, end - 3600, undefined, undefined, true)).toEqual([
+      [end - 3690, end]
+    ])
+    expect(scanWindows(defaultRule, end, end - 30, undefined, undefined, true)).toEqual([
+      [end - 900, end]
+    ])
+    const [older, recent] = scanWindows(rule, end, end - 20, undefined, end, true)
+    expect(older[1] + 1).toBe(recent[0])
+  })
   it('分段回查历史并优先拉取最近消息', () => {
     const end = 100000
     const windows = scanWindows(rule, end, end - 10, undefined, end)

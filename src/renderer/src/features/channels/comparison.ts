@@ -1,4 +1,5 @@
 import { aliasesFor, modelKey, norm, splitChannel, type Resource } from './catalog'
+import { unitPrice, priceUnit, unitAmount } from './unitPrice'
 import { multiplier, type Offer, type Quote } from './quotes'
 
 export const sortModes = [
@@ -42,8 +43,26 @@ export function costDiscount(raw: string): string | null {
   return String(number).includes('e') ? null : number + '折'
 }
 
-export function resourceKey(r: Pick<Resource, 'model' | 'channel' | 'region'>): string {
-  return JSON.stringify([modelKey(r.model), norm(r.channel), norm(r.region)])
+export function costPrice(raw: string): string | null {
+  return unitPrice(raw) || costDiscount(raw)
+}
+function valueOfPrice(raw: string): number | null {
+  const unit = unitAmount(raw)
+  if (unit !== null) return unit
+  const rate = multiplier(raw)
+  return rate === null ? null : rate * 10
+}
+export function resourceKey(
+  r: Pick<Resource, 'model' | 'channel' | 'region' | 'discount' | 'tier'>
+): string {
+  const unit = priceUnit(r.discount)
+  return JSON.stringify([
+    modelKey(r.model),
+    norm(r.channel),
+    norm(r.region),
+    unit,
+    unit ? norm(r.tier) : ''
+  ])
 }
 export function identity(r: Resource): string {
   return JSON.stringify([resourceKey(r), norm(r.supplier)])
@@ -60,6 +79,7 @@ export function fromQuote(resources: Resource[], quote: Quote, result: Compariso
     model,
     ...splitChannel(quote.channel),
     discount: quote.discount,
+    tier: unitPrice(quote.discount) ? quote.tier : '',
     supplier: quote.source.sender,
     preferred: true
   }
@@ -75,7 +95,9 @@ export function validate(r: Resource): string {
   if (/[，,、;；\n]/.test(r.model + r.channel)) return '每条资源只填写一个模型和一种类型'
   if (splitChannel(r.channel).region) return '请将国内或海外填写在地区栏'
   if (r.region && !['国内', '海外'].includes(r.region)) return '地区仅支持国内、海外或留空'
-  if (!costDiscount(r.discount)) return '请输入大于 0 且不超过 10 的折扣，如 7.8'
+  if (r.discount.includes('/') && !unitPrice(r.discount))
+    return '请填写大于 0 的拿货单价和有效的计费单位'
+  if (!costPrice(r.discount)) return '请输入大于 0 且不超过 10 的折扣，如 7.8'
   return ''
 }
 
@@ -99,7 +121,7 @@ export function updateResources(resources: Resource[], drafts: Resource[]): Reso
     if (error) throw new Error(error)
     const row = {
       ...draft,
-      discount: costDiscount(draft.discount)!,
+      discount: costPrice(draft.discount)!,
       id: draft.id || crypto.randomUUID(),
       preferred: draft.enabled && draft.preferred
     }
@@ -111,7 +133,7 @@ export function updateResources(resources: Resource[], drafts: Resource[]): Reso
       preferred.get(resourceKey(old))?.delete(old.id)
     }
     if (occupied.get(key))
-      throw new Error('同型号、类型、地区和供应商已存在，请编辑原资源或区分供应商')
+      throw new Error('相同型号、类型、地区、计费条件和供应商已存在，请编辑原资源或区分供应商')
     occupied.set(key, 1)
     if (row.preferred) {
       const group = resourceKey(row)
@@ -120,7 +142,7 @@ export function updateResources(resources: Resource[], drafts: Resource[]): Reso
       preferred.set(group, new Set([row.id]))
     }
     row.history = old?.history || []
-    if (!old || costDiscount(old.discount) !== row.discount)
+    if (!old || costPrice(old.discount) !== row.discount)
       row.history = [{ discount: row.discount, at: Date.now() }, ...row.history]
     rows.set(row.id, row)
   }
@@ -149,29 +171,35 @@ export function makeComparator(resources: Resource[]): (offer: Offer) => Compari
     if (
       !other ||
       r.preferred ||
-      (!other.preferred && multiplier(r.discount)! < multiplier(other.discount)!)
+      (!other.preferred && valueOfPrice(r.discount)! < valueOfPrice(other.discount)!)
     )
       index.set(key, r)
   }
   return (o) => {
+    const unit = priceUnit(o.discount)
     const model = aliases.get(modelKey(o.model)) ?? modelKey(o.model)
     if (!models.has(model)) return { label: '无基准' }
     const { channel, region } = splitChannel(o.channel)
     if (!channel) return { label: '类型待确认' }
-    const key = resourceKey({ model, channel, region })
+    const key = resourceKey({ model, channel, region, discount: o.discount, tier: o.tier })
     if (conflicts.has(key)) return { label: '基准冲突' }
     const base = index.get(key)
-    if (!base) return { label: '条件待确认' }
-    const market = multiplier(o.discount)
+    if (!base) return { label: unit ? '无同规格成本' : '条件待确认' }
+    const market = valueOfPrice(o.discount)
     if (market === null) return { base, label: '价格待确认' }
-    const cost = multiplier(base.discount)!
-    const gap = Number(((cost - market) * 10).toFixed(10))
-    const saving = gap / (cost * 10)
+    const cost = valueOfPrice(base.discount)!
+    const gap = Number((cost - market).toPrecision(12))
+    const saving = gap / cost
     return {
       base,
       gap,
       saving,
-      label: gap === 0 ? '持平' : (gap > 0 ? '低' : '高') + Math.abs(gap) + '折'
+      label:
+        gap === 0
+          ? '持平'
+          : (gap > 0 ? '低' : '高') +
+            Math.abs(gap) +
+            (unit ? unit.replace('¥', '元').replace('$', '美元') : '折')
     }
   }
 }

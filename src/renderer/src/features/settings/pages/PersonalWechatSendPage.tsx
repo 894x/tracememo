@@ -562,7 +562,7 @@ export function PersonalWechatSendPage({
                       {pageStatus === 'unsupported'
                         ? '微信消息发送目前仅支持 macOS 和 Windows。'
                         : isPortEndpointPlatform
-                          ? '保存后，可在「渠道」勾选报价，点击「生成推广」并选择目标群。'
+                          ? '保存后，可在「推广」编写文案并选择好友、群聊或分组，也可从「渠道」生成报价。'
                           : '档案中的文字、图片和语音发送，以及定时日报发送，都会使用这项能力。'}
                     </p>
                   </div>

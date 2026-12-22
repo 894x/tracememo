@@ -37,6 +37,7 @@ import type {
   ImageCandidateQuery,
   ImageInsight
 } from '../shared/image-insight'
+import type { QwenOcrInput, QwenOcrPreview, QwenOcrStatus } from '../shared/qwen-ocr'
 import type { SystemOcrCapability, SystemOcrRequest, SystemOcrResult } from '../shared/system-ocr'
 import type {
   ImageTextIndexCountResult,
@@ -854,6 +855,12 @@ const api = {
     limit?: number
   ): Promise<{ success: boolean; insights: ImageInsight[] }> =>
     ipcRenderer.invoke('image:listInsights', sessionId, limit),
+  // 云端测试和微信窗口识别使用独立的千问配置。
+  getQwenOcrStatus: (): Promise<QwenOcrStatus> => ipcRenderer.invoke('qwen-ocr:status'),
+  saveQwenOcr: (input: QwenOcrInput | null): Promise<QwenOcrStatus> =>
+    ipcRenderer.invoke('qwen-ocr:save', input),
+  previewQwenOcr: (input: QwenOcrInput, image: string): Promise<QwenOcrPreview> =>
+    ipcRenderer.invoke('qwen-ocr:preview', input, image),
   // 本地图片文字识别（System OCR，本地 Runtime，非 AI Provider）
   getSystemOcrCapability: (): Promise<SystemOcrCapability> =>
     ipcRenderer.invoke('system-ocr:getCapability'),

@@ -1,6 +1,7 @@
 import { clipboard, nativeImage } from 'electron'
 import { setTimeout as wait } from 'node:timers/promises'
 import { windowsWechatProcessIds } from './wechat-process-status'
+import { desktopQwen } from './qwen-ocr'
 import { systemOcrService } from './system-ocr-service'
 
 type WindowsApi = Record<
@@ -279,8 +280,9 @@ export interface WechatWindow {
 export async function openWechatWindow(checkAccount: () => void): Promise<WechatWindow> {
   if (process.platform !== 'win32' || process.arch !== 'x64')
     throw new Error('桌面自动发送需要 Windows x64')
-  const ocr = await systemOcrService.getCapability()
-  if (!ocr.available) throw new Error('本机文字识别不可用，请检查 Windows 中文语言包')
+  const cloud = desktopQwen()
+  if (!cloud && !(await systemOcrService.getCapability()).available)
+    throw new Error('本机文字识别不可用，请检查 Windows 中文语言包')
   const api = (bindings ??= await windowsApi())
   checkAccount()
   const handle = await activateMainWindow(api)
@@ -378,12 +380,31 @@ export async function openWechatWindow(checkAccount: () => void): Promise<Wechat
       const image = header
         .crop({ x, y: 0, width: right - x, height })
         .resize({ height: Math.round(80 * zoom), quality: 'best' })
-      const result = await systemOcrService.recognize({ imageDataUrl: image.toDataURL() })
-      guard()
-      if (!result.success && result.errorCode !== 'OCR_EMPTY_RESULT')
-        throw new Error(result.error || '微信窗口文字识别失败')
-      const title = region === 'title' ? frame(image) : undefined
-      return result.lines.map((line) => ({
+      let lines
+      if (cloud) {
+        lines = await cloud(image)
+        guard()
+        if (region === 'title') {
+          const current = readHeader(api, handle)
+          if (
+            current.getSize().width !== width ||
+            current.getSize().height !== height ||
+            !current
+              .crop({ x, y: 0, width: right - x, height })
+              .toBitmap()
+              .equals(header.crop({ x, y: 0, width: right - x, height }).toBitmap())
+          )
+            throw new Error('云端识别期间微信标题发生变化，已停止发送')
+        }
+      } else {
+        const result = await systemOcrService.recognize({ imageDataUrl: image.toDataURL() })
+        guard()
+        if (!result.success && result.errorCode !== 'OCR_EMPTY_RESULT')
+          throw new Error(result.error || '微信窗口文字识别失败')
+        lines = result.lines
+      }
+      const title = region === 'title' && !cloud ? frame(image) : undefined
+      return lines.map((line) => ({
         text: title ? groupTitleText(line.text, line.boundingBox, title) : line.text,
         left: (x + line.boundingBox.x * (right - x)) / scale
       }))

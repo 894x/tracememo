@@ -8,14 +8,22 @@ export function scanWindows(
   end: number,
   checkpoint: number,
   hours?: number,
-  reviewBefore?: number
+  reviewBefore?: number,
+  checkRecent = false
 ): [number, number][] {
   if (!rule.continuous) {
-    return [[hours ? end - hours * 3600 : (checkpoint || end) - overlap, end]]
+    const start = (checkpoint || end) - overlap
+    return [[hours ? end - hours * 3600 : checkRecent ? Math.min(start, end - 900) : start, end]]
   }
   const first = end - scanRange(rule).hours * 3600
   const since = checkpoint ? Math.min(checkpoint, end) - overlap : first
-  const start = hours ? Math.min(first, since) : since
+  // Late sync may commit messages with a createTime several minutes in the past.
+  // Check recent history every minute independently of the long review cursor.
+  const start = hours
+    ? Math.min(first, since)
+    : checkRecent
+      ? Math.min(since, end - 15 * 60)
+      : since
   const windows: [number, number][] = [[start, end]]
   if (reviewBefore !== undefined && start > first) {
     // Sweep older history in bounded slices instead of re-reading up to

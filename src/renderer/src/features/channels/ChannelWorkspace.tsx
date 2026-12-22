@@ -39,10 +39,13 @@ import {
 import { Desk, Trend, ScanPanel, BatchPanel, BackupPanel } from './ChannelTools'
 import { MarketTable, ColumnPicker } from './MarketTable'
 import { orderRows, defaultView, type ViewOptions } from './marketView'
+import { unitPrice, priceUnit } from './unitPrice'
 import { groupReport } from './channelData'
 import { eligible, stateOf, quoteIssue, revision } from './pricing'
 import type { PromotionDraft } from './ChannelForms'
 import { useChannelBook } from './useChannelBook'
+import { PromotionWorkspace } from './PromotionWorkspace'
+import { usePromotionDraft } from './usePromotionDraft'
 import { PromotionQueue } from './PromotionQueue'
 import type { PromotionTask } from './promotions'
 import type { ChannelPromotionResult } from '../../../../shared/channel-promotion'
@@ -63,6 +66,9 @@ import { dictionaryNames, modelMatcher, modelTerms } from './modelScope'
 import './channels.scss'
 
 interface Props {
+  promotion: boolean
+  accountName: string
+  onOpenPromotion: () => void
   owner: string
   desk: boolean
   onOpenChannels: () => void
@@ -114,6 +120,9 @@ function rateOrder(a: Quote, b: Quote, reverse = false): number {
 export function ChannelWorkspace({
   account,
   owner,
+  promotion,
+  accountName,
+  onOpenPromotion,
   desk,
   onOpenChannels,
   active,
@@ -129,6 +138,7 @@ export function ChannelWorkspace({
     groups,
     owner
   )
+  const campaign = usePromotionDraft(account)
   const [tool, openTool] = useState<'' | 'scan' | 'backup' | 'batch'>('')
   const [collapsed, collapse] = useState(false)
   const [progress, setProgress] = useState('')
@@ -199,6 +209,8 @@ export function ChannelWorkspace({
           result = await window.api.publishPromotion({
             attempt: crypto.randomUUID(),
             account,
+            recipientType: task.recipientType,
+            mode: task.mode,
             groupId: task.groupId,
             username: task.username,
             groupName: task.groupName,
@@ -209,11 +221,11 @@ export function ChannelWorkspace({
         }
         if (!(await save({ tasks: [{ ...sending, ...result, updatedAt: Date.now() }] }))) break
         if (result.state !== 'sent') {
-          toast({ title: result.error || '推广已暂停' })
+          if (!promotion) toast({ title: result.error || '推广已暂停' })
           break
         }
-        if (index + 1 === tasks.length)
-          toast({ title: '已发送至 ' + tasks.length + ' 个群', variant: 'success' })
+        if (!promotion && index + 1 === tasks.length)
+          toast({ title: '已发送至 ' + tasks.length + ' 个会话', variant: 'success' })
       }
     } finally {
       batch.current = null
@@ -258,20 +270,22 @@ export function ChannelWorkspace({
   const currentQuotes = useMemo(() => new Map(quotes.map((q) => [q.id, q])), [quotes])
   const validateTask = useRef<(t: PromotionTask) => string>(() => '请重新核价')
   const taskIssue = (task: PromotionTask): string =>
-    quoteIssue(task.sources, currentQuotes, comparisons, days)
+    task.kind === 'custom' && !task.sources
+      ? ''
+      : quoteIssue(task.sources, currentQuotes, comparisons, days)
   useEffect(() => {
-    validateTask.current = (task) => quoteIssue(task.sources, currentQuotes, comparisons, days)
-  }, [currentQuotes, comparisons, days])
+    validateTask.current = taskIssue
+  })
   const people = useMemo(() => {
     const map = new Map<string, Quote[]>()
-    if (!active || desk) return map
+    if (!active || desk || promotion) return map
     for (const row of quotes) {
       const rows = map.get(row.supplier)
       if (rows) rows.push(row)
       else map.set(row.supplier, [row])
     }
     return map
-  }, [quotes, active, desk])
+  }, [quotes, active, desk, promotion])
   if (!active) return null
   if (!book)
     return (
@@ -279,6 +293,31 @@ export function ChannelWorkspace({
         {error || status || '读取渠道数据…'}
         {error && <Button onClick={retry}>重试</Button>}
       </div>
+    )
+  if (promotion)
+    return (
+      <PromotionWorkspace
+        quotes={currentQuotes}
+        comparisons={comparisons}
+        owner={owner}
+        accountName={accountName}
+        book={book}
+        campaign={campaign}
+        contacts={contacts}
+        connected={connected}
+        issue={taskIssue}
+        save={save}
+        error={error}
+        publish={publish}
+        stop={() => batch.current?.abort()}
+        progress={progress}
+        settings={onSendSettings}
+        channels={() => {
+          setQueueId(null)
+          setPanel(null)
+          onOpenChannels()
+        }}
+      />
     )
   const report = groupReport(book)
   const failed = report.filter((g) => g.record?.error).length
@@ -412,6 +451,7 @@ export function ChannelWorkspace({
       const conditions: Record<string, boolean> = {
         全部状态: true,
         重点关注: focused(row.model),
+        按量单价: !!unitPrice(row.discount),
         低价机会: low(row),
         待确认: pending(row),
         缺比价条件: pending(row),
@@ -444,6 +484,7 @@ export function ChannelWorkspace({
       )
     : matches
   if (comparing) {
+    const mixedUnits = new Set(rows.map((r) => priceUnit(r.discount))).size > 1
     rows.sort((a, b) => {
       if (order === sortModes[4]) return b.source.time - a.source.time
       if (order === sortModes[2] || order === sortModes[3])
@@ -452,7 +493,7 @@ export function ChannelWorkspace({
         return a.model.localeCompare(b.model, 'zh-CN', { numeric: true }) || rateOrder(a, b)
       return (
         Number(!!a.ignored) - Number(!!b.ignored) ||
-        byAdvantage(comparison(a), comparison(b), order === sortModes[1]) ||
+        byAdvantage(comparison(a), comparison(b), order === sortModes[1] || mixedUnits) ||
         b.source.time - a.source.time
       )
     })
@@ -722,6 +763,7 @@ export function ChannelWorkspace({
                     ? stages
                     : [
                         '重点关注',
+                        '按量单价',
                         '低价机会',
                         '缺比价条件',
                         '待复核',
@@ -772,7 +814,7 @@ export function ChannelWorkspace({
             </div>
             {comparing && (
               <p className="channel-note">
-                按相同型号、资源类型和地区比价。未注明地区只匹配未注明地区的资源，成交前请核实计费条件。
+                按型号、资源类型和地区比价。单价还需币种、单位和分辨率相同，未注明仅匹配未注明。
               </p>
             )}
             <div
@@ -942,12 +984,21 @@ export function ChannelWorkspace({
                     </p>
                     <div className="flex gap-3 items-baseline">
                       <strong>{selected.discount}</strong>
-                      <span>
-                        {stateOf(selected, days, now) === '已核价' ? '已核倍率' : '参考倍率'}{' '}
-                        {multiplier(selected.discount) ?? '待确认'}
-                      </span>
+                      {unitPrice(selected.discount) ? (
+                        <span>按量单价</span>
+                      ) : (
+                        <span>
+                          {stateOf(selected, days, now) === '已核价' ? '已核倍率' : '参考倍率'}{' '}
+                          {multiplier(selected.discount) ?? '待确认'}
+                        </span>
+                      )}
                     </div>
-                    <small>{selected.basis || '基准价与计费单位待确认'}</small>
+                    <small>
+                      {selected.basis ||
+                        (unitPrice(selected.discount)
+                          ? '按同币种、单位和分辨率比价，不参与折扣加价推广。'
+                          : '基准价与计费单位待确认')}
+                    </small>
                     <em>
                       {stateOf(selected, days, now)}
                       {selected.sourceChanged && !selected.unavailable
@@ -1137,7 +1188,7 @@ export function ChannelWorkspace({
           close={close}
           description={
             {
-              rules: '先按关键词筛选，再从同一条群消息里拆出模型、渠道和折扣。',
+              rules: '先按关键词筛选，再按型号、分辨率和计费单位拆分报价。',
               paste: '同一来源群和发布者代号共用跟进笔记。多条报价可逐行校正。',
               edit: '原始广告仍保留在消息原文中。',
               follow:
@@ -1217,6 +1268,21 @@ export function ChannelWorkspace({
           )}
           {panel.type === 'promote' && (
             <PromotionForm
+              openPromotion={async (text, targets, mode) => {
+                if (
+                  campaign.draft.text.trim() &&
+                  campaign.draft.text !== text &&
+                  !(await confirm({
+                    title: '替换推广页的已有草稿？',
+                    description: '将当前核价文案带入推广页，原文案会被替换。',
+                    action: '替换草稿'
+                  }))
+                )
+                  return
+                campaign.importQuote(text, targets, mode, panel.sources)
+                close()
+                onOpenPromotion()
+              }}
               initial={panel.draft}
               prices={comparisons}
               templates={book.templates}
@@ -1230,6 +1296,8 @@ export function ChannelWorkspace({
                   toast({ title: '数据已变化，请重新生成推广' })
                   return
                 }
+                const batchId = crypto.randomUUID()
+                tasks = tasks.map((t) => ({ ...t, batchId, kind: 'quote', mode: 'assisted' }))
                 if (await save({ tasks })) {
                   setQueueId(tasks[0].id)
                   close()

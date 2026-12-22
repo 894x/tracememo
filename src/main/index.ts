@@ -73,6 +73,8 @@ import { apiTokenStore } from './api-token-store'
 import { ImageKeyConfigService } from './services/image-key-config-service'
 import { AIProviderService } from './services/ai-provider-service'
 import { imageInsightService } from './services/image-insight-service'
+import { qwenStatus, saveQwen, previewQwen } from './services/qwen-ocr'
+import type { QwenOcrInput } from '../shared/qwen-ocr'
 import { systemOcrService } from './services/system-ocr-service'
 import type {
   ImageAnalysisRequest,
@@ -4454,6 +4456,29 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
   )
 
   // ============================================================
+  // 千问服务单独授权，仅主窗口可以配置和发起测试。
+  const checkOcrWindow = (event: Electron.IpcMainInvokeEvent): void => {
+    if (
+      !primaryWindow ||
+      primaryWindow.isDestroyed() ||
+      event.sender !== primaryWindow.webContents ||
+      event.senderFrame !== primaryWindow.webContents.mainFrame
+    )
+      throw new Error('请在主窗口设置 OCR')
+  }
+  ipcMain.handle('qwen-ocr:status', (event) => {
+    checkOcrWindow(event)
+    return qwenStatus()
+  })
+  ipcMain.handle('qwen-ocr:save', (event, input: QwenOcrInput | null) => {
+    checkOcrWindow(event)
+    return saveQwen(input)
+  })
+  ipcMain.handle('qwen-ocr:preview', (event, input: QwenOcrInput, image: string) => {
+    checkOcrWindow(event)
+    return previewQwen(input, image)
+  })
+
   // 本地图片文字识别（System OCR Runtime：Windows 系统 OCR / macOS 系统 OCR）
   // ============================================================
   // 这是本地 Runtime，不是 AI Vision Provider：

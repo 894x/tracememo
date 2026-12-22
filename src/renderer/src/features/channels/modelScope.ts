@@ -80,7 +80,9 @@ export function describeTerm(term: string): string {
     return keys.map((k) => labels.get(k)).join(' / ') + ' 全系列'
   for (const [prefix, brand] of labels) {
     if (key.startsWith(prefix))
-      return brand + ' ' + key.slice(prefix.length).replace(/^[vrmk](?=\d)/, (c) => c.toUpperCase())
+      return (
+        brand + ' ' + key.slice(prefix.length).replace(/^[vrmkh](?=\d)/, (c) => c.toUpperCase())
+      )
   }
   return term
 }

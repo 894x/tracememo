@@ -1,7 +1,11 @@
 import type { Contact, Message } from '../../../../shared/types'
 import { encodeMessageRef } from '../../../../shared/local-query-api'
 import type { Resource } from './catalog'
-import type { Listing, Rule } from './quotes'
+import type { Listing, Rule, ScanCounts } from './quotes'
+export interface PageResult {
+  rows: Listing[]
+  counts: ScanCounts
+}
 
 export interface PageData {
   rule: Rule
@@ -17,7 +21,7 @@ export function parseLargePage(
   messages: Message[],
   listings: Map<string, Listing>,
   signal: AbortSignal
-): Promise<Listing[]> {
+): Promise<PageResult> {
   return new Promise((resolve, reject) => {
     const previous = new Map<string, Listing>()
     for (const m of messages) {
@@ -29,7 +33,7 @@ export function parseLargePage(
     const worker = new Worker(new URL('./quoteWorker.ts', import.meta.url), { type: 'module' })
     const cancel = (): void => finish()
     const timeout = window.setTimeout(cancel, 30000)
-    const finish = (result?: Listing[]): void => {
+    const finish = (result?: PageResult): void => {
       signal.removeEventListener('abort', cancel)
       window.clearTimeout(timeout)
       worker.terminate()
@@ -37,7 +41,7 @@ export function parseLargePage(
       else reject(new Error('解析线程不可用'))
     }
     signal.addEventListener('abort', cancel, { once: true })
-    worker.onmessage = (event: MessageEvent<Listing[]>) => finish(event.data)
+    worker.onmessage = (event: MessageEvent<PageResult>) => finish(event.data)
     worker.onerror = cancel
     worker.postMessage({ rule, resources, group, messages, previous } satisfies PageData)
   })

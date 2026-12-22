@@ -1,8 +1,9 @@
 import { useState, type ReactElement } from 'react'
 import { Button, Input, Checkbox } from '../../components/ui'
 import { useConfirmation } from '../../components/ui/useConfirmation'
+import { priceUnit, unitPrice } from './unitPrice'
 import { Choice, Modal } from './ChannelForms'
-import { groupReport, exportBook, restoreBook, type Book } from './channelData'
+import { groupReport, exportBook, restoreBook, type Book, type ScanLog } from './channelData'
 import { multiplier, type Quote, scanRange, type Listing } from './quotes'
 import { eligible, stateOf, normalPrice } from './pricing'
 import type { Change } from './useChannelBook'
@@ -20,6 +21,16 @@ const stamp = (time: number): string =>
         hour12: false
       })
     : '暂无'
+function ScanDetails({ row }: { row?: ScanLog['groups'][number] }): ReactElement | null {
+  if (!row?.counts) return null
+  const c = row.counts
+  return (
+    <small className="block text-muted-foreground">
+      识别 {row.hits || 0} 条报价 · 规则过滤 {c.filtered} · 未识别报价 {c.noPrice} · 非文字{' '}
+      {c.nonText} · 其他跳过 {c.skipped}
+    </small>
+  )
+}
 export function ScanPanel({
   progress,
   book,
@@ -81,7 +92,7 @@ export function ScanPanel({
           />
         )}
       </div>
-      {rows.map(({ id, record, at }) => (
+      {rows.map(({ id, record, at, latestMessage }) => (
         <div key={id} className="flex gap-2 items-center">
           <div className="flex-1">
             <b>{record?.name || '等待首次检查'}</b>
@@ -89,6 +100,8 @@ export function ScanPanel({
             <small className="block">
               最近成功 {stamp(at)} · 本轮读到 {record?.count || 0} 条
             </small>
+            <small className="block">近期读到的最新消息 {stamp(latestMessage)}</small>
+            <ScanDetails row={record} />
           </div>
           <Button
             variant="outline"
@@ -112,6 +125,7 @@ export function ScanPanel({
               <p key={g.id}>
                 {g.name} ·{' '}
                 {g.error || '读取 ' + g.count + ' 条 · 新增 ' + g.added + ' · 更新 ' + g.updated}
+                <ScanDetails row={g} />
               </p>
             ))}
           </details>
@@ -168,7 +182,9 @@ export function BackupPanel({
             ' 条消息记录、' +
             data.tasks.length +
             ' 条任务和 ' +
-            data.templates.length +
+            (data.audiences?.length ?? 0) +
+            ' 个推广分组、' +
+            (data.templates.length + (data.textTemplates?.length ?? 0)) +
             ' 个自定义模板。现有渠道数据将被覆盖。监控和自动备份关闭，未完成推广转为待核对。请先另存当前数据。',
           action: '确认替换',
           destructive: true
@@ -188,7 +204,7 @@ export function BackupPanel({
   return (
     <Modal
       title="渠道数据管理"
-      description="备份含本账号的资源与成本历史、报价原文、规则、采集日志、跟进记录、推广任务与模板。文件为明文，请妥善保管。"
+      description="备份含本账号的资源与成本历史、报价原文、规则、采集日志、跟进记录、推广分组及成员标识、任务与模板。文件为明文，请妥善保管。"
       close={close}
     >
       <div className="channel-preview">
@@ -248,12 +264,20 @@ export function BackupPanel({
   )
 }
 export function Trend({ rows }: { rows: Quote[] }): ReactElement {
+  const unit = priceUnit(rows[0]?.discount || '')
   const points = rows
     .flatMap((q) => [
       ...(q.changes || []),
       { at: q.changedAt || q.source.time, discount: (q.sourceChanged && q.observed) || q.discount }
     ])
-    .map((p) => ({ ...p, value: multiplier(p.discount) }))
+    .map((p) => ({
+      ...p,
+      value: unit
+        ? priceUnit(p.discount) === unit
+          ? Number(unitPrice(p.discount).replace(/^[¥$]/, '').split('/')[0])
+          : null
+        : multiplier(p.discount)
+    }))
     .filter((p) => p.value !== null)
     .sort((a, b) => a.at - b.at)
     .slice(-60)
@@ -277,7 +301,7 @@ export function Trend({ rows }: { rows: Quote[] }): ReactElement {
           <svg
             viewBox="0 0 300 100"
             role="img"
-            aria-label="最近 60 次折扣变化"
+            aria-label="最近 60 次价格变化"
             onMouseLeave={() => set(-1)}
           >
             {[15, 50, 85].map((y) => (
@@ -305,8 +329,14 @@ export function Trend({ rows }: { rows: Quote[] }): ReactElement {
             ))}
           </svg>
           <small>
-            最低 {Number((min * 10).toFixed(3))} 折 最高 {Number((max * 10).toFixed(3))} 折
-            按报价时间排序
+            {unit
+              ? '最低 ' + min + ' · 最高 ' + max + '（' + unit + '）'
+              : '最低 ' +
+                Number((min * 10).toFixed(3)) +
+                ' 折 · 最高 ' +
+                Number((max * 10).toFixed(3)) +
+                ' 折'}{' '}
+            · 按报价时间排序
           </small>
         </>
       )}
@@ -335,7 +365,7 @@ export function Desk({
   const today = new Date().setHours(0, 0, 0, 0) / 1000
   const low = quotes
     .filter((q) => eligible(q, book.rule.validityDays) && (compare(q).gap ?? 0) > 0)
-    .sort((a, b) => compare(b).gap! - compare(a).gap!)
+    .sort((a, b) => compare(b).saving! - compare(a).saving!)
   const pending = quotes.filter((q) =>
     ['待核价', '原文有变'].includes(stateOf(q, book.rule.validityDays))
   )
@@ -490,7 +520,10 @@ export function BatchPanel({
   const ok = accepted === token
   const needsValue = ['修改渠道', '修改折扣'].includes(action)
   const valid =
-    (!needsValue || !!(action === '修改渠道' ? value.trim() : normalPrice(value))) &&
+    (!needsValue ||
+      !!(action === '修改渠道'
+        ? value.trim()
+        : normalPrice(value) && !unitPrice(value) && !picked.some((q) => unitPrice(q.discount)))) &&
     picked.length &&
     ok
   const submit = async (): Promise<void> => {
@@ -546,6 +579,9 @@ export function BatchPanel({
           }}
           placeholder={action === '修改渠道' ? '新渠道' : '输入折数，如 7.8'}
         />
+      )}
+      {action === '修改折扣' && picked.some((q) => unitPrice(q.discount)) && (
+        <p role="alert">请先移除按量单价，再批量修改折扣。</p>
       )}
       <div className="channel-logbook">
         {picked.map((q) => (

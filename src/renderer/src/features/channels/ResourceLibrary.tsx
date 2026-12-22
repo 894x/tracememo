@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactElement } from 'react'
-import { Button, Input, Switch } from '../../components/ui'
+import { Button, Input, Switch, SegmentedControl, SegmentedControlItem } from '../../components/ui'
 import { Download, Pencil, Plus, Trash2 } from '../../components/ui/icons'
 import { useConfirmation } from '../../components/ui/useConfirmation'
 import { Choice, Modal } from './ChannelForms'
@@ -11,6 +11,7 @@ import {
   updateResources,
   validate
 } from './comparison'
+import { costUnits, currencies, priceUnit, pricedCost, unitPrice } from './unitPrice'
 import { exportSheet, planImport, readSheet } from './resourceFiles'
 
 type Persist = (items: Resource[]) => Promise<boolean>
@@ -27,13 +28,28 @@ export function ResourceEditor({
   save: Persist
   error: string
 }): ReactElement {
-  const [draft, set] = useState(() => ({ ...initial, discount: discountNumber(initial.discount) }))
+  const original = unitPrice(initial.discount)
+  const [unit, chooseUnit] = useState(() => priceUnit(original).split('/')[1] || '')
+  const [currency, chooseCurrency] = useState(() =>
+    original.startsWith('$') ? '美元' : !original || original.startsWith('¥') ? '人民币' : '未注明'
+  )
+  const [draft, set] = useState(() => ({
+    ...initial,
+    discount: original
+      ? original.replace(/^[¥$]/, '').split('/')[0]
+      : discountNumber(initial.discount)
+  }))
+  const cost = {
+    ...draft,
+    discount: unit ? pricedCost(draft.discount, unit, currency) : draft.discount,
+    tier: unit ? draft.tier.trim().toUpperCase() : original ? '' : initial.tier
+  }
   const [warning, warn] = useState('')
   const [pending, working] = useState(false)
   const submit = async (): Promise<void> => {
     working(true)
     try {
-      const clean = { ...draft }
+      const clean = { ...cost }
       for (const key of ['model', 'channel', 'region', 'supplier', 'discount'] as const)
         clean[key] = clean[key].trim()
       if (await save(updateResources(resources, [clean]))) close()
@@ -57,7 +73,12 @@ export function ResourceEditor({
       />
     </label>
   )
-  const validation = validate(draft)
+  const validation =
+    unit && !cost.discount
+      ? '请输入大于 0 的单价'
+      : !unit && unitPrice(draft.discount)
+        ? '请先选择相应的计价方式'
+        : validate(cost)
   return (
     <Modal
       title={initial.id ? '编辑资源' : '新增资源'}
@@ -90,22 +111,68 @@ export function ResourceEditor({
           </Button>
         ))}
       </div>
+      <div className="flex gap-3 items-center flex-wrap">
+        <b>计价方式</b>
+        <SegmentedControl
+          aria-label="计价方式"
+          value={unit || '折'}
+          onValueChange={(v) => {
+            const next = v === '折' ? '' : v
+            chooseUnit(next)
+            set({ ...draft, discount: '', tier: next ? draft.tier : '' })
+            warn('')
+          }}
+        >
+          {[
+            '折',
+            ...costUnits.slice(0, 4),
+            ...(unit && !costUnits.slice(0, 4).includes(unit) ? [unit] : [])
+          ].map((u) => (
+            <SegmentedControlItem key={u} value={u}>
+              {u === '折' ? '折扣' : '按' + u}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <label>
-          拿货折扣
+          {unit ? '拿货单价' : '拿货折扣'}
           <span className="resource-discount">
             <Input
-              aria-label="拿货折扣"
+              aria-label={unit ? '拿货单价' : '拿货折扣'}
               inputMode="decimal"
-              placeholder="如 7.8"
+              placeholder={unit ? '如 0.35' : '如 7.8'}
               value={draft.discount}
-              onChange={(e) => set({ ...draft, discount: discountNumber(e.target.value) })}
+              onChange={(e) =>
+                set({ ...draft, discount: unit ? e.target.value : discountNumber(e.target.value) })
+              }
             />
-            <span aria-hidden="true">折</span>
+            <span aria-hidden="true">
+              {unit
+                ? (currency === '人民币' ? '元' : currency === '美元' ? '美元' : '') + '/' + unit
+                : '折'}
+            </span>
           </span>
         </label>
         {field('supplier', '供应商', '名称或内部代号')}
       </div>
+      {unit && (
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            币种
+            <Choice label="币种" items={currencies} value={currency} onChange={chooseCurrency} />
+          </div>
+          <label>
+            分辨率（可选）
+            <Input
+              aria-label="分辨率"
+              placeholder="如 720P，留空匹配未注明"
+              value={draft.tier}
+              onChange={(e) => set({ ...draft, tier: e.target.value })}
+            />
+          </label>
+        </div>
+      )}
       <div className="flex gap-4 flex-wrap">
         {(['enabled', 'track', 'preferred'] as const).map((key, i) => {
           const name = ['启用', '参与采集', '指定基准'][i]
@@ -138,7 +205,7 @@ export function ResourceEditor({
         </p>
       )}
       <div className="flex items-center gap-3">
-        <small>{validation || '请核对型号、类型和拿货折扣'}</small>
+        <small>{validation || '请核对型号、类型和拿货价'}</small>
         <Button
           className="ml-auto"
           disabled={pending || !!validation}
@@ -170,7 +237,9 @@ export function ResourceLibrary({
   const visible = resources.filter(
     (r) =>
       modelKey(r.model).includes(modelKey(query)) ||
-      norm([r.model, r.channel, r.region, r.supplier].join(' ')).includes(norm(query))
+      norm([r.model, r.channel, r.region, r.supplier, r.discount, r.tier].join(' ')).includes(
+        norm(query)
+      )
   )
   const download = async (format: 'csv' | 'xlsx', template = false): Promise<void> => {
     working(true)
@@ -267,8 +336,7 @@ export function ResourceLibrary({
         </Button>
       </div>
       <p className="channel-note">
-        导入 XLSX 首张表或 UTF-8 CSV，只需填写模型名称、资源类型和拿货折扣。折扣直接填数字，如
-        7.8。导出包含全部成本。
+        导入 XLSX 首张表或 UTF-8 CSV。拿货价填 7.8 表示 7.8 折，按量可填 0.35元/秒、2元/次。
       </p>
       {warning && (
         <p className="text-destructive" role="alert">
@@ -280,7 +348,7 @@ export function ResourceLibrary({
           <table className="resource-table">
             <thead>
               <tr>
-                {['模型名称', '类型 / 地区', '供应商', '拿货折扣', '状态', '操作'].map((h) => (
+                {['模型名称', '类型 / 地区', '供应商', '拿货价', '状态', '操作'].map((h) => (
                   <th key={h}>{h}</th>
                 ))}
               </tr>
@@ -292,6 +360,7 @@ export function ResourceLibrary({
                   <tr key={r.id}>
                     <td>
                       <b>{r.model}</b>
+                      {unitPrice(r.discount) && r.tier && <small>{r.tier}</small>}
                     </td>
                     <td>
                       {r.channel}

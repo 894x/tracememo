@@ -45,6 +45,7 @@ export const brandNames: Record<string, string> = {
   通义千问: 'Qwen',
   通义: 'Qwen',
   wan: 'Wan',
+  happywan: 'HappyWan',
   通义万相: 'Wan',
   万相: 'Wan',
   gpt: 'GPT',
@@ -65,7 +66,7 @@ const aliasRoots = Object.keys(brandNames).sort((a, b) => b.length - a.length)
 const modelRoot = new RegExp(
   '^(' +
     aliasRoots.join('|') +
-    ')(?=$|[0-9]|[vrmk][0-9]|chat|reasoner|coder|pro|flash|lite|mini|thinking|turbo|plus|max)'
+    ')(?=$|[0-9]|[vrmkh][0-9]|chat|reasoner|coder|pro|flash|lite|mini|thinking|turbo|plus|max)'
 )
 export const modelKey = (value: string): string =>
   norm(value)

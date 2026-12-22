@@ -277,7 +277,9 @@ function App(): React.ReactElement {
   const [activePage, setActivePage] = useState<AppPage>(() => {
     try {
       const preferred = localStorage.getItem('tracememo.startPage')
-      return preferred === 'desk' || preferred === 'channels' ? preferred : 'archive'
+      return preferred === 'desk' || preferred === 'channels' || preferred === 'promotion'
+        ? preferred
+        : 'archive'
     } catch {
       return 'archive'
     }
@@ -2148,9 +2150,10 @@ function App(): React.ReactElement {
       case 'archive':
         return renderArchiveWorkspace()
       case 'desk':
+      case 'promotion':
       case 'channels':
         return selfInfo?.accountRoot ? null : (
-          <div className="m-auto">等待识别微信账号后即可管理渠道</div>
+          <div className="m-auto">等待识别微信账号后即可管理渠道和推广</div>
         )
       case 'report':
         return renderReportWorkspace()
@@ -2489,8 +2492,14 @@ function App(): React.ReactElement {
           account={selfInfo.accountRoot}
           owner={selfInfo.wxid || selfInfo.accountRoot}
           desk={activePage === 'desk'}
+          promotion={activePage === 'promotion'}
+          accountName={selfInfo.nickname || selfInfo.wxid || '当前账号'}
+          onOpenPromotion={() => handlePageChange('promotion')}
           onOpenChannels={() => handlePageChange('channels')}
-          active={(activePage === 'channels' || activePage === 'desk') && !pinnedExtensionPage}
+          active={
+            (activePage === 'channels' || activePage === 'desk' || activePage === 'promotion') &&
+            !pinnedExtensionPage
+          }
           connected={isDatabaseConnected}
           contacts={contacts}
           onLocate={(item, contact) => {
