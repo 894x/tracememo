@@ -1754,7 +1754,7 @@ const indexStoragePlan = (phase) => ({
 })
 const indexStorageSummary = () => ({
   locationKind: 'default',
-  root: userData,
+  root: path.join(path.parse(userData).root,'Fixture','TraceMemo'),
   knowledgeRoot: path.join(userData, 'knowledge'),
   imageTextRoot: path.join(userData, 'image-text-index'),
   availability: 'available',
@@ -1771,6 +1771,16 @@ const indexStorageSummary = () => ({
   migration: null,
   cleanupAvailableBytes: 0
 })
+handle('profile:summary', () => ({
+  root: path.join(path.parse(userData).root, 'Fixture', 'TraceMemo'),
+  custom: false, bytes: 283713536, browser: 2097152, models: 239500000, backups: 7340032,
+  copies: [{ id:'fixture', version:'0.1.0', kind:'backup', created:1715000000000, bytes:283713536, root:'Fixture/TraceMemo-Backup' }]
+}))
+handle('profile:prepare', (request) => ({
+  token:'fixture-token', action: request.action, source:'Fixture/TraceMemo', target:'Fixture/TraceMemo-Data',
+  bytes:283713536,freeBytes:96 * 1024 ** 3
+}))
+handle('profile:open', () => undefined)
 handle('index-storage:getSummary', indexStorageSummary)
 handle('index-storage:chooseDirectory', () => ({ ok: true, path: path.parse(userData).root }))
 handle('index-storage:prepare', () => ({

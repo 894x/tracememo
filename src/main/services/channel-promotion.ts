@@ -154,6 +154,9 @@ export async function publishInWindow(
 }
 
 let busy = false
+export function promotionInFlight(): boolean {
+  return busy
+}
 export async function publishPromotion(
   request: ChannelPromotionRequest,
   stillActive: () => boolean

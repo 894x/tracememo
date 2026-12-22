@@ -1,3 +1,4 @@
+import { isWindows } from '../../../utils/runtime-environment'
 import type { SettingsCategoryId } from './types'
 
 export interface SettingsNavigationGroup {
@@ -33,7 +34,7 @@ export const SETTINGS_NAVIGATION: SettingsNavigationGroup[] = [
       // 「本地索引」= 问问微信的聊天记录索引 + 图片文字索引。
       // 放在设置里是因为它属于「本地数据管理」，而原来只藏在问问微信页面里，
       // 用户根本不知道它是什么、更不知道还要手动同步。
-      { id: 'local-index', label: '本地索引' },
+      { id: 'local-index', label: isWindows ? '本地数据与存储' : '本地索引' },
       { id: 'cache-cleanup', label: '缓存与清理' }
     ]
   },

@@ -235,6 +235,14 @@ const api = {
   openKnowledgeDirectory: (): Promise<{ success: boolean; error?: string }> =>
     ipcRenderer.invoke('cache:openKnowledgeDirectory'),
   // ---- 本地索引存储位置（Issue #86）----
+  getProfileStorage: (): Promise<import('../shared/profile-storage').ProfileSummary> =>
+    ipcRenderer.invoke('profile:summary'),
+  prepareProfileStorage: (
+    request: import('../shared/profile-storage').ProfileRequest
+  ): Promise<import('../shared/profile-storage').ProfilePreview | null> =>
+    ipcRenderer.invoke('profile:prepare', request),
+  confirmProfileStorage: (token: string): Promise<void> => ipcRenderer.invoke('profile:confirm', token),
+  openProfileStorage: (id?: string): Promise<void> => ipcRenderer.invoke('profile:open', id),
   getIndexStorageSummary: (): Promise<IndexStorageSummary> =>
     ipcRenderer.invoke('index-storage:getSummary'),
   chooseIndexStorageDirectory: (): Promise<IndexStorageSelectDirectoryResult> =>

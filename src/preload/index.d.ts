@@ -308,6 +308,12 @@ declare global {
       getCacheSummary: () => Promise<CacheSummary>
       clearCache: (scope: CacheClearScope) => Promise<CacheSummary>
       openKnowledgeDirectory: () => Promise<{ success: boolean; error?: string }>
+      getProfileStorage: () => Promise<import('../shared/profile-storage').ProfileSummary>
+      prepareProfileStorage: (
+        request: import('../shared/profile-storage').ProfileRequest
+      ) => Promise<import('../shared/profile-storage').ProfilePreview | null>
+      confirmProfileStorage: (token: string) => Promise<void>
+      openProfileStorage: (id?: string) => Promise<void>
       getIndexStorageSummary: () => Promise<IndexStorageSummary>
       chooseIndexStorageDirectory: () => Promise<IndexStorageSelectDirectoryResult>
       prepareIndexStorageMigration: (

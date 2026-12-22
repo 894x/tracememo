@@ -1,12 +1,14 @@
-import { registerChannelRuntime } from './services/channel-runtime'
-import path from 'node:path'
-import { isWcdbDebugEnabled } from './wcdb-debug'
 import {
+  profileStorage,
   isLegacyMigrationHelper,
   isUserDataIsolated,
   roots as appDataRoots
 } from './app-data-bootstrap'
 import './preload-env'
+import { registerChannelRuntime } from './services/channel-runtime'
+import path from 'node:path'
+import { isWcdbDebugEnabled } from './wcdb-debug'
+import { registerProfileStorage } from './profile-storage-ipc'
 import {
   app,
   shell,
@@ -102,7 +104,7 @@ import { skillResourceService } from './services/skill-resource-service'
 import { buildLocalApiCurlCommand, testLocalApiRequest } from './services/local-api-test-service'
 import { isWechatRunning } from './services/wechat-process-status'
 import { focusWechatWindow } from './services/wechat-desktop-window'
-import { publishPromotion } from './services/channel-promotion'
+import { publishPromotion, promotionInFlight } from './services/channel-promotion'
 import type { ChannelPromotionRequest } from '../shared/channel-promotion'
 import {
   inspectImageDecryptionStatus,
@@ -2100,6 +2102,31 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
   })
 
   // ------------------------------------------------ 索引存储位置（Issue #86）
+  registerProfileStorage({
+    store: profileStorage,
+    window: () => primaryWindow,
+    settings: loadSettings,
+    busy: () => {
+      const phase = getIndexStorageService().getMigration().readPlan()?.phase
+      if (phase && ['pending', 'copying', 'verifying', 'committing'].includes(phase))
+        return '请先完成或取消索引迁移'
+      if (
+        appShutdownRequested ||
+        promotionInFlight() ||
+        knowledgeSearchService?.isIndexing() ||
+        imageTextIndexService?.isRunning()
+      )
+        return '请先等待发送和索引任务结束'
+      return ''
+    },
+    restart: async () => {
+      await runQuitCleanup({ dbDrainTimeoutMs: 2000, totalTimeoutMs: 4000 })
+      setTimeout(() => {
+        app.relaunch()
+        app.exit(0)
+      }, 100)
+    }
+  })
   ipcMain.handle('index-storage:getSummary', () => getIndexStorageService().getSummary())
   /**
    * 原生目录选择框。
@@ -4749,6 +4776,7 @@ app.whenReady().then(async () => {  if (isLegacyMigrationHelper) {
   })
   ipcMain.handle('wechat-desktop:publish', (event, request: ChannelPromotionRequest) => {
     const active = (): boolean =>
+      !appShutdownRequested &&
       !!primaryWindow &&
       !primaryWindow.isDestroyed() &&
       event.sender === primaryWindow.webContents &&

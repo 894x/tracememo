@@ -17,9 +17,22 @@ test.describe('索引存储位置卡片', () => {
       const fixture = await launchTestApp({ appearanceTheme: theme, uiRedesignDemo: true })
       try {
         const page = fixture.page
-        await page.getByRole('navigation', { name: '一级导航' }).getByRole('button', { name: '设置' }).click()
-        await page.getByRole('button', { name: '本地索引' }).click()
+        await page
+          .getByRole('navigation', { name: '一级导航' })
+          .getByRole('button', { name: '设置' })
+          .click()
+        await page.getByRole('button', { name: '本地数据与存储' }).click()
 
+        const profile = page.getByRole('region', { name: '应用数据位置' })
+        await expect(profile.getByText('本地模型')).toBeVisible()
+        await profile.getByRole('button', { name: '更改应用数据位置' }).click()
+        await expect(page.getByRole('dialog')).toContainText('TraceMemo-Data')
+        await page.getByRole('button', { name: '取消', exact: true }).click()
+        await profile.getByText(/备份与旧副本/).click()
+        await profile.getByRole('button', { name: '恢复副本' }).click()
+        await expect(page.getByRole('dialog')).toContainText('当前目录保留')
+        await page.keyboard.press('Escape')
+        await profile.getByText(/备份与旧副本/).click()
         const card = page.getByRole('region', { name: '索引存储位置' })
         await expect(card).toBeVisible()
         await expect(card.getByRole('heading', { name: '索引存储位置' })).toBeVisible()
